@@ -34,11 +34,14 @@ Orchestration is driven by files under **MasterQAOrchestrator/** at the reposito
 Each orchestrator file defines the exact execution sequence for its request type:
 - Loads global instructions (CLAUDE.md)
 - Validates required inputs under 01-docs
-- Runs Requirement Analysis (reusing `07-outputs/RequirementAnalysis/RequirementAnalysis.md` if it already exists)
-- Runs Gap Analysis (reusing `07-outputs/GapAnalysis/GapAnalysis.md` if it already exists)
+- **Change Detection Check** — checks whether outputs from a prior run already exist (`FunctionalTestCases.md` / `TestPlan.md`) and whether requirement documents have changed since. If nothing changed, reuses existing outputs as-is. If requirements changed, invokes `05-agents/change-impact-agent.md` + `04-prompts/change-impact-prompt.md` (using `02-templates/ImpactAnalysis.md`) to generate `ImpactAnalysis.md`, driving the rest of the run as an **incremental run**
+- Runs Requirement Analysis (reusing `06-outputs/RequirementAnalysis.md` if it already exists and unchanged; on an incremental run, updates it with only the new/modified/deleted requirements from `ImpactAnalysis.md`)
+- Runs Gap Analysis (reusing `06-outputs/GapAnalysis.md` if it already exists and unchanged; updated incrementally when `ImpactAnalysis.md` flags it)
 - Loads the relevant templates and standards for the target artifact
-- Executes the corresponding agent + prompt pair (e.g., functional-agent.md + functional-testcase-prompt.md, or the Test Plan equivalent)
-- Saves outputs into `07-outputs/`
+- Executes the corresponding agent + prompt pair (e.g., functional-agent.md + functional-testcase-prompt.md, or the Test Plan equivalent). On an incremental run, the agent additionally consumes the existing output plus `ImpactAnalysis.md`'s impact section, and is instructed to add **only new/changed content** (new Functional Test Cases continue the existing ID sequence; the Test Plan updates only the impacted sections) rather than regenerating from scratch
+- Saves outputs into `06-outputs/` — appending/updating in place on an incremental run instead of overwriting
+
+The Test Plan Orchestrator reuses an `ImpactAnalysis.md` already produced by a same-cycle Functional Test Case Orchestrator run instead of re-invoking the change-impact agent a second time.
 
 Note: `04-prompts/master-prompt.md` exists as a prompt definition, but there is currently no `05-agents/master-agent.md` file in the repository — orchestration is implemented per-workflow under `MasterQAOrchestrator/` rather than through a single master agent file. Additional request types (Gap Analysis standalone, UI, API, Security, Accessibility) do not yet have a dedicated root orchestrator file.
 
@@ -69,6 +72,7 @@ The framework aims to:
 
 ## Features
 - **Comprehensive Requirement Analysis** → Master Agent that orchestrates requirement correlation across BRD, PRD, Figma, APIs, Jira, and screenshots
+- **Change Impact Analysis** → A dedicated Change Impact Agent (05-agents/change-impact-agent.md) compares the latest requirements against the previous baseline, classifies new/modified/deleted/clarified requirements, and drives incremental (append-only) regeneration of Functional Test Cases and targeted updates to the Test Plan instead of full regeneration
 - **Multi-dimensional Testing** → Dedicated agents for Functional, UI, API, Security, Accessibility, and Automation testing
 - **9+ Specialized Agents** → Master Agent, Requirement Analysis, Functional, UI, API, Security, Accessibility, Automation, Test Planning, and execution workflows
 - **Complete Quality Standards** → 7 comprehensive standards documents covering testing methodologies, APIs, UI, automation, naming conventions, and documentation
@@ -103,13 +107,14 @@ QA-AI-Framework/
 │   ├── PDFs/                          # Supporting PDF documents
 │   └── Other Requirement Docs/        # Additional requirement documentation
 │
-├── 02-templates/                      # Reusable Output Formats (12 templates)
+├── 02-templates/                      # Reusable Output Formats (13 templates)
 │   ├── TestPlan.md
 │   ├── TestCase.md
 │   ├── SecurityTestcase.md
 │   ├── AccessibilityTestcase.md
 │   ├── RequirementAnalysis.md
 │   ├── GapAnalysis.md
+│   ├── ImpactAnalysis.md              # Change Impact Analysis report template
 │   ├── RTM.md
 │   ├── DefectReport.md
 │   ├── AutomationScript.md
@@ -135,12 +140,13 @@ QA-AI-Framework/
 │   ├── selenium-standards.md          # Empty placeholder
 │   └── reporting-standards.md         # Empty placeholder
 │
-├── 04-prompts/                        # AI Behavior Definitions (15 prompts)
+├── 04-prompts/                        # AI Behavior Definitions (16 prompts)
 │   ├── master-prompt.md
 │   ├── requirement-analysis-prompt.md
 │   ├── functional-testcase-prompt.md
 │   ├── testplan-gen-prompt.md
 │   ├── gap-analysis-prompt.md
+│   ├── change-impact-prompt.md        # Change Impact Analysis prompt
 │   ├── ui-testcase-prompt.md          # Minimal placeholder
 │   ├── api-prompt.md                  # Minimal placeholder
 │   ├── security-prompt.md             # Minimal placeholder
@@ -152,10 +158,11 @@ QA-AI-Framework/
 │   ├── selenium-script-prompt.md      # Empty placeholder
 │   └── README_Prompt.md               # Empty placeholder
 │
-├── 05-agents/                         # Execution Logic (12 agents)
+├── 05-agents/                         # Execution Logic (13 agents)
 │   ├── requirement-analysis-agent.md
 │   ├── functional-agent.md
 │   ├── gap-analysis-agent.md
+│   ├── change-impact-agent.md         # Compares baseline vs. latest requirements, drives incremental regeneration
 │   ├── ui-agent.md                    # Empty placeholder
 │   ├── api-agent.md                   # Empty placeholder
 │   ├── security-agent.md              # Empty placeholder
@@ -191,6 +198,9 @@ QA-AI-Framework/
 │   ├── GapAnalysis/                   # Gap analysis reports
 │   │   ├── GapAnalysis.md
 │   │   └── GapAnalysis.xlsx
+│   ├── ImpactAnalysis/                # Change Impact Analysis reports (incremental runs)
+│   │   ├── ImpactAnalysis.md
+│   │   └── ImpactAnalysis.xlsx
 │   ├── Reports/                       # Test reports and metrics
 │   └── Automation/                    # Automation recommendations and scripts
 │
@@ -288,6 +298,12 @@ source .venv/bin/activate
    - Report missing validations, permissions, exception handling
    - Generate Requirement Gap Report
 
+2a. **Change Impact Analysis** (05-agents/change-impact-agent.md, on repeat runs only)
+   - Compare the latest requirement documents against the previous baseline
+   - Classify new, modified, deleted, and clarified requirements
+   - Determine which downstream artifacts (Test Plan, Functional/API/UI Test Cases, RTM, Automation) need regeneration vs. update vs. no action
+   - Generate ImpactAnalysis.md to drive incremental (append-only) regeneration instead of starting over
+
 3. **Test Planning** (05-agents/testplan-gen-agent.md)
    - Define test strategy and scope
    - Identify test types (functional, UI, API, security, performance, accessibility)
@@ -319,6 +335,7 @@ source .venv/bin/activate
 | Test Plan Orchestrator | MasterQAOrchestrator/TestPlanOrchestrator.md (+ 04-prompts/master-prompt.md) | 04-prompts/testplan-gen-prompt.md | Orchestrates the end-to-end Test Plan workflow (Requirement Analysis → Gap Analysis → Test Plan). Also runnable as a one-click button from the 08-ui dashboard; generates both `TestPlan.md` and `TestPlan.pdf`. |
 | Requirement Analysis Agent | 05-agents/requirement-analysis-agent.md | 04-prompts/requirement-analysis-prompt.md | Analyzes and correlates requirements across all input sources (BRD, PRD, Jira, Figma). |
 | Gap Analysis Agent | 05-agents/gap-analysis-agent.md | 04-prompts/gap-analysis-prompt.md | Identifies missing requirements, business rules, validations, and coverage gaps. |
+| Change Impact Analysis Agent | 05-agents/change-impact-agent.md | 04-prompts/change-impact-prompt.md | Compares the latest requirements against the previous baseline, classifies new/modified/deleted/clarified requirements, determines regeneration scope per artifact, and drives incremental (append-only) updates to Functional Test Cases and Test Plan sections. |
 | Functional Test Case Agent | 05-agents/functional-agent.md | 04-prompts/functional-testcase-prompt.md | Generates comprehensive functional test cases including positive, negative, boundary, and exception scenarios. |
 | Test Plan Agent | 05-agents/testplan-gen-agent.md (empty placeholder) | 04-prompts/testplan-gen-prompt.md | Generates test strategy, comprehensive test planning, and test execution roadmap. |
 | UI Test Case Agent | 05-agents/ui-agent.md (empty placeholder) | 04-prompts/ui-testcase-prompt.md | Focuses on UI and user journey validation, form validations, and responsive behavior from Figma designs. |
@@ -356,6 +373,7 @@ QA-AI-Framework/
 │   ├── AccessibilityTestcase.md
 │   ├── RequirementAnalysis.md
 │   ├── GapAnalysis.md
+│   ├── ImpactAnalysis.md
 │   ├── RTM.md
 │   ├── DefectReport.md
 │   ├── AutomationScript.md
@@ -381,12 +399,13 @@ QA-AI-Framework/
 │   ├── selenium-standards.md
 │   └── reporting-standards.md
 │
-├── 04-prompts/                        # 15 files — several are empty placeholders (see Available Agents)
+├── 04-prompts/                        # 16 files — several are empty placeholders (see Available Agents)
 │   ├── master-prompt.md
 │   ├── requirement-analysis-prompt.md
 │   ├── functional-testcase-prompt.md
 │   ├── testplan-gen-prompt.md
 │   ├── gap-analysis-prompt.md
+│   ├── change-impact-prompt.md
 │   ├── ui-testcase-prompt.md
 │   ├── api-prompt.md
 │   ├── security-prompt.md
@@ -398,10 +417,11 @@ QA-AI-Framework/
 │   ├── selenium-script-prompt.md
 │   └── README_Prompt.md
 │
-├── 05-agents/                          # 12 files — several are empty placeholders (see Available Agents)
+├── 05-agents/                          # 13 files — several are empty placeholders (see Available Agents)
 │   ├── requirement-analysis-agent.md
 │   ├── gap-analysis-agent.md
 │   ├── functional-agent.md
+│   ├── change-impact-agent.md
 │   ├── testplan-gen-agent.md
 │   ├── ui-agent.md
 │   ├── api-agent.md
@@ -482,6 +502,7 @@ For detailed integration setup instructions, see [06-integrations/README.md](06-
 | Test plans | 07-outputs/TestPlan |
 | Test cases (functional, UI, API, security, accessibility) | 07-outputs/TestCases |
 | Gap analysis reports | 07-outputs/GapAnalysis |
+| Change Impact Analysis reports (incremental runs) | 07-outputs/ImpactAnalysis |
 | Test reports and metrics | 07-outputs/Reports |
 | Automation assets and scripts | 07-outputs/Automation |
 
@@ -498,6 +519,7 @@ The framework includes ready-to-use templates for all testing artifacts:
 | Security Test Cases | 02-templates/SecurityTestcase.md | Security-focused test case template for vulnerability and compliance testing. |
 | Accessibility Test Cases | 02-templates/AccessibilityTestcase.md | WCAG compliance and accessibility testing scenarios. |
 | Gap Analysis | 02-templates/GapAnalysis.md | Requirement gap identification and reporting template. |
+| Impact Analysis | 02-templates/ImpactAnalysis.md | Change Impact Analysis template covering requirement changes, downstream dependency impact, regeneration decision matrix, and risk assessment. |
 | Requirement Analysis | 02-templates/RequirementAnalysis.md | Comprehensive requirement analysis and correlation template. |
 | RTM | 02-templates/RTM.md | Requirement Traceability Matrix for coverage tracking. |
 | Defect Report | 02-templates/DefectReport.md | Bug/defect documentation and tracking template. |
@@ -602,7 +624,8 @@ To extend the framework:
 ## Known Limitations
 - Prompt files (in 04-prompts/ folder) provide foundational instruction but may need customization for specific project domains
 - Agent workflows (in 05-agents/) are designed to be customized based on team-specific tooling and frameworks
-- No `05-agents/master-agent.md` file currently exists; orchestration is instead handled per-workflow via `MasterQAOrchestrator/*Orchestrator.md` files (currently only `FunctionalTestCaseOrchestrator.md` is defined — Gap Analysis, Test Plan, UI, API, Security, and Accessibility orchestrators are not yet wired in as separate orchestrator files)
+- No `05-agents/master-agent.md` file currently exists; orchestration is instead handled per-workflow via `MasterQAOrchestrator/*Orchestrator.md` files (`FunctionalTestCaseOrchestrator.md` and `TestPlanOrchestrator.md` are defined — Gap Analysis, UI, API, Security, and Accessibility orchestrators are not yet wired in as separate orchestrator files)
+- Change Detection in both orchestrators currently relies on presence/absence of prior output files and requirement-document changes under 01-docs; there is no automated diff/versioning mechanism, so change detection depends on the executing agent correctly comparing document state
 - `03-standards/naming-conventions-standards.md` is currently an empty placeholder file
 - Figma analysis includes MCP integration but may require additional design export processing
 - Example artifacts are primarily for Functional Test Cases with limited Figma Flow examples

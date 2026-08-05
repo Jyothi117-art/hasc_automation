@@ -87,9 +87,20 @@ page.locator('[style="color: red"]')      // ❌ Style changes break this
 
 ## Locator Declaration Rules
 
-- **Declare all locators in the Page Object constructor** — never inline in action methods or test specs.
-- Use `private readonly` for all locator properties.
-- Name locators descriptively using camelCase: `loginButton`, `emailInputField`, `errorMessageText`.
+Two conventions are supported depending on the target framework:
+
+**Cucumber + Playwright (BDD) projects — default for this QA-AI-Framework:**
+Declare locators as **getter methods** returning `Locator`, directly on the page class (see `03-standards/playwright-typescript-standards.md`). Do not use a shared `LocatorRepo`.
+
+```typescript
+// GOOD — getter, evaluated fresh on each access
+get loginButton(): Locator {
+  return this.page.getByRole('button', { name: 'Login' });
+}
+```
+
+**Plain `@playwright/test` runner projects (only if explicitly requested):**
+Declare all locators in the Page Object constructor as `private readonly` fields.
 
 ```typescript
 // GOOD — declared in constructor
@@ -97,7 +108,13 @@ private readonly loginButton: Locator;
 constructor(page: Page) {
   this.loginButton = page.getByRole('button', { name: 'Login' });
 }
+```
 
+In both conventions:
+- Never declare or construct locators inline inside action methods or test/step files.
+- Use descriptive camelCase names: `loginButton`, `emailInputField`, `errorMessageText`.
+
+```typescript
 // BAD — inline in method
 async clickLogin() {
   await this.page.getByRole('button', { name: 'Login' }).click(); // ❌

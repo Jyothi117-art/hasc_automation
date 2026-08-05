@@ -325,11 +325,11 @@ Input
 
 Objective
 
-Generate a production-ready Playwright TypeScript automation suite:
+Generate a production-ready Playwright automation suite in the user-selected (or auto-detected, for existing projects) stack — **TypeScript + Cucumber**, **JavaScript + Cucumber (plain JS, no TypeScript)**, or **Java + TestNG + Maven**:
 
-- Framework scaffold (`playwright.config.ts`, fixtures, utils, CI pipeline)
+- Framework scaffold (config, fixtures/utils, CI pipeline) appropriate to the chosen stack
 - Page Object classes per module
-- Test spec files with every automation-candidate test case mapped to TC ID
+- Test spec files / feature files+steps / test classes with every automation-candidate test case mapped to TC ID
 - Test data files
 
 Output
@@ -402,6 +402,6 @@ Produce a complete QA deliverable package consisting of:
 - Security Test Suite
 - Accessibility Test Suite
 - Requirements Traceability Matrix (RTM)
-- Playwright TypeScript Automation Suite
+- Playwright Automation Suite (TypeScript, JavaScript, or Java — per the selected/detected stack)
 
 Ensure all deliverables are complete, consistent, traceable, and aligned with industry-standard QA best practices.

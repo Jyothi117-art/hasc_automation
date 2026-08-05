@@ -240,7 +240,7 @@ Every UI test execution must generate:
 
 All UI test cases and automation scripts must comply with:
 
-- `03-standards/playwright-standards.md`
+- `03-standards/playwright-typescript-standards.md`
 - `03-standards/locator-standards.md`
 - `03-standards/naming-conventions-standards.md`
 - `03-standards/accessibility-standards.md`

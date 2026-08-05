@@ -1,0 +1,7 @@
+target/
+logs/
+screenshots/
+test-output/
+*.class
+.idea/
+*.iml

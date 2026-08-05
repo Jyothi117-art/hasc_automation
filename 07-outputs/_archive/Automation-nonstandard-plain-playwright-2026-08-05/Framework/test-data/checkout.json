@@ -1,0 +1,4 @@
+{
+  "validCustomer": { "firstName": "Jane", "lastName": "Doe", "postalCode": "12345" },
+  "longPostalCodeCustomer": { "firstName": "Jane", "lastName": "Doe", "postalCode": "A1B2C3-LONGCODE-0001" }
+}

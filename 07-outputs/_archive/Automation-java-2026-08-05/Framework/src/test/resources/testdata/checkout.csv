@@ -1,0 +1,6 @@
+Key,FirstName,LastName,PostalCode
+ValidCustomer,Jane,Doe,12345
+BlankFirstName,,Doe,12345
+BlankLastName,Jane,,12345
+BlankPostalCode,Jane,Doe,
+LongPostalCode,Jane,Doe,A1B2C3-LONGCODE-0001

@@ -1,4 +1,4 @@
-# Test Plan — Amazon E-Commerce E2E Application
+# Test Plan — SauceDemo (Swag Labs)
 
 Complies with IEEE 829 / ISO/IEC/IEEE 29119 principles, per `03-standards/testplan-standards.md`.
 
@@ -8,63 +8,62 @@ Complies with IEEE 829 / ISO/IEC/IEEE 29119 principles, per `03-standards/testpl
 
 | Field | Value |
 |---|---|
-| Project Name | Amazon E-Commerce E2E Test Requirements |
-| Application Name | Amazon-like E-Commerce Web Application |
-| Release Version | Not specified |
-| Test Plan Version | 1.1 |
+| Project Name | SauceDemo (Swag Labs) Test Automation Reference Application |
+| Application Name | SauceDemo / Swag Labs — https://www.saucedemo.com/ |
+| Release Version | Live / Current |
+| Test Plan Version | 1.0 |
 | Prepared By | AI Test Plan Orchestrator |
 | Reviewed By | Pending |
 | Approved By | Pending |
-| Date | 2026-07-22 (last updated 2026-07-31) |
-| Revision History | v1.0 — Initial draft generated from PRD, Requirement Analysis, and Gap Analysis.<br>v1.1 — Updated Test Deliverables, Automation Strategy, and Metrics sections to reflect the current `FunctionalTestCases.md` set (81 test cases, up from 64) and the newly generated RTM and Playwright automation suite. No requirement-document change was detected under `01-docs` in this cycle; this update reflects the Functional Test Case set only, per `MasterQAOrchestrator/TestPlanOrchestrator.md` Step 3/7. |
+| Date | 2026-08-05 |
+| Revision History | v1.0 — Initial draft generated from PDF PRD + docx Application Understanding Document, Requirement Analysis, and Gap Analysis |
 
 ---
 
 # 2. Introduction
 
 ## Project Overview
-The application is an Amazon-style e-commerce web platform covering the complete customer purchase journey.
+SauceDemo ("Swag Labs") is Sauce Labs' publicly hosted, stateless e-commerce demo application, purpose-built as a stable, deterministic target for QA automation training, framework validation, and cross-browser benchmarking.
 
 ## Business Objective
-Enable customers to browse, search, select, and purchase products end-to-end with secure authentication and payment processing.
+Provide a dependable, side-effect-free reference application that QA engineers, SDETs, and trainers can exercise repeatedly (including in parallel) to build and validate UI test automation.
 
 ## Application Overview
-Ten functional modules: User Registration, Login, Product Search, Product Details, Cart Management, Checkout, Coupons and Offers, Payment, Order Confirmation, and Logout.
+Seven functional areas: Authentication, Product Catalog (Inventory), Product Detail, Shopping Cart, Checkout (2-step), Order Confirmation, and Hamburger Menu/Navigation — plus 6 fixed test personas with deterministic behaviors.
 
 ## Scope of Testing
-Functional, end-to-end testing of all ten modules listed in the PRD, based on `07-outputs/RequirementAnalysis/RequirementAnalysis.md` and `07-outputs/GapAnalysis/GapAnalysis.md`.
+Functional, UI-layer testing of all 7 modules, based on `07-outputs/RequirementAnalysis/RequirementAnalysis.md` and `07-outputs/GapAnalysis/GapAnalysis.md`.
 
 ---
 
 # 3. Objectives
 
 - Validate all 30 documented functional requirements (FR-01 through FR-30).
-- Verify end-to-end business workflows: registration → login → search → cart → checkout → payment → confirmation → logout.
-- Detect functional defects across positive, negative, boundary, and exception scenarios.
-- Validate integration touchpoints (OTP/verification, payment gateways, notification service) at a functional level.
-- Improve release confidence by surfacing requirement gaps and risks before execution begins.
+- Verify the end-to-end business workflow: login → catalog browsing/sorting → cart → 2-step checkout → order confirmation → logout.
+- Validate the deterministic behavior of all 6 fixed test personas (standard_user, locked_out_user, problem_user, performance_glitch_user, error_user, visual_user).
+- Resolve the one identified cross-document conflict (`problem_user` defect) against the live application.
+- Establish a high-fidelity Playwright automation suite using the real, documented locators — this application is automation-ready from day one.
 
 ---
 
 # 4. Scope
 
 ## In Scope
-- User Registration (mandatory field validation, OTP/email/mobile verification, duplicate prevention)
-- Login (valid/invalid credentials, OTP/MFA, dashboard access)
-- Product Search (keyword search, category navigation, filters, sorting, suggestions)
-- Product Details (images, price, ratings, reviews, stock/delivery availability)
-- Cart Management (add/update/remove, multi-product, cart totals)
-- Checkout (address add/select/validate, delivery preference)
-- Coupons and Offers (apply coupon, promotional offers, discount calculation)
-- Payment (Card, UPI, Net Banking, Wallet; success/failure; order generation)
-- Order Confirmation (order summary, email/SMS confirmation)
-- Logout (session closure)
+- Authentication (valid login for all 6 personas, locked-out handling, blank-field validation, wrong-credential handling, session timeout)
+- Product Catalog (6-product display, 4 sort options, add-to-cart)
+- Product Detail (navigation, add-to-cart, back-to-products)
+- Shopping Cart (add/remove from both Inventory and Cart pages, badge updates, persistence, empty state)
+- Checkout (2-step flow, mandatory-field validation, order overview/tax/total, finish/cancel)
+- Order Confirmation (success message, back home, cart cleared)
+- Hamburger Menu/Navigation (All Items, About, Logout, Reset App State)
+- Defect-persona verification (problem_user, error_user) — flagged as conflict-pending / non-deterministic where applicable
 
 ## Out of Scope
-- API-level testing — no API documentation/Swagger available (see Gap Analysis).
-- UI/visual design testing — no Figma/wireframe correlated to this PRD.
-- Security penetration testing, formal accessibility (WCAG) audit, and performance/load testing — not requested in the PRD; recommended as future scope (see Section 15, Risk Assessment).
-- Database-level testing — no schema/entity documentation available.
+- API-level testing — "No API endpoints are publicly documented; testing is UI-layer only" (docx §10).
+- Database-level testing — application has no backend persistence (stateless SPA).
+- Real payment processing — explicitly a Non-Goal in the PRD.
+- Native mobile app testing — explicitly a Non-Goal in the PRD; desktop browsers only (Chrome, Firefox, Safari, Edge).
+- Formal accessibility (WCAG) audit and load/performance testing beyond the built-in `performance_glitch_user` hook — not requested in the PRD; recommended as future scope (see Section 15).
 
 ---
 
@@ -72,16 +71,13 @@ Functional, end-to-end testing of all ten modules listed in the PRD, based on `0
 
 | Test Item | Module Reference |
 |---|---|
-| Registration | FR-01 – FR-03 |
-| Login | FR-04 – FR-07 |
-| Product Search | FR-08 – FR-10 |
-| Product Details | FR-11 – FR-12 |
-| Cart | FR-13 – FR-16 |
-| Checkout | FR-17 – FR-20 |
-| Coupons & Offers | FR-21 – FR-23 |
-| Payment | FR-24 – FR-26 |
-| Order Confirmation | FR-27 – FR-28 |
-| Logout | FR-29 – FR-30 |
+| Authentication | FR-01 – FR-08 |
+| Product Catalog | FR-09 – FR-11, FR-28, FR-29 |
+| Product Detail | FR-12 – FR-13 |
+| Cart | FR-14 – FR-17, FR-28 |
+| Checkout | FR-18 – FR-22, FR-19, FR-28, FR-29 |
+| Order Confirmation | FR-21, FR-23 – FR-24 |
+| Navigation / Menu | FR-25 – FR-27 |
 
 ---
 
@@ -89,18 +85,17 @@ Functional, end-to-end testing of all ten modules listed in the PRD, based on `0
 
 | Testing Type | Approach |
 |---|---|
-| Functional Testing | Primary focus — full coverage of all 10 modules per Requirement Analysis; positive, negative, boundary, alternate, and exception scenarios (see `07-outputs/TestCases/FunctionalTestCases.md`) |
-| Integration Testing | Functional-level verification of OTP/verification, payment gateway, and notification touchpoints as exposed through the UI |
-| End-to-End Testing | Full user journey: Registration → Login → Search → Cart → Checkout → Payment → Confirmation → Logout |
-| Regression Testing | Re-run Smoke + business-critical scenarios (Login, Cart, Checkout, Payment) after each build |
-| Smoke Testing | Login, Add to Cart, Checkout, Payment (Card), Order Confirmation |
-| Sanity Testing | Quick verification of a specific fix area before full regression |
-| UAT Support | Support business stakeholders in validating end-to-end purchase flow prior to release sign-off |
-| Risk-Based Testing | Prioritize Payment, Login, and Checkout — highest business-criticality per Risk Assessment (Section 15) |
-| Exploratory Testing | Ad hoc exploration of edge cases not explicitly documented in the PRD, guided by the Gap Analysis clarification list |
+| Functional Testing | Primary focus — full coverage of all 7 modules per Requirement Analysis; positive, negative, boundary, alternate, and exception scenarios (see `07-outputs/TestCases/FunctionalTestCases.md`) |
+| End-to-End Testing | Full user journey: Login → Catalog → Cart → Checkout Step 1 → Checkout Step 2 → Order Confirmation → Logout |
+| Regression Testing | Re-run Smoke + business-critical scenarios (Login, Cart, Checkout happy path) after each SauceDemo update |
+| Smoke Testing | standard_user login, add-to-cart, checkout happy path, order confirmation, logout |
+| Sanity Testing | Quick verification of a specific persona/flow before full regression |
+| Risk-Based Testing | Prioritize Login, Cart, and Checkout — highest business-criticality and highest documentation confidence per Risk Assessment (Section 15) |
+| Exploratory / Conflict-Resolution Testing | Directly exercise `problem_user` and `error_user` against the live application to resolve the documented cross-source conflict and observe non-deterministic behavior (see Section 15) |
+| Cross-Browser Testing | Chrome, Firefox, Safari, Edge (desktop) — explicit Business Rule 10 |
 | Automation Strategy | See Section 20 |
 
-Testing types explicitly out of scope (UI/Design, API, Security, Accessibility, Performance, Database) are not part of this strategy — see Section 4.
+Testing types explicitly out of scope (API, Database, Security beyond the fixed credential set, formal Accessibility, Performance beyond the glitch-user hook) are not part of this strategy — see Section 4.
 
 ---
 
@@ -108,11 +103,11 @@ Testing types explicitly out of scope (UI/Design, API, Security, Accessibility, 
 
 | Level | Applicability |
 |---|---|
-| Unit Testing | Owned by Development team; not part of this QA Test Plan |
-| Integration Testing | In scope — functional-level, via UI-exposed touchpoints |
-| System Testing | In scope — full application, all 10 modules |
-| End-to-End Testing | In scope — complete purchase journey |
-| User Acceptance Testing | Supported — business stakeholder sign-off on E2E flow |
+| Unit Testing | Owned by Sauce Labs Engineering; not part of this QA Test Plan |
+| Integration Testing | Not applicable — no API/DB layer exists to integrate with |
+| System Testing | In scope — full application, all 7 modules |
+| End-to-End Testing | In scope — complete login-to-logout journey |
+| User Acceptance Testing | Not applicable in the traditional sense — SauceDemo is itself a public reference app, not a pre-release product |
 
 ---
 
@@ -120,15 +115,16 @@ Testing types explicitly out of scope (UI/Design, API, Security, Accessibility, 
 
 | Item | Detail |
 |---|---|
-| Environment | QA/Staging (URL not specified — to be confirmed) |
-| Browsers | Chrome, Firefox, Safari, Edge (latest stable versions; assumption — not specified in PRD) |
-| Devices | Desktop web (assumption — no mobile app scope stated in PRD) |
-| Operating Systems | Windows, macOS |
-| Database | Not documented — no DB test scope |
-| API Endpoints | Not documented — no API test scope |
-| Third-Party Integrations | OTP/Email/SMS verification provider, Payment gateway(s) — specific vendors not identified in PRD |
+| Environment | Production — https://www.saucedemo.com/ (SauceDemo is itself the live, public reference application; there is no separate QA/staging environment) |
+| Browsers | Chrome, Firefox, Safari, Edge (latest stable desktop versions) — explicit Business Rule 10 |
+| Devices | Desktop web only — no native mobile app (explicit Non-Goal) |
+| Operating Systems | Windows, macOS, Linux (browser-dependent) |
+| Database | Not applicable — stateless SPA, no backend persistence |
+| API Endpoints | Not applicable — no public API |
+| Third-Party Integrations | None — no payment gateway, no email/SMS, no ERP/CRM |
+| Prerequisite | JavaScript must be enabled in the test browser (docx §10) |
 
-**Note**: Environment details (URLs, exact browser/device matrix) are not specified in the source PRD. This section will need environment details confirmed by the Project/DevOps team before test execution begins.
+**Note**: Because the test target is a live public site, all test execution — including automated regression — directly affects/queries the real saucedemo.com. No separate test environment isolation is possible or necessary given the app's stateless design (Business Rule 9).
 
 ---
 
@@ -136,11 +132,11 @@ Testing types explicitly out of scope (UI/Design, API, Security, Accessibility, 
 
 | Item | Detail |
 |---|---|
-| Test Accounts | Registered and unregistered customer accounts across positive/negative scenarios |
-| Synthetic Data | Valid/invalid emails, phone numbers, addresses, card/UPI/wallet test credentials |
-| Data Refresh | Not documented — assumption: test data reset between regression cycles |
-| Data Privacy | Payment and personal data (name, address, phone) must use masked/synthetic test data only — no production PII |
-| Test Data Sources | To be created manually per test case (see `07-outputs/TestCases/FunctionalTestCases.md` for required Test Data per case) |
+| Test Accounts | The 6 fixed, documented accounts (standard_user, locked_out_user, problem_user, performance_glitch_user, error_user, visual_user), all password `secret_sauce` — no account creation needed or possible |
+| Synthetic Data | Checkout customer information (First Name, Last Name, Postal Code) — freely generated per test run, no real PII risk given no backend persistence |
+| Data Refresh | Not applicable — application is stateless; "Reset App State" provides in-session cleanup without logout |
+| Data Privacy | No real user data is ever collected or persisted; safe to use any synthetic checkout data |
+| Test Data Sources | See `07-outputs/TestCases/FunctionalTestCases.md` for exact Test Data per case; locators sourced directly from RequirementAnalysis.md §12 |
 
 ---
 
@@ -148,22 +144,21 @@ Testing types explicitly out of scope (UI/Design, API, Security, Accessibility, 
 
 - Test Plan (this document)
 - Requirement Analysis Report (`07-outputs/RequirementAnalysis/RequirementAnalysis.md`)
-- Gap Analysis Report (`07-outputs/GapAnalysis/GapAnalysis.md` / `.xlsx`)
-- Functional Test Cases (`07-outputs/TestCases/FunctionalTestCases.md` / `.xlsx`) — 81 test cases across 10 modules + 3 End-to-End scenarios
-- Requirement Traceability Matrix (`07-outputs/RTM/RTM.md` / `.xlsx`) — generated
-- Playwright Automation Suite (`07-outputs/Automation/`) — Framework scaffold, Page Objects, and spec files generated for all automation-candidate test cases
+- Gap Analysis Report (`07-outputs/GapAnalysis/GapAnalysis.md`)
+- Functional Test Cases (`07-outputs/TestCases/FunctionalTestCases.md` / `.xlsx`) — 52 test cases across 7 modules
+- Requirement Traceability Matrix (`07-outputs/RTM/RTM.md` / `.xlsx`)
+- Playwright Automation Suite (`07-outputs/Automation/`) — Framework scaffold, Page Objects (real saucedemo.com locators), and spec files
 - Test Execution Reports — to be produced during execution
-- Defect Reports — to be logged during execution
+- Defect Reports — to be logged during execution (notably for the `problem_user` conflict resolution)
 - Test Summary Report — to be produced at cycle closure
 
 ---
 
 # 11. Entry Criteria
 
-- Requirements (PRD) reviewed and Gap Analysis clarifications addressed or explicitly accepted as assumptions.
-- Test environment available and configured.
-- Test data (accounts, payment test credentials) available.
-- Build deployed and smoke-test stable.
+- Requirements (PRD + docx) reviewed; Gap Analysis clarification items acknowledged, especially the `problem_user` conflict.
+- https://www.saucedemo.com/ is reachable from the test execution environment.
+- Test browsers (Chrome, Firefox, Safari, Edge) available with JavaScript enabled.
 - Functional Test Cases reviewed and approved.
 
 ---
@@ -171,26 +166,25 @@ Testing types explicitly out of scope (UI/Design, API, Security, Accessibility, 
 # 12. Exit Criteria
 
 - All planned functional test cases executed.
-- No open Critical or High severity defects in Login, Cart, Checkout, or Payment modules.
+- The `problem_user` defect conflict (TC_INVENTORY_007, TC_CART_008, TC_CHECKOUT_011) has been resolved against the live application and test cases updated accordingly.
+- No open Critical or High severity defects in Login, Cart, or Checkout modules (beyond the intentionally-documented persona defects).
 - Regression suite executed with no new Critical/High defects.
-- Test coverage of all 30 functional requirements (FR-01–FR-30) achieved.
+- Test coverage of all 30 functional requirements (FR-01–FR-30) achieved (see RTM).
 - Stakeholder sign-off obtained.
 
 ---
 
 # 13. Suspension Criteria
 
-- Test environment unavailable or unstable.
-- Build fails smoke test / critical blocker defect halts further execution.
-- Payment gateway or OTP/verification service unavailable in the test environment.
+- https://www.saucedemo.com/ is unreachable or returns errors unrelated to documented persona behavior.
+- SauceDemo is restructured/updated in a way that breaks documented locators (per the known risk that it "may be updated without notice").
 
 ---
 
 # 14. Resumption Criteria
 
-- Environment restored and stable.
-- Blocking defect resolved and verified in a new build.
-- Required third-party service (payment/OTP) access restored.
+- Site availability restored.
+- Updated locators/behavior re-verified and Page Objects updated if the site changed.
 
 ---
 
@@ -198,12 +192,11 @@ Testing types explicitly out of scope (UI/Design, API, Security, Accessibility, 
 
 | Risk | Type | Impact | Mitigation |
 |---|---|---|---|
-| Business rules (cart total formula, discount calculation, password policy) are not fully documented | Requirement Risk | Test cases rely on documented assumptions rather than confirmed rules; may cause false positives/negatives at execution | Flag test cases as assumption-based; route Gap Analysis clarification questions to BA/PO before execution |
-| No payment gateway integration details or sandbox credentials confirmed | Technical / Third-Party Risk | Payment scenarios (success, decline, insufficient balance) cannot be executed without test credentials | Request sandbox/test credentials from Development/DevOps before Payment module execution |
-| No API or database documentation available | Technical Risk | API and DB-level defects may go undetected; testing is limited to UI-level functional verification | Recommend requesting API/DB documentation to expand test scope in a later phase |
-| No defined user roles/permissions beyond Guest and Registered Customer | Requirement Risk | Role-based/authorization test coverage may be incomplete if additional roles exist in production | Confirm with Product Owner whether Admin/Seller roles are in scope |
-| Environment/browser/device matrix not specified | Schedule / Environment Risk | Cross-browser/device execution scope is undefined, risking under- or over-testing | Confirm supported browsers/devices with the Project team before execution planning |
-| Session timeout, OTP expiry, and lockout policy durations undocumented | Requirement Risk | Session/security-adjacent scenarios (TC-LOGIN-007, TC-LOGOUT-003) are marked assumption-pending | Confirm exact thresholds with BA/PO prior to finalizing these test cases |
+| `problem_user` defect described inconsistently between the PDF and docx (broken images + non-functional Remove button vs. broken images + checkout last-name failure + sort malfunction) | Requirement Risk | Automated assertions for this persona may not match live behavior in either direction | Run TC_INVENTORY_007, TC_CART_008, TC_CHECKOUT_011 against the live app first and update FunctionalTestCases.md / automation before treating as final |
+| `error_user`'s errors are explicitly documented as "random" | Technical Risk | Cannot write deterministic pass/fail automation for TC_INVENTORY_008 / TC_CHECKOUT_010 | Treat as observational/logging test cases, not hard gates in CI |
+| SauceDemo "may be updated without notice" | Technical / External Risk | Locator-based automation could silently break | Recommend a scheduled smoke run (e.g. daily) against the live site to catch breakage early |
+| Real 10-minute session timeout is slow to test in CI | Schedule Risk | TC_LOGIN_010 is impractical to run on every pipeline execution | Run as a separate long-running/manual check, not part of the standard CI gate |
+| Undocumented tax formula and checkout error text | Requirement Risk | Exact-match assertions could be brittle | Use structural assertions (e.g. "grand total = item total + displayed tax") rather than hardcoded expected strings/values |
 
 ---
 
@@ -211,13 +204,12 @@ Testing types explicitly out of scope (UI/Design, API, Security, Accessibility, 
 
 (Carried forward from Requirement Analysis §17 and Gap Analysis; documented here per Test Plan Standards §"Assumptions".)
 
-- Two user types exist: Guest and Registered Customer.
-- An order is generated only after successful payment.
-- Login OTP/MFA is conditional, not mandatory on every login.
-- Supported browsers assumed to be latest stable Chrome, Firefox, Safari, and Edge (not stated in PRD).
-- Test environment is a dedicated QA/Staging environment separate from production.
+- Post-session-timeout, the user is redirected to the Login page and must re-authenticate.
+- "Cancel" behaves identically on both Checkout Step 1 and Step 2 (returns to Cart).
+- "About" navigates away from the SPA to a Sauce Labs page (exact destination unconfirmed).
+- Checkout inline error messages follow a generic "<Field> is required" pattern (exact string unconfirmed).
 
-All assumptions above require confirmation from the Business Analyst / Product Owner before Exit Criteria sign-off.
+All assumptions above should be quickly confirmable by inspecting the live application, given SauceDemo's public availability.
 
 ---
 
@@ -226,24 +218,24 @@ All assumptions above require confirmation from the Business Analyst / Product O
 | Role | Responsibility |
 |---|---|
 | QA Manager | Overall test planning, stakeholder communication, sign-off |
-| Test Lead | Test case review, execution coordination, status reporting |
-| Functional Testers | Execute functional test cases across all 10 modules |
-| Automation Engineers | Automate regression-priority scenarios (see Section 20) |
-| Performance / Security / Accessibility Testers | Not allocated in this cycle — out of scope per Section 4; recommended for a future phase |
+| Test Lead | Test case review, execution coordination, conflict-resolution triage (`problem_user`) |
+| Functional Testers | Execute functional test cases across all 7 modules and all 6 personas |
+| Automation Engineers | Maintain and extend the Playwright automation suite (Section 20) |
+| Performance / Accessibility Testers | Not allocated in this cycle — out of scope per Section 4; recommended for a future phase |
 
 ---
 
 # 18. Roles & Responsibilities (RACI)
 
-| Activity | QA | Development | Business Analyst | Product Owner | DevOps | Project Manager |
-|---|---|---|---|---|---|---|
-| Requirement Clarification | C | C | R | A | I | I |
-| Test Case Design | R | C | C | I | I | I |
-| Test Environment Setup | C | C | I | I | R/A | I |
-| Test Data Preparation | R | C | I | I | C | I |
-| Test Execution | R/A | I | I | I | I | I |
-| Defect Triage | R | R | C | A | I | C |
-| Sign-off | A | C | C | A | I | R |
+| Activity | QA | Sauce Labs Engineering | QA Automation Advocacy | Project Manager |
+|---|---|---|---|---|
+| Requirement Clarification | C | R | A | I |
+| Test Case Design | R | I | C | I |
+| Conflict Resolution (`problem_user`) | R/A | C | C | I |
+| Test Data Preparation | R | I | C | I |
+| Test Execution | R/A | I | I | I |
+| Defect Triage | R | R | C | C |
+| Sign-off | A | C | C | R |
 
 R = Responsible, A = Accountable, C = Consulted, I = Informed
 
@@ -254,38 +246,35 @@ R = Responsible, A = Accountable, C = Consulted, I = Informed
 | Phase | Activity |
 |---|---|
 | Planning | Requirement Analysis, Gap Analysis, Test Plan (this document) — complete |
-| Test Design | Functional Test Case generation — complete (`07-outputs/TestCases/FunctionalTestCases.md`) |
-| Environment Setup | Pending — environment/browser matrix to be confirmed |
-| Automation | Playwright automation suite generated for all 81 automation-candidate test cases (Section 20) — complete; sandbox-dependent scripts remain as `test.fixme()` pending third-party credentials |
-| Execution | Full functional test cycle across all 10 modules |
-| Regression | Re-execute Smoke + business-critical scenarios per build |
-| UAT | Business stakeholder validation of E2E flow |
+| Test Design | Functional Test Case generation — complete (`07-outputs/TestCases/FunctionalTestCases.md`, 52 test cases) |
+| Conflict Resolution | Verify `problem_user` behavior directly against https://www.saucedemo.com/ — pending |
+| Automation | Playwright automation suite generated for all automation-candidate test cases (Section 20) — complete |
+| Execution | Full functional test cycle across all 7 modules and 6 personas |
+| Regression | Re-execute Smoke + business-critical scenarios on a recurring schedule (site may change without notice) |
 | Closure | Test Summary Report, exit criteria review, sign-off |
 
-Specific dates/durations are not defined in the source PRD and are pending Project Manager input.
+Specific dates/durations are not defined in the source documents and are pending Project Manager input.
 
 ---
 
 # 20. Automation Strategy
 
-- **Automation Scope**: All 10 functional modules; Login, Cart Management, Checkout, and Payment remain the highest business-criticality, stable core flows — consistent with Requirement Analysis §23 recommendations.
-- **Automation Objectives**: Accelerate regression cycles; increase release confidence for business-critical paths.
-- **Framework Implemented**: Playwright + TypeScript, Page Object Model — scaffolded and generated at `07-outputs/Automation/` (Framework/, PageObjects/, Scripts/) via the Playwright Automation Orchestrator.
-- **Automation Candidates**: 81 of 81 functional test cases identified as automation candidates in `07-outputs/TestCases/FunctionalTestCases.md` — 55 "Yes" (fully automatable now) + 26 "Partial" (require payment-gateway sandbox, email/SMS sandbox, or a manual confirmation step before full automation; implemented as `test.fixme()` placeholders).
-- **CI/CD Integration**: GitHub Actions workflow generated at `07-outputs/Automation/Framework/.github/workflows/playwright.yml`; recommended to run `@smoke` on every build and `@regression` nightly (see `03-standards/automation-standards.md`).
-- **Maintenance Strategy**: Page Object Model with locators following `03-standards/locator-standards.md` priority order to minimize maintenance overhead as UI evolves. Locators are placeholder `data-testid` values pending correlation with the real application UI (no Figma/UI design is available for this PRD — see Requirement Analysis §12); engineers must confirm/replace them against the live app before first execution.
+- **Automation Scope**: All 7 functional modules; Login, Cart, and Checkout happy-path are the highest-priority, highest-confidence automation targets.
+- **Automation Objectives**: Provide a ready-to-run Playwright regression suite exercising SauceDemo's documented deterministic behavior; serve as a reference implementation given this app's own purpose as an automation training target.
+- **Framework Implemented**: Playwright + TypeScript, Page Object Model — scaffolded and generated at `07-outputs/Automation/` using the **real, documented locators** from RequirementAnalysis.md §12 (not placeholders — a rare advantage since SauceDemo publishes its own locator table).
+- **Automation Candidates**: 52 functional test cases — the majority "Yes" (fully automatable now against the live site); a small number "Partial" (session timeout — impractical in CI; `problem_user`/`error_user` defect-verification cases — pending conflict resolution or inherently non-deterministic).
+- **CI/CD Integration**: GitHub Actions workflow generated at `07-outputs/Automation/Framework/.github/workflows/playwright.yml`; runs directly against the live public site (no environment provisioning needed) — recommended on a scheduled cadence (e.g. daily) in addition to on-demand runs, given the "may change without notice" risk.
+- **Maintenance Strategy**: Page Object Model using the exact IDs/CSS classes SauceDemo publishes; since these are stable, documented, developer-intended test hooks, maintenance overhead should be low unless Sauce Labs restructures the site.
 
 ---
 
 # 21. Reporting Strategy
 
-- **Daily Status Report**: Execution progress, pass/fail counts, blockers.
-- **Weekly Status Report**: Coverage trend, defect trend, risk register update.
-- **Test Execution Progress**: Tracked against the 64 functional test cases in `07-outputs/TestCases/FunctionalTestCases.md`.
-- **Defect Summary**: By module, severity, and priority.
-- **Automation Status**: Automated vs. manual coverage percentage.
-- **Release Readiness Report**: Final go/no-go input based on Exit Criteria (Section 12).
-- **Executive Dashboard**: Summary view for QA Manager / Product Owner / stakeholders.
+- **Daily/Per-Run Status Report**: Execution progress, pass/fail counts, blockers — especially flagging any locator drift if the live site changes.
+- **Conflict Resolution Report**: Dedicated tracking of the `problem_user` defect conflict until resolved.
+- **Test Execution Progress**: Tracked against the 52 functional test cases in `07-outputs/TestCases/FunctionalTestCases.md`.
+- **Automation Status**: Automated vs. observational (non-deterministic) coverage percentage.
+- **Release Readiness Report**: Not typically applicable (SauceDemo is a stable public reference app, not a pre-release product) — repurposed here as an automation-suite health report.
 
 ---
 
@@ -294,15 +283,12 @@ Specific dates/durations are not defined in the source PRD and are pending Proje
 | Metric | Target / Tracking |
 |---|---|
 | Requirement Coverage | 30/30 functional requirements (FR-01–FR-30) traced to test cases — see `07-outputs/RTM/RTM.md` |
-| Test Case Coverage | 81 functional test cases across 10 modules + 3 End-to-End scenarios |
+| Test Case Coverage | 52 functional test cases across 7 modules |
 | Test Execution Progress | % executed vs. planned |
 | Pass Rate | Tracked per execution cycle |
-| Fail Rate | Tracked per execution cycle |
-| Defect Density | Defects per module |
-| Defect Leakage | Defects found post-release vs. pre-release |
-| Automation Coverage | 55/81 test cases fully automated (~68%); 26/81 (~32%) automated as `test.fixme()` pending sandbox integration |
-| Automation Success Rate | Tracked once automation is implemented |
-| Test Execution Velocity | Test cases executed per day |
+| Automation Coverage | Majority of 52 test cases automated as real `test()` blocks; remainder as `test.fixme()`/observational, tracked in `AutomationSummary.md` |
+| Conflict Resolution Status | `problem_user` defect conflict: open/resolved |
+| Site-Drift Incidents | Number of times documented locators/behavior no longer match the live site |
 
 ---
 
@@ -313,33 +299,29 @@ Specific dates/durations are not defined in the source PRD and are pending Proje
 | Defect Lifecycle | New → Assigned → In Progress → Fixed → Retest → Closed / Reopened |
 | Severity | Critical, High, Medium, Low (per `03-standards/testing-standards.md`) |
 | Priority | P1 (Business Critical), P2 (High), P3 (Medium), P4 (Low) |
-| Escalation | Critical defects blocking Payment/Login/Checkout escalated to QA Manager and Product Owner immediately |
-| SLA | Critical — same business day triage; High — next business day; Medium/Low — within the sprint/cycle |
-| Closure Criteria | Fix verified in the target build by the reporting tester |
+| Special Handling | Defects tied to intentional test personas (problem_user, error_user, performance_glitch_user, visual_user) are **not** bugs — they are documented features; only unexpected deviations from documented persona behavior should be logged as defects |
+| Escalation | Conflicts between source documents (e.g. `problem_user`) escalated to QA Lead for live-site verification, not treated as a standard defect |
 
 ---
 
 # 24. Release Readiness Criteria
 
-Release is considered ready for the tested scope when:
+Not directly applicable — SauceDemo is a live, stable, publicly maintained reference application rather than a product awaiting release. Repurposed as **Automation Suite Readiness Criteria**:
 
 - All Exit Criteria (Section 12) are met.
-- All P1/Critical functional test cases pass.
-- No open Critical/High defects in Payment, Login, Checkout, or Cart.
-- Outstanding Gap Analysis clarification questions are either resolved or formally accepted as known limitations by the Product Owner.
-- Stakeholder sign-off (Section 25) is obtained.
+- All P1/Critical functional test cases pass against the live site.
+- The `problem_user` conflict is resolved and reflected in both FunctionalTestCases.md and the automation suite.
+- Outstanding Gap Analysis clarification questions are either resolved or formally accepted as known limitations.
 
 ---
 
 # 25. Dependencies
 
 | Dependency | Type |
-|---|---|
-| OTP/Email/SMS verification provider | External |
-| Payment gateway(s) — Card, UPI, Net Banking, Wallet | External |
-| Order confirmation notification service | External |
-| Test environment availability | Infrastructure |
-| Sandbox/test credentials for payment gateway(s) | Third-Party |
+|-----------|------|
+| Public availability of https://www.saucedemo.com/ | External (Sauce Labs-hosted) |
+| JavaScript-enabled browsers in the test execution environment | Client/Environment |
+| Network access to saucedemo.com from CI/test infrastructure | Infrastructure |
 
 ---
 
@@ -359,8 +341,7 @@ This Test Plan follows:
 |---|---|---|---|
 | QA Manager | | | Pending |
 | Project Manager | | | Pending |
-| Product Owner | | | Pending |
-| Business Stakeholder | | | Pending |
+| QA Automation Advocacy Team | | | Pending |
 
 ---
 
@@ -368,17 +349,14 @@ This Test Plan follows:
 
 Carried forward from the Gap Analysis Report (`07-outputs/GapAnalysis/GapAnalysis.md`):
 
-1. Exact mandatory fields/formats and password policy for registration.
-2. Whether OTP/MFA is mandatory on every login or conditional.
-3. Cart total calculation formula (tax, shipping, rounding).
-4. Coupon rules (expiry, stacking, minimum order value).
-5. Payment gateway(s) integrated and their sandbox/test credentials.
-6. Whether additional user roles (Admin/Seller) exist beyond Guest and Registered Customer.
-7. Expected behavior on payment failure (retry, alternate method, refund).
-8. Supported browser/device matrix and target test environment URL.
+1. Which specific defect(s) does `problem_user` actually exhibit? (Direct conflict between PDF and docx.)
+2. What is the exact inline error message text for each of the 3 mandatory checkout fields?
+3. What is the tax calculation formula used in the Order Overview step?
+4. What exact behavior occurs when a session times out?
+5. Where does the "About" menu link navigate to?
 
 ---
 
 # Output Quality Statement
 
-This Test Plan is business-focused, risk-based, requirement-traceable (see Section 5 and Requirement Analysis §21), and structured for stakeholder review per `03-standards/testplan-standards.md`. It should be treated as a **draft pending clarification** of the open items above before final sign-off.
+This Test Plan is business-focused, risk-based, requirement-traceable (see Section 5 and Requirement Analysis §21), and structured for stakeholder review per `03-standards/testplan-standards.md`. Given SauceDemo's unusually thorough source documentation (exact URLs, exact locators, exact login error strings), this plan should be treated as **near-final** rather than a rough draft — the few open items above are narrow and quickly verifiable against the live application.

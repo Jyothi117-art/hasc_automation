@@ -1,0 +1,8 @@
+[
+  { "key": "standardUser", "username": "standard_user", "password": "secret_sauce", "behaviour": "Fully functional — happy-path testing" },
+  { "key": "lockedOutUser", "username": "locked_out_user", "password": "secret_sauce", "behaviour": "Login blocked with lock-out error" },
+  { "key": "problemUser", "username": "problem_user", "password": "secret_sauce", "behaviour": "UI/functional defects post-login (conflict flagged — see GapAnalysis.md)" },
+  { "key": "performanceGlitchUser", "username": "performance_glitch_user", "password": "secret_sauce", "behaviour": "~5s artificial delay on login/page loads" },
+  { "key": "errorUser", "username": "error_user", "password": "secret_sauce", "behaviour": "Random runtime errors on sort/cart/checkout" },
+  { "key": "visualUser", "username": "visual_user", "password": "secret_sauce", "behaviour": "CSS/layout/visual defects" }
+]

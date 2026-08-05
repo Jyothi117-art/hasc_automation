@@ -139,7 +139,7 @@ QA-AI-Framework/
 │   ├── automation-standards.md
 │   ├── execution-standards.md         # Empty placeholder
 │   ├── locator-standards.md           # Empty placeholder
-│   ├── playwright-standards.md        # Empty placeholder
+│   ├── playwright-typescript-standards.md        # Empty placeholder
 │   ├── selenium-standards.md          # Empty placeholder
 │   └── reporting-standards.md         # Empty placeholder
 │
@@ -346,9 +346,9 @@ source .venv/bin/activate
 | Security Agent | 05-agents/security-agent.md (empty placeholder) | 04-prompts/security-prompt.md | Supports security-focused test scenarios, vulnerability testing, and compliance validation. |
 | Accessibility Agent | 05-agents/accessibility-agent.md (empty placeholder) | 04-prompts/accessibility-prompt.md | Identifies missing accessibility requirements, WCAG compliance gaps, and accessibility test scenarios. |
 | Automation Agent | 05-agents/automation-agent.md (empty placeholder) | 04-prompts/automation-prompt.md | Designs automation-ready test cases and provides framework recommendations. |
-| Automation Framework Agent | 05-agents/automation-framework-agent.md (empty placeholder) | (none yet) | Reserved for automation framework scaffolding guidance (2-templates/AutomationFramework.md). |
+| Automation Framework Agent | 05-agents/automation-framework-typescript-agent.md (empty placeholder) | (none yet) | Reserved for automation framework scaffolding guidance (2-templates/AutomationFramework.md). |
 | Code Review Agent | 05-agents/code-review-agent.md (empty placeholder) | 04-prompts/code-review-prompt.md (empty placeholder) | Reserved for automated code review against 03-standards/code-review-standards.md. |
-| Playwright Agent | 05-agents/playwright-agent.md (empty placeholder) | 04-prompts/playwright-script-prompt.md (empty placeholder) | Reserved for Playwright automation script generation. |
+| Playwright Agent | 05-agents/playwright-typescript-agent.md (empty placeholder) | 04-prompts/playwright-script-prompt.md (empty placeholder) | Reserved for Playwright automation script generation. |
 | Selenium Agent | 05-agents/selenium-agent.md (empty placeholder) | 04-prompts/selenium-script-prompt.md (empty placeholder) | Reserved for Selenium automation script generation. |
 | Execution Agent | 05-agents/execution-agent.md (empty placeholder) | 04-prompts/execution-prompt.md (empty placeholder) | Drives test execution, results tracking, and defect reporting. |
 
@@ -398,7 +398,7 @@ QA-AI-Framework/
 │   ├── performance-standards.md
 │   ├── execution-standards.md
 │   ├── locator-standards.md
-│   ├── playwright-standards.md
+│   ├── playwright-typescript-standards.md
 │   ├── selenium-standards.md
 │   └── reporting-standards.md
 │

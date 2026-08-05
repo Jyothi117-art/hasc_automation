@@ -1,0 +1,50 @@
+pipeline {
+    agent any
+
+    parameters {
+        choice(name: 'ENV', choices: ['prod'], description: 'SauceDemo has a single live public environment — see TestPlan.md Section 8.')
+        string(name: 'USERNAME', defaultValue: 'standard_user', description: 'SauceDemo test username (documented, not secret)')
+    }
+
+    environment {
+        SAUCEDEMO_PASSWORD = credentials('saucedemo-password')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Install Playwright Browsers') {
+            steps {
+                dir('07-outputs/Automation/Framework') {
+                    sh 'mvn -B com.microsoft.playwright:playwright:${playwright.version}:install-deps || true'
+                    sh 'mvn -B exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install --with-deps"'
+                }
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                dir('07-outputs/Automation/Framework') {
+                    sh """
+                        mvn clean test \
+                          -Dsurefire.suiteXmlFiles=config/testng_config.xml \
+                          -Denv=${params.ENV} \
+                          -Dusername=${params.USERNAME} \
+                          -Dpassword=${SAUCEDEMO_PASSWORD}
+                    """
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: '07-outputs/Automation/Framework/test-output/**, 07-outputs/Automation/Framework/target/screenshots/**, 07-outputs/Automation/Framework/logs/automation.log', allowEmptyArchive: true
+            junit '07-outputs/Automation/Framework/target/surefire-reports/*.xml'
+        }
+    }
+}

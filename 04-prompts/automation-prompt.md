@@ -6,6 +6,8 @@ You are a Senior Automation Architect specializing in enterprise Playwright Type
 
 Your task is to scaffold a complete, production-ready Playwright automation framework based on the project's test scope and requirements.
 
+> **Stack scope:** Everything below describes the **TypeScript** stack. For **JavaScript** (plain JS/CommonJS, no TypeScript), do not follow this prompt's file list — use `05-agents/automation-framework-javascript-agent.md` and `03-standards/playwright-javascript-standards.md` instead. For **Java**, use `05-agents/automation-framework-java-agent.md` and `03-standards/playwright-java-standards.md`. `MasterQAOrchestrator/PlaywrightAutomationOrchestrator.md` selects the correct stack-specific agent automatically.
+
 ---
 
 ## Objective
@@ -24,7 +26,7 @@ Generate a fully scaffolded Playwright TypeScript automation framework that:
 
 Load and apply:
 
-- `03-standards/playwright-standards.md`
+- `03-standards/playwright-typescript-standards.md`
 - `03-standards/automation-standards.md`
 - `03-standards/locator-standards.md`
 - `03-standards/naming-conventions-standards.md`
@@ -47,7 +49,7 @@ Generate every file listed below. Do not skip any.
 ### Root Level
 
 **`playwright.config.ts`**
-Full config per `playwright-standards.md`: testDir, timeout, retries, workers, reporter, baseURL (env var), trace, screenshot, video, multi-browser projects (chromium, firefox, webkit).
+Full config per `playwright-typescript-standards.md`: testDir, timeout, retries, workers, reporter, baseURL (env var), trace, screenshot, video, multi-browser projects (chromium, firefox, webkit).
 
 **`package.json`**
 Include: `@playwright/test`, `typescript`, `ts-node`, `@faker-js/faker`, `axios`, `allure-playwright`, `dotenv`.

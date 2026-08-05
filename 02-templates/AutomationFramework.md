@@ -73,9 +73,59 @@ Describe:
 
 # Recommended Folder Structure
 
-Provide the folder hierarchy.
+Provide the folder hierarchy. This framework supports **three language stacks for Playwright automation** — TypeScript, JavaScript, and Java — the user must choose one explicitly for a new (Mode A) generation; for additions to an existing project (Mode B) the stack is auto-detected. See `MasterQAOrchestrator/PlaywrightAutomationOrchestrator.md`.
+
+## Stack 1 — TypeScript (default choice when the user asks for "Playwright + TypeScript")
+
+Cucumber (BDD) + Playwright as the driver — modeled on `ctp-contiplus-web-qa-playwright-automation`. See `03-standards/playwright-typescript-standards.md` for the full standard.
 
 Example:
+
+```
+config/
+  cucumber.js
+features/
+  smoke/
+  regression/
+  e2e/
+  sanity/
+src/
+  config/
+    ConfigurationManager.ts
+    ApiEndpoints.ts
+    env.ts
+  helper/
+    hooks.ts
+    browser-factory.ts
+    api-factory.ts
+    auth-setup.ts
+  pages/
+    base.page.ts
+    <module>.page.ts
+  steps/
+    <module>.steps.ts
+  report/
+    custom/
+    email-html/
+  utils/
+    ScenarioContext.ts
+    customTypes.ts
+    htmlSubStepLogger.ts
+    logger.ts
+    assert.ts
+    CSVParser.ts
+    passwordResolver.ts
+resources/
+  .env.<ENV>
+  configuration.json
+  data/
+    <suite>data.csv
+docs/
+  test-suites/
+  test-coverage.md
+```
+
+For a non-BDD Playwright Test Runner project (only if explicitly requested instead of the BDD default):
 
 src/
 tests/
@@ -88,6 +138,138 @@ reports/
 screenshots/
 testdata/
 testrunner/
+
+## Stack 2 — Java (chosen when the user asks for "Playwright + Java")
+
+Playwright for Java + TestNG + Maven — modeled on `Covacsis_web`. See `03-standards/playwright-java-standards.md` for the full standard.
+
+Example:
+
+```
+pom.xml
+Jenkinsfile
+config/
+  testng_config.xml
+src/
+  main/
+    java/com/<org>/<product>/
+      annotations/
+        Smoke.java
+        Regression.java
+        TestDataSource.java
+      base/
+        BasePage.java
+        BaseTest.java
+        ILocator.java
+        PlaywrightLocator.java
+      browser/
+      config/
+        Configuration.java
+        ConfigurationManager.java
+      core/
+        BrowserFactory.java
+        BrowserManager.java
+        PageManager.java
+      listeners/
+        TestListener.java
+        WebListener.java
+        WebAnnotationTransformer.java
+        WebEmailReport.java
+      reports/
+        ExtentReportManager.java
+      utils/
+        AssertionUtil.java
+        CSVLoader.java
+        TestDataArgumentsProvider.java
+    resources/
+      config.properties
+      config-<env>.properties
+  test/
+    java/com/<org>/<product>/
+      pages/
+        PageFactory.java
+        <area>/<module>/<Module>Page.java
+      components/
+      tests/
+        <module>/<Module>Test.java
+    resources/
+      log4j2.xml
+      testdata/
+        <module>.csv
+```
+
+## Stack 3 — JavaScript (chosen when the user asks for "Playwright + JavaScript" / "plain JS, no TypeScript")
+
+Cucumber (BDD) + Playwright as the driver, plain JavaScript/CommonJS (no `tsconfig.json`, no `.ts` files) — modeled on `semnox-playwright-demo`. See `03-standards/playwright-javascript-standards.md` for the full standard.
+
+Example:
+
+```
+config/
+  cucumber.js
+package.json
+@rerun.txt
+src/
+  helper/
+    api/
+      client/
+      context/
+      endpoints/
+      logging/
+      models/
+      resolver/
+      schemas/
+      validators/
+    browsers/
+      browserManager.js
+    commonConfig/
+      configuration.json
+    env/
+      .env.<ENV>
+      env.js
+    lighthouse/
+      runLighthouse.js
+    parsers/
+      CSVParser.js
+    report/
+      init.js
+      report.js
+      runCucumberWithReport.js
+    util/
+      logger.js
+      test-data/
+        testData.csv
+        apiTestData.json
+    wrapper/
+      PlaywrightWrappers.js
+      assert.js
+  pages/
+    <name>Page.js
+  support/
+    pageFixture.js
+    hooks.js
+    customTypes.js
+    htmllSubStepLogger.js
+    allureReporter.js
+  test/
+    features/
+      ui/
+        <module>.feature
+      api/
+        <module>.feature
+    steps/
+      ui/
+        <module>Steps.js
+      api/
+        <module>Steps.js
+test-results/
+allure-results/ / allure-report/
+.github/
+  workflows/
+    ci.yml
+```
+
+**Never mix stacks within a single generated project** — a project is exactly one of the TypeScript/BDD stack, the Java/TestNG stack, or the JavaScript/BDD stack, chosen once at scaffold time.
 
 ---
 

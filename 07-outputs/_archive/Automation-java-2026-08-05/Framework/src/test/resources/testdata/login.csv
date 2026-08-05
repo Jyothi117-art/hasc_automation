@@ -1,0 +1,11 @@
+Key,Username,Password,ExpectedOutcome
+ValidLogin,standard_user,secret_sauce,success
+LockedOutLogin,locked_out_user,secret_sauce,lockedOut
+BlankUsername,,secret_sauce,usernameRequired
+BlankPassword,standard_user,,passwordRequired
+InvalidCredentials,not_a_real_user,wrong_password,mismatch
+PerformanceGlitchLogin,performance_glitch_user,secret_sauce,success
+ProblemUserLogin,problem_user,secret_sauce,success
+ErrorUserLogin,error_user,secret_sauce,success
+VisualUserLogin,visual_user,secret_sauce,success
+SessionTimeoutLogin,standard_user,secret_sauce,success

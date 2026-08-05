@@ -1,8 +1,7 @@
 node_modules/
-.env
 test-results/
-playwright-report/
-blob-report/
-playwright/.cache/
-reports/screenshots/
-*.log
+allure-results/
+allure-report/
+src/helper/env/.env.*
+!src/helper/env/.env.*.example
+@rerun.txt

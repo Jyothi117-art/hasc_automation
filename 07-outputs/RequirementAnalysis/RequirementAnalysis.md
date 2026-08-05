@@ -6,13 +6,13 @@
 
 | Field | Value |
 |--------|-------|
-| Project Name | Amazon E-Commerce E2E Test Requirements |
-| Application | Amazon-like E-Commerce Web Application |
-| Release | Not specified |
-| Version | Not specified |
+| Project Name | SauceDemo (Swag Labs) Test Automation Reference Application |
+| Application | SauceDemo / Swag Labs — https://www.saucedemo.com/ |
+| Release | Live (public reference/demo application) |
+| Version | Current (per docx: "May 2026") |
 | Prepared By | AI Requirement Analysis Agent |
-| Generated Date | 2026-07-22 |
-| Source Documents | 01-docs/PRD/Amazon_E2E_Test_Requirements (1).docx |
+| Generated Date | 2026-08-05 |
+| Source Documents | 01-docs/PDFs/ProductRequirementsDocumentSauceDemo.pdf, 01-docs/PRD/SauceDemo_Understanding_Document-ClaudeCode (1).docx |
 
 ---
 
@@ -20,46 +20,46 @@
 
 ## Business Documents
 - BRD: Not available (01-docs/BRD is empty)
-- PRD: Amazon_E2E_Test_Requirements (1).docx (analyzed)
-- FRD: Not available
+- PRD: ProductRequirementsDocumentSauceDemo.pdf (Sauce Labs Web Platform/QA Engineering team — problem definition, goals, personas, key features, user stories, technical requirements, key metrics) — analyzed
+- FRD: SauceDemo_Understanding_Document-ClaudeCode (1).docx (application understanding document — pages/navigation, pre-configured accounts, functional features, testing scope, UI locators, E2E flow, intentional defects, compatible tooling) — analyzed
 
 ## Design Documents
-- Figma: 01-docs/Figma/figma-links.md contains one entry ("CCHomePage") that is unrelated to this Amazon PRD — not used.
-- Screenshots: 01-docs/Screenshots contains LoginTest.png and a generic screenshot; not referenced by the PRD text and not correlated due to lack of naming/context linking them to Amazon flows.
+- Figma: Not available for this application. The PDF references "Wireframes... to be attached from the design repository" but none are attached.
+- Screenshots: Not available for this application (01-docs/Screenshots contains unrelated Amazon-project files).
 
 ## Technical Documents
-- API Documentation: Not available (01-docs/API Docs is empty)
-- Swagger/Architecture/Database: Not available
+- API Documentation: Not available — the docx explicitly states "No API endpoints are publicly documented; testing is UI-layer only" (Section 10).
+- Swagger/Architecture/Database: Not available. The docx states the app has "no backend persistence" and frontend technology is "React.js Single Page Application (SPA)".
 
 ## Supporting Documents
-- Business Rules: Not separately documented; inferred only where explicitly stated in the PRD
-- Release Notes / Others: Not available
+- Business Rules: Extracted from PDF "Technical Requirements" (10 numbered rules with rationale) and docx Sections 3–4.
+- Release Notes / Others: Not available.
 
 ---
 
 # 3. Executive Summary
 
-The PRD describes an Amazon-style e-commerce application covering the full customer purchase journey: account registration, login, product discovery, cart management, checkout, coupons, payment, order confirmation, and logout. The document is a concise, bullet-point requirements list (10 modules) with no detailed business rules, field-level validations, UI specifications, or API contracts. It is sufficient to establish high-level scope and workflow sequence but requires significant clarification before implementation-level detail (e.g., exact validation rules, payment gateway list, OTP expiry rules) can be assumed.
+SauceDemo (branded "Swag Labs") is Sauce Labs' publicly hosted, purpose-built e-commerce demo application, provided specifically as a stable, deterministic target for QA automation training, framework validation, and cross-browser benchmarking. It is a stateless React SPA with no real backend, no payments, and no account persistence. The application supports six pre-defined, fixed-behavior user accounts sharing one password ("secret_sauce"), each simulating a distinct scenario: normal ("standard_user"), blocked login ("locked_out_user"), UI/functional defects ("problem_user"), artificial delay ("performance_glitch_user"), random runtime errors ("error_user"), and visual/layout defects ("visual_user"). The core journey is Login → Product Catalog (6 items, sortable) → Product Detail → Cart → 2-step Checkout → Order Confirmation → Logout, with a hamburger menu offering All Items, About, Logout, and Reset App State. A 10-minute inactivity session timeout is documented. Both source documents are detailed and largely consistent; one direct conflict was found regarding exactly which defect `problem_user` exhibits (see Section 20).
 
 ---
 
 # 4. Business Objectives
 
-- **Business Problem**: Enable end-to-end online shopping (browse → cart → checkout → payment → confirmation).
-- **Expected Business Outcome**: A functioning e-commerce transaction flow with secure authentication and payment.
-- **Success Criteria**: Not explicitly defined in PRD — assumed to be successful order placement and confirmation.
-- **KPIs**: Not specified.
-- **Business Constraints**: Not specified.
+- **Business Problem**: QA engineers, SDETs, trainers, and tooling vendors need a stable, side-effect-free e-commerce reference app to build/validate/demonstrate UI automation without the risk of a live production system.
+- **Expected Business Outcome**: A dependable, publicly reachable, deterministic app that supports repeatable automated test runs (including in parallel) and stays the "reference standard" automation engineers reach for first.
+- **Success Criteria**: Not a numeric target in the PRD; qualitative — automation frameworks can reliably exercise login, catalog, cart, and checkout flows against known positive/negative scenarios.
+- **KPIs** (from PDF "Key Metrics"): automated test executions run against SauceDemo (North Star); unique monthly visitors (Awareness); number of distinct frameworks referencing SauceDemo, and users completing a full login-to-checkout automated flow (Adoption); community/GitHub sentiment (Customer Satisfaction); page load time/uptime and defect-injection consistency across releases (Tech Health).
+- **Business Constraints**: Must remain stateless (no persisted orders/accounts) to support safe parallel automated execution; must render correctly on Chrome, Firefox, Safari, and Edge (desktop only — no native mobile app, per Non-Goals).
 
 ---
 
 # 5. Application Overview
 
-**Modules**: User Registration, Login, Product Search, Product Details, Cart Management, Checkout, Coupons and Offers, Payment, Order Confirmation, Logout.
+**Modules**: Authentication (Login), Product Catalog (Inventory), Product Detail, Shopping Cart, Checkout (2-step: Customer Information → Order Overview), Order Confirmation, Hamburger Menu/Navigation, Session Management.
 
-**Integrations (implied, not detailed)**: OTP/Email/SMS verification service, Payment gateway(s) (Credit/Debit Card, UPI, Net Banking, Wallet), Order confirmation notification service (Email/SMS).
+**Integrations**: None. No payment gateway, no real inventory/order backend, no account registration/password reset (all explicitly listed as Non-Goals in the PDF).
 
-**External Systems**: Not explicitly named (e.g., no specific payment gateway provider identified).
+**External Systems**: None documented. The docx notes SauceDemo is verified to work with Selenium, Playwright, Cypress, WebdriverIO and various CI/cloud-execution platforms (Sauce Labs, BrowserStack, LambdaTest) — these are consumers of the app, not integrations the app depends on.
 
 ---
 
@@ -67,82 +67,94 @@ The PRD describes an Amazon-style e-commerce application covering the full custo
 
 | Module | Features | Priority |
 |--------|----------|----------|
-| User Registration | New account registration, mandatory field validation, OTP/email/mobile verification, duplicate prevention | P1 |
-| Login | Valid credential login, OTP/MFA, invalid login handling, dashboard access | P1 |
-| Product Search | Keyword search, category navigation, filters, sorting, suggestions | P2 |
-| Product Details | Images, price, ratings, reviews, stock/delivery availability | P2 |
-| Cart Management | Add/remove product, multi-product add, quantity update, cart totals | P1 |
-| Checkout | Proceed to checkout, address add/select, address validation, delivery preference | P1 |
-| Coupons and Offers | Apply coupon, promotional offers, discount calculation | P2 |
-| Payment | Card/UPI/Net Banking/Wallet, success/failure handling, order generation | P1 |
-| Order Confirmation | Order summary, email/SMS confirmation | P1 |
-| Logout | Logout, secure session closure | P2 |
+| Authentication (Login) | Valid login, locked-out account handling, blank-field validation, wrong-credential handling, performance-delay login, session timeout (10 min) | P1 |
+| Product Catalog (Inventory) | Display 6 products (name, description, image, price), 4 sort options, add-to-cart from catalog | P1 |
+| Product Detail | View enlarged product, add-to-cart, back-to-products navigation | P2 |
+| Shopping Cart | Add/remove items, real-time badge count, cross-page persistence, continue shopping / checkout navigation | P1 |
+| Checkout | Step 1 customer info + mandatory-field validation, Step 2 order overview (items, tax, total), finish/cancel | P1 |
+| Order Confirmation | Success message, cart cleared, "Back Home" navigation | P1 |
+| Hamburger Menu / Navigation | All Items, About, Logout, Reset App State | P2 |
+| Intentional Defect Users | problem_user, performance_glitch_user, error_user, visual_user reproducible behaviors | P2 |
 
 ---
 
 # 7. Business Workflows
 
-### 7.1 Registration Workflow
-- **Primary Flow**: User provides registration details → mandatory fields validated → OTP/email/mobile verification sent → user verifies → account created.
-- **Alternate Flow**: Not documented (e.g., resend OTP, social sign-up).
-- **Exception Flow**: Duplicate registration attempt is rejected (explicitly stated). OTP failure/expiry behavior not documented.
+### 7.1 Authentication Workflow
+- **Primary Flow**: User enters a valid username (one of the six fixed accounts) + password "secret_sauce" → redirected to Inventory page.
+- **Alternate Flow**: `performance_glitch_user` logs in successfully but with an artificial ~5s delay before the Inventory page renders.
+- **Exception Flow**: `locked_out_user` → blocked with "Sorry, this user has been locked out." before ever reaching Inventory. Blank username → "Username is required." Blank password → "Password is required." Wrong/unknown credentials → "Username and password do not match any user in this service" (exact string per PDR Technical Requirement 1).
 
-### 7.2 Login Workflow
-- **Primary Flow**: User enters valid credentials → OTP/MFA verification (if applicable) → redirected to dashboard.
-- **Alternate Flow**: Not documented.
-- **Exception Flow**: Invalid login attempts are validated (explicitly stated) — lockout policy, max attempts not documented.
+### 7.2 Product Catalog Workflow
+- **Primary Flow**: After login, Inventory page displays 6 fixed products; user may sort (Name A-Z/Z-A, Price Low-High/High-Low) and add any item to cart.
+- **Exception Flow**: `problem_user` sees incorrect/swapped product images (per both sources) and, per the docx only, possible sort malfunction. `error_user` may throw random errors on sort interaction (docx).
 
-### 7.3 Product Search & Discovery
-- **Primary Flow**: User searches by keyword or browses category → applies filters/sorting → views suggestions.
-- **Alternate/Exception Flow**: No-results scenario not documented.
+### 7.3 Product Detail Workflow
+- **Primary Flow**: Click product name/image from Inventory → detail page (`inventory-item.html?id=<N>`) shows description, price, add-to-cart → "Back to Products" returns to Inventory.
+- **Alternate/Exception Flow**: Not documented beyond the above.
 
-### 7.4 Cart Management Workflow
-- **Primary Flow**: Add product(s) to cart → update quantity → view cart totals → remove product if needed.
-- **Exception Flow**: Out-of-stock or max-quantity handling not documented.
+### 7.4 Cart Workflow
+- **Primary Flow**: Add item(s) from Inventory or Detail page → cart badge updates in real time → open Cart page → remove item(s) if needed → "Continue Shopping" (back to Inventory) or "Checkout".
+- **Exception Flow**: `problem_user`'s "Remove" cart button is documented as non-functional in the PDF (Technical Requirement 6) — this is not corroborated by the docx, which instead attributes `problem_user`'s defect to the checkout last-name field and sorting; see Section 20 conflict.
 
 ### 7.5 Checkout Workflow
-- **Primary Flow**: Proceed to checkout → add/select shipping address → validate address → select delivery preference.
-- **Exception Flow**: Invalid/undeliverable address handling not documented.
+- **Primary Flow**: Cart → Checkout → Step 1 (First Name, Last Name, Postal Code, all mandatory) → Continue → Step 2 (Order Overview: cart items, item total, tax, grand total) → Finish → Order Confirmation (success message, cart cleared) → Back Home → Inventory.
+- **Alternate Flow**: "Cancel" on Step 1/Step 2 returns to the Cart page (per PDF step 6 description: "Cancel returns to the cart").
+- **Exception Flow**: Blank First Name/Last Name/Postal Code on Step 1 → inline error message (exact text not specified in either source — gap). `error_user` may throw random errors during checkout interactions (docx). `problem_user`'s last-name field "may fail" during checkout (docx only).
 
-### 7.6 Coupons & Offers Workflow
-- **Primary Flow**: Apply coupon code → system validates and calculates discount → promotional offers displayed.
-- **Exception Flow**: Invalid/expired coupon handling not documented.
+### 7.6 Order Confirmation Workflow
+- **Primary Flow**: Successful Finish → confirmation page with success message and "Back Home" button → returns to Products/Inventory page; cart is cleared.
+- **Exception Flow**: Not documented (e.g., no failure/error path is described for this step, consistent with there being no real backend/payment processing).
 
-### 7.7 Payment Workflow
-- **Primary Flow**: User selects payment method (Card/UPI/Net Banking/Wallet) → payment processed → order generated on success.
-- **Exception Flow**: Failed payment is explicitly mentioned but retry/refund behavior not documented.
+### 7.7 Hamburger Menu / Navigation Workflow
+- **Primary Flow**: Menu icon accessible from any page after login → All Items (Inventory), About, Logout, Reset App State.
+- **Notes**: "Reset App State" clears the cart and resets sort order without logging out (both sources agree). "Logout" ends the session and returns to Login. "About" destination is not detailed in either source beyond the label (gap).
 
-### 7.8 Order Confirmation Workflow
-- **Primary Flow**: Order summary displayed → confirmation sent via email/SMS.
-- **Exception Flow**: Notification delivery failure not documented.
-
-### 7.9 Logout Workflow
-- **Primary Flow**: User logs out → session securely closed.
-- **Exception Flow**: Session timeout / auto-logout not documented.
+### 7.8 Session Management Workflow
+- **Primary Flow**: Session auto-expires after 10 minutes of inactivity (docx Section 1 and 4.1); user is presumably returned to the Login page (exact post-timeout behavior/redirect is stated as "auto-logout" but the precise UX — silent redirect vs. a warning — is not detailed; gap).
 
 ---
 
 # 8. User Roles
 
-The PRD does not define explicit user roles or permission levels.
+The application does not have traditional roles/permissions (no Admin/Guest hierarchy). Instead it defines six **fixed test-user personas**, all with identical permissions once logged in, differentiated only by simulated behavior:
 
-- **Guest/Unregistered User** (inferred: can browse/search before registration)
-- **Registered Customer** (inferred: primary actor for cart, checkout, payment, order)
+| Username | Password | Behavior |
+|----------|----------|----------|
+| standard_user | secret_sauce | Fully functional — happy-path testing |
+| locked_out_user | secret_sauce | Login blocked with lock-out error |
+| problem_user | secret_sauce | UI/functional defects post-login (see Section 20 conflict) |
+| performance_glitch_user | secret_sauce | ~5s artificial delay on login/page loads |
+| error_user | secret_sauce | Random runtime errors on sort/cart/checkout interactions |
+| visual_user | secret_sauce | CSS/layout/visual defects |
 
-Roles such as Admin, Seller, Support are not mentioned and are **not assumed**.
+No Admin, Seller, or Support roles exist — consistent with the PRD's explicit Non-Goal of "no account management/persistence."
 
 ---
 
 # 9. Business Rules
 
-Explicitly stated:
-- Duplicate registration must be prevented.
-- Mandatory fields must be validated during registration.
-- Cart totals must reflect quantity/price changes accurately (implied by "validate cart totals").
-- Discount calculations must be validated during coupon application.
-- Both successful and failed payments must be handled, with order generation only tied to success (implied).
+Explicitly stated (numbered per PDF "Technical Requirements", cross-referenced with docx):
+1. Login accepts only the six predefined usernames with shared password "secret_sauce"; any other combination → "Username and password do not match any user in this service."
+2. `locked_out_user` always receives "Sorry, this user has been locked out." before reaching Inventory.
+3. Inventory page exposes stable `data-test`/`id` locators on every interactive element.
+4. Cart badge updates in real time (no full page reload) as items are added/removed.
+5. Checkout Step 1 validates First Name, Last Name, Postal Code as mandatory; blank submission shows an inline error.
+6. `problem_user` renders broken product images and (per PDF only) a non-functional cart "Remove" button.
+7. `performance_glitch_user` introduces an artificial ~5s delay after login before Inventory renders.
+8. "Reset App State" clears the cart and resets sort order without requiring logout.
+9. The application is stateless server-side — no persisted orders/accounts — so parallel automated runs never collide.
+10. All pages must render correctly on Chrome, Firefox, Safari, and Edge (desktop).
 
-Not documented (gap): specific mandatory field list, OTP expiry duration, password policy, coupon stacking rules, max cart quantity, discount calculation formula.
+Additional business rules from the docx:
+- Blank username at login → "Username is required."
+- Blank password at login → "Password is required."
+- Session auto-expires after 10 minutes of inactivity.
+- Order Overview (Checkout Step 2) displays item total, tax, and grand total.
+- `error_user` introduces random functional errors on sort dropdown, cart interactions, and checkout.
+- `visual_user` shows CSS/layout defects (misaligned elements, wrong fonts, overlapping components).
+
+Not documented (gap): exact tax calculation formula/rate; exact inline error message text for the three checkout mandatory fields; whether "Cancel" behaves identically on both checkout steps; exact post-timeout UX (silent redirect vs. warning banbanner); "About" menu destination.
 
 ---
 
@@ -150,78 +162,112 @@ Not documented (gap): specific mandatory field list, OTP expiry duration, passwo
 
 | Req ID | Module | Description | Priority |
 |--------|--------|-------------|----------|
-| FR-01 | Registration | System shall allow new user registration with mandatory field validation | P1 |
-| FR-02 | Registration | System shall verify user via OTP/email/mobile | P1 |
-| FR-03 | Registration | System shall prevent duplicate account registration | P1 |
-| FR-04 | Login | System shall authenticate user with valid credentials | P1 |
-| FR-05 | Login | System shall support OTP/MFA verification | P1 |
-| FR-06 | Login | System shall reject invalid login attempts | P1 |
-| FR-07 | Login | System shall grant dashboard access after successful login | P1 |
-| FR-08 | Product Search | System shall support keyword-based product search | P2 |
-| FR-09 | Product Search | System shall support category navigation | P2 |
-| FR-10 | Product Search | System shall support filters, sorting, and search suggestions | P2 |
-| FR-11 | Product Details | System shall display product images, price, ratings, reviews | P2 |
-| FR-12 | Product Details | System shall display stock and delivery availability | P2 |
-| FR-13 | Cart | System shall allow adding single/multiple products to cart | P1 |
-| FR-14 | Cart | System shall allow updating product quantities in cart | P1 |
-| FR-15 | Cart | System shall allow removing products from cart | P1 |
-| FR-16 | Cart | System shall validate and display accurate cart totals | P1 |
-| FR-17 | Checkout | System shall allow proceeding to checkout from cart | P1 |
-| FR-18 | Checkout | System shall allow adding/selecting a shipping address | P1 |
-| FR-19 | Checkout | System shall validate the shipping address | P1 |
-| FR-20 | Checkout | System shall allow selecting delivery preferences | P2 |
-| FR-21 | Coupons | System shall allow applying coupon codes | P2 |
-| FR-22 | Coupons | System shall display applicable promotional offers | P2 |
-| FR-23 | Coupons | System shall validate discount calculations | P2 |
-| FR-24 | Payment | System shall support Credit/Debit Card, UPI, Net Banking, Wallet payments | P1 |
-| FR-25 | Payment | System shall handle successful and failed payment outcomes | P1 |
-| FR-26 | Payment | System shall generate an order upon successful payment | P1 |
-| FR-27 | Order Confirmation | System shall display order summary | P1 |
-| FR-28 | Order Confirmation | System shall send email/SMS confirmation | P1 |
-| FR-29 | Logout | System shall allow user logout | P2 |
-| FR-30 | Logout | System shall securely close the session on logout | P2 |
+| FR-01 | Authentication | System shall authenticate `standard_user`/`secret_sauce` and redirect to Inventory | P1 |
+| FR-02 | Authentication | System shall block `locked_out_user` with "Sorry, this user has been locked out." | P1 |
+| FR-03 | Authentication | System shall show "Username is required." when username is blank | P2 |
+| FR-04 | Authentication | System shall show "Password is required." when password is blank | P2 |
+| FR-05 | Authentication | System shall show "Username and password do not match any user in this service" for unknown/incorrect credentials | P1 |
+| FR-06 | Authentication | System shall introduce a ~5s delay for `performance_glitch_user` before rendering Inventory | P2 |
+| FR-07 | Authentication | System shall allow `problem_user`, `error_user`, `visual_user` to log in successfully (defects manifest post-login) | P2 |
+| FR-08 | Authentication | System shall auto-expire the session after 10 minutes of inactivity | P2 |
+| FR-09 | Product Catalog | System shall display exactly 6 products with name, description, image, and price | P1 |
+| FR-10 | Product Catalog | System shall support sorting by Name (A-Z, Z-A) and Price (Low-High, High-Low) | P1 |
+| FR-11 | Product Catalog | System shall allow adding a product to the cart directly from the Inventory page | P1 |
+| FR-12 | Product Detail | System shall display an enlarged product view (description, price, add-to-cart) on click of product name/image | P2 |
+| FR-13 | Product Detail | System shall return to the Inventory page via "Back to Products" | P3 |
+| FR-14 | Cart | System shall update the cart badge count in real time as items are added/removed (no page reload) | P1 |
+| FR-15 | Cart | System shall allow removing individual items from the Cart page | P1 |
+| FR-16 | Cart | System shall allow removing individual items directly from the Inventory page | P2 |
+| FR-17 | Cart | System shall persist cart contents across pages during the session until checkout or removal | P1 |
+| FR-18 | Checkout | System shall navigate from Cart to Checkout Step 1 via the "Checkout" button | P1 |
+| FR-19 | Checkout | System shall require First Name, Last Name, and Postal Code on Step 1, showing an inline error if any is blank | P1 |
+| FR-20 | Checkout | System shall display Step 2 (Order Overview) with cart items, item total, tax, and grand total after valid Step 1 submission | P1 |
+| FR-21 | Checkout | System shall complete the purchase via "Finish", clear the cart, and navigate to Order Confirmation | P1 |
+| FR-22 | Checkout | System shall return to the Cart page via "Cancel" from the checkout flow | P2 |
+| FR-23 | Order Confirmation | System shall display a success message and a "Back Home" button after checkout completion | P1 |
+| FR-24 | Order Confirmation | System shall navigate to the Inventory/Products page via "Back Home" | P2 |
+| FR-25 | Navigation | System shall provide a hamburger menu (accessible on every page after login) with All Items, About, Logout, Reset App State | P2 |
+| FR-26 | Navigation | "Reset App State" shall clear the cart and reset sort order without logging out | P2 |
+| FR-27 | Navigation | "Logout" shall end the session and return the user to the Login page | P1 |
+| FR-28 | Defect Simulation | `problem_user` shall exhibit reproducible UI/functional defects (see Section 20 for conflicting detail) | P2 |
+| FR-29 | Defect Simulation | `error_user` shall exhibit random runtime errors on sort/cart/checkout interactions | P3 |
+| FR-30 | Defect Simulation | `visual_user` shall exhibit reproducible CSS/layout/visual defects | P3 |
 
 ---
 
 # 11. Non-Functional Requirements
 
-None explicitly stated in the PRD. Not assumed further than framework standards default coverage (performance, security, accessibility) — flagged as a gap in Section 20 and in the Gap Analysis Report.
+- **Performance**: `performance_glitch_user` used to validate wait/timeout handling (~5s artificial delay); no numeric page-load SLA stated for other users beyond "Tech Health" tracking of page load time/uptime.
+- **Security**: None stated beyond the fixed credential set; no password policy, no account lockout beyond the single documented `locked_out_user` account, no CSRF/XSS-specific requirements documented.
+- **Accessibility**: Not documented — no WCAG/ARIA requirement stated in either source.
+- **Availability**: Implied via "Tech Health Metrics" (page load time and uptime/availability of saucedemo.com) but no SLA number given.
+- **Compatibility**: Explicitly required — "must render correctly on Chrome, Firefox, Safari, and Edge (desktop)" (Business Rule 10); no mobile/native app support (Non-Goal).
+- **Statelessness/Concurrency**: Explicitly required — no server-side persistence, enabling safe parallel automated execution (Business Rule 9).
 
 ---
 
 # 12. UI Analysis
 
-No Figma design or screenshot is correlated to this PRD's Amazon flows (the only Figma entry is for an unrelated "CCHomePage" project; the two screenshots have no descriptive linkage to Amazon modules). UI pages/components/navigation cannot be derived and are **not fabricated**.
+No Figma file or screenshot is available for this application. However, the docx provides an explicit, unusually detailed **locator table** (Section 6) and **URL map** (Section 2), which substitutes for a design artifact and is treated as authoritative for automation:
+
+| Page | URL |
+|------|-----|
+| Login | https://www.saucedemo.com/ |
+| Inventory | https://www.saucedemo.com/inventory.html |
+| Product Detail | https://www.saucedemo.com/inventory-item.html?id=<N> |
+| Cart | https://www.saucedemo.com/cart.html |
+| Checkout Step 1 | https://www.saucedemo.com/checkout-step-one.html |
+| Checkout Step 2 | https://www.saucedemo.com/checkout-step-two.html |
+| Order Confirmation | https://www.saucedemo.com/checkout-complete.html |
+
+| Element | Locator Type | Locator Value |
+|---|---|---|
+| Username field | ID | `#user-name` |
+| Password field | ID | `#password` |
+| Login button | ID | `#login-button` |
+| Error message banner | CSS | `.error-message-container` |
+| Hamburger menu button | ID | `#react-burger-menu-btn` |
+| Logout link | ID | `#logout_sidebar_link` |
+| Reset App State link | ID | `#reset_sidebar_link` |
+| Product sort dropdown | CSS | `.product_sort_container` |
+| Add to Cart button | CSS | `.btn_inventory` |
+| Shopping cart icon/link | CSS | `.shopping_cart_link` |
+| Cart badge (item count) | CSS | `.shopping_cart_badge` |
+| Checkout button (cart page) | ID | `#checkout` |
+| First Name field | ID | `#first-name` |
+| Last Name field | ID | `#last-name` |
+| Postal Code field | ID | `#postal-code` |
+| Continue button (checkout step 1) | ID | `#continue` |
+| Finish button (checkout step 2) | ID | `#finish` |
+| Order confirmation header | CSS | `.complete-header` |
 
 ---
 
 # 13. API Analysis
 
-No API documentation, Swagger/OpenAPI spec, or endpoint list is available. API-level behavior (request/response, auth) cannot be analyzed.
+Not applicable. The docx explicitly states: "No API endpoints are publicly documented; testing is UI-layer only" (Section 10).
 
 ---
 
 # 14. Database Analysis
 
-No database schema or entity documentation available.
+Not applicable. The application has "no backend persistence — data resets on each new login session" (docx Section 10); it is a stateless React SPA.
 
 ---
 
 # 15. Integration Analysis
 
-Implied integrations (not detailed): OTP/verification provider, payment gateway(s), email/SMS notification service. No specific vendor, endpoint, or contract information provided.
+None. No payment gateway, no email/SMS, no ERP/CRM. The only "integration" surface is with third-party test tools/frameworks that exercise the app (Selenium, Playwright, Cypress, WebdriverIO, and cloud grids Sauce Labs/BrowserStack/LambdaTest) — these consume the app; they are not dependencies of it.
 
 ---
 
 # 16. Validation Rules
 
 Explicitly stated:
-- Mandatory field validation at registration.
-- Address validation at checkout.
-- Discount calculation validation for coupons.
-- Cart total validation.
+- Login: username required, password required, credentials must match one of six fixed accounts.
+- Checkout Step 1: First Name, Last Name, Postal Code all mandatory; blank submission → inline error.
 
-Not documented (gap): field-level format rules, password complexity, OTP length/expiry, max coupon usage.
+Not documented (gap): exact inline error message text for each checkout field; whether Postal Code accepts alphanumeric/international formats or any specific length limit; maximum length for username/password fields (though these are fixed test-account values in practice).
 
 ---
 
@@ -229,11 +275,12 @@ Not documented (gap): field-level format rules, password complexity, OTP length/
 
 | Assumption | Reason |
 |-----------|--------|
-| Two user types exist: Guest and Registered Customer | Inferred from browsing vs. transactional actions; no explicit role documentation |
-| Order is generated only after successful payment | Inferred from sequencing ("Verify successful and failed payments. Verify order generation.") |
-| Login OTP/MFA is optional/conditional, not mandatory for all logins | PRD lists it as a verification step without stating it's mandatory every time |
+| Post-timeout, the user is redirected to the Login page and must re-authenticate | docx states "auto-logout" without detailing the exact UX |
+| "Cancel" behaves identically on both Checkout Step 1 and Step 2, returning to the Cart page | PDF step 6 only explicitly describes Cancel from Step 2; Step 1 Cancel behavior is inferred by analogy |
+| "About" navigates away from the SPA (e.g., to a Sauce Labs marketing/info page) rather than within the app | Neither source specifies the destination |
+| Checkout Step 1 inline error messages follow the pattern "Error: <Field> is required" (consistent with SauceDemo's known public behavior) though the exact string is not stated in either source document | Neither source quotes the exact checkout validation error text (only login error text is quoted exactly) |
 
-These are assumptions only — not confirmed requirements.
+These are assumptions only — not confirmed requirements. They should be verified against the live application before finalizing exact-string assertions in automation.
 
 ---
 
@@ -241,11 +288,11 @@ These are assumptions only — not confirmed requirements.
 
 | Dependency | Type |
 |-----------|------|
-| OTP/Email/SMS verification service | External |
-| Payment gateway(s) for Card/UPI/Net Banking/Wallet | External |
-| Notification service (email/SMS) for order confirmation | External |
+| Public availability of https://www.saucedemo.com/ | External (Sauce Labs-hosted) |
+| JavaScript enabled in the test browser (docx Section 10: "requires JavaScript to be enabled") | Client/Environment |
+| Stable network access to saucedemo.com from the test execution environment (CI runners, cloud grids) | Infrastructure |
 
-Infrastructure/API dependencies cannot be detailed further due to missing technical documentation.
+No internal dependencies (no DB, no API, no third-party payment/notification integration).
 
 ---
 
@@ -253,55 +300,56 @@ Infrastructure/API dependencies cannot be detailed further due to missing techni
 
 | Risk | Type |
 |------|------|
-| Absence of detailed business rules may lead to incorrect assumptions during test design | Requirement Risk |
-| No API/DB documentation limits API and DB test case creation | Technical Risk |
-| No defined user roles/permissions may cause incomplete role-based coverage | Requirement Risk |
-| Payment module lacks gateway-specific detail, risking incomplete negative/failure scenario coverage | Business Risk |
+| `problem_user`'s exact defect is described inconsistently between the two source documents (see Section 20) | Requirement Risk |
+| SauceDemo "is maintained by Sauce Labs and may be updated without notice" (docx Section 10) — automation and test cases could break without warning | Technical/External Risk |
+| No API access means all test cases are UI-layer only; UI changes (even cosmetic) can break locator-based automation | Technical Risk |
+| 10-minute session timeout could cause flaky failures in long-running or paused automated suites/debug sessions | Testing Risk |
+| Exact checkout error message text and tax calculation are undocumented, risking incorrect exact-match assertions in automation | Requirement Risk |
 
 ---
 
 # 20. Ambiguities
 
-- Missing Information: field-level validation rules, password policy, OTP expiry, coupon rules, max cart quantity, delivery preference options, specific payment gateway providers.
-- Conflicting Requirements: None identified.
-- Unclear Business Rules: "Validate cart totals" and "Validate discount calculations" do not specify the calculation logic.
-- Missing Screens: No UI/Figma correlation available for any module.
+- **Conflicting Requirement (flagged per framework rule — not resolved by assumption)**: The PDF (Technical Requirement 6) states `problem_user` exhibits "intentionally render[ed] broken product images and a non-functional 'remove' cart button." The docx (Sections 3 and 8) states `problem_user` "Logs in successfully but exhibits UI defects (e.g. broken/wrong images, checkout failures)" and separately "Product images are incorrect/swapped; checkout last-name field may fail; sort may not function" — it does **not** mention a non-functional cart Remove button, and instead attributes an additional defect (checkout last-name field failure, sort malfunction) not mentioned in the PDF. **Recommendation**: confirm against the live application (https://www.saucedemo.com/) which specific defects `problem_user` currently exhibits before writing exact-match automation assertions; test cases below cover both documented possibilities and are flagged for verification.
+- **Missing Information**: exact checkout field error message text; tax calculation formula; exact post-session-timeout UX; "About" menu destination; Postal Code format/length constraints.
+- **Missing Screens**: No Figma/wireframe was actually attached despite being referenced in the PDF ("Reference wireframes... to be attached from the design repository").
 
 ---
 
 # 21. Requirement Traceability
 
-Requirement → Module → Feature → Business Rule → Workflow mapping is established in Section 10 (Functional Requirements) and Section 7 (Business Workflows). Full Requirement Traceability Matrix (RTM) to be produced during Functional Test Case generation and RTM generation phases.
+Requirement → Module → Feature → Business Rule → Workflow mapping is established in Section 10 (Functional Requirements) and Section 7 (Business Workflows). A full Requirement Traceability Matrix (RTM) is produced as a separate deliverable (`07-outputs/RTM/RTM.md`).
 
 ---
 
 # 22. Testing Impact Analysis
 
-- **Functional Testing Scope**: All 10 modules — full coverage recommended (this is the scope of the current request).
-- **API Testing Scope**: Not testable — no API documentation available.
-- **UI Testing Scope**: Not testable — no design/Figma correlation available.
-- **Regression Scope**: Login, Cart, Checkout, Payment (business-critical paths).
-- **Security Scope**: Authentication, payment, session management — recommended given sensitive flows, though not explicitly requested in this PRD.
-- **Accessibility Scope**: Not requested in this PRD; recommended as a future addition.
+- **Functional Testing Scope**: All 8 modules — full coverage recommended (current request scope).
+- **API Testing Scope**: Not testable — no API is publicly documented.
+- **UI Testing Scope**: Testable at a detailed level — the docx's locator table (Section 12 above) makes this application unusually automation-ready compared to a typical PRD-only spec.
+- **Regression Scope**: Login, Cart, Checkout (business-critical, most frequently exercised in training/demo use).
+- **Security Scope**: Minimal — no password policy or account-lockout-beyond-one-account behavior to test; not a priority per the PRD's Non-Goals.
+- **Accessibility Scope**: Not requested; not documented. Could be a future addition given the app's public/training role.
+- **Performance Scope**: `performance_glitch_user` gives a deterministic, built-in performance/timeout test hook — recommended for inclusion in Performance-adjacent functional scenarios.
+- **Visual Regression Scope**: `visual_user` gives a deterministic, built-in visual-regression test hook.
 
 ---
 
 # 23. AI Recommendations
 
-- Obtain a BRD/FRD or business-rule document to define exact validation logic (field formats, OTP expiry, password policy).
-- Obtain payment gateway integration details for accurate positive/negative payment test design.
-- Obtain UI designs (Figma/wireframes) specific to this Amazon flow to enable UI test case generation.
-- Define explicit user roles/permissions if role-based testing is required.
-- Automation candidates: Login, Cart Management, Checkout, and Payment (high business-criticality, stable core flows) are strong candidates for early automation.
+- Verify the `problem_user` defect conflict (Section 20) directly against https://www.saucedemo.com/ before finalizing automation assertions tied to that persona.
+- Obtain or confirm the exact checkout inline validation error strings and the tax rate/formula used in Order Overview, ideally by inspecting the live app, to avoid brittle "contains text" vs. exact-match assertion mismatches.
+- Because full locator IDs/classes are already documented, this PRD is an excellent automation-first candidate — recommend prioritizing Login, Cart, and Checkout for immediate, high-fidelity Playwright automation (not just recommendation-level, but implementable now).
+- Consider adding a dedicated session-timeout test using a mocked/reduced timeout in a test environment, since waiting a real 10 minutes per test run is impractical for CI.
 
 ---
 
 # 24. Summary
 
-- **Overall Requirement Quality**: Medium — clear module list and workflow sequence, but low detail depth.
-- **Completeness Score**: Low-Medium (high-level scope defined; granular rules missing).
-- **Ambiguity Score**: Medium (several unstated validation/business rules).
-- **Testability Score**: Medium (functional/E2E testable at a high level; API/UI/security/accessibility testing blocked by missing inputs).
-- **Risk Score**: Medium.
+- **Overall Requirement Quality**: High — exact URLs, exact locators, exact login error strings, and a fixed, deterministic set of test personas are documented.
+- **Completeness Score**: High (all core flows and 6 personas documented); a few UX details remain unconfirmed (checkout error text, tax formula, timeout UX).
+- **Ambiguity Score**: Low-Medium — one direct cross-document conflict (`problem_user` defect) and a handful of minor unconfirmed details.
+- **Testability Score**: High — UI-layer automation is immediately actionable given the documented locators and deterministic personas.
+- **Risk Score**: Low — main risks are external (site changes without notice) rather than requirement-driven.
 
-**Conclusion**: The PRD is sufficient to proceed with Functional Test Case generation at the level of detail it provides, provided assumptions and clarifications documented above and in the Gap Analysis Report are acknowledged by stakeholders before execution.
+**Conclusion**: This PRD is sufficient to proceed directly to Functional Test Case generation and Playwright automation with real, documented locators — a notable contrast to a typical early-stage PRD. The one cross-document conflict on `problem_user` behavior is flagged rather than silently resolved, and should be confirmed against the live site before automation assertions are treated as final.

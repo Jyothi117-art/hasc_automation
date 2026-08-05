@@ -1,0 +1,64 @@
+name: Playwright Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 2 * * *'  # nightly regression
+
+jobs:
+  smoke:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        working-directory: 07-outputs/Automation/Framework
+        run: npm install
+      - name: Install Playwright Browsers
+        working-directory: 07-outputs/Automation/Framework
+        run: npx playwright install --with-deps
+      - name: Run smoke suite
+        working-directory: 07-outputs/Automation/Framework
+        env:
+          BASE_URL: ${{ secrets.BASE_URL }}
+        run: npx playwright test --grep @smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report-smoke
+          path: 07-outputs/Automation/Framework/reports/html-report
+          retention-days: 14
+
+  regression:
+    if: github.event_name == 'schedule'
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        working-directory: 07-outputs/Automation/Framework
+        run: npm install
+      - name: Install Playwright Browsers
+        working-directory: 07-outputs/Automation/Framework
+        run: npx playwright install --with-deps
+      - name: Run regression suite
+        working-directory: 07-outputs/Automation/Framework
+        env:
+          BASE_URL: ${{ secrets.BASE_URL }}
+        run: npx playwright test --grep @regression
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report-regression
+          path: 07-outputs/Automation/Framework/reports/html-report
+          retention-days: 30

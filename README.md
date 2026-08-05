@@ -45,9 +45,12 @@ The Test Plan Orchestrator reuses an `ImpactAnalysis.md` already produced by a s
 
 Note: `04-prompts/master-prompt.md` exists as a prompt definition, but there is currently no `05-agents/master-agent.md` file in the repository — orchestration is implemented per-workflow under `MasterQAOrchestrator/` rather than through a single master agent file. Additional request types (Gap Analysis standalone, UI, API, Security, Accessibility) do not yet have a dedicated root orchestrator file.
 
-Both orchestrators are also directly runnable from the **Master QA Orchestrator** section of the 08-ui web dashboard as one-click "Functional Test Orchestrator" and "Test Plan Orchestrator" buttons — see the Web UI section below.
+Three orchestrators are currently defined and directly runnable:
+- `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` — drives Functional Test Case generation
+- `MasterQAOrchestrator/TestPlanOrchestrator.md` — drives Test Plan generation
+- `MasterQAOrchestrator/PlaywrightAutomationOrchestrator.md` — drives Playwright TypeScript automation script generation from existing test cases
 
-For most projects, start with the relevant `MasterQAOrchestrator/*Orchestrator.md` file for your request type to automatically drive the complete workflow end-to-end.
+The Playwright Automation Orchestrator runs **after** the Functional Test Case Orchestrator and generates: framework scaffold, Page Object classes, test spec files, test data, and CI/CD pipeline — all saved to `07-outputs/Automation/`.
 
 ## Project Overview
 QA-AI-Framework is an enterprise-grade quality assurance framework designed for AI-powered test case generation, requirement analysis, and comprehensive test planning. It provides a structured approach to correlating requirements from multiple sources (BRD, PRD, Figma, APIs, Jira) and generating traceable, automation-ready test artifacts.

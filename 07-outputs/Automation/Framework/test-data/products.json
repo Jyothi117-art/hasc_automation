@@ -1,0 +1,6 @@
+[
+  { "key": "inStockProductA", "name": "Wireless Headphones", "category": "Electronics", "inStock": true },
+  { "key": "inStockProductB", "name": "Stainless Steel Water Bottle", "category": "Home", "inStock": true },
+  { "key": "outOfStockProduct", "name": "Limited Edition Sneakers", "category": "Fashion", "inStock": false },
+  { "key": "noReviewsProduct", "name": "New Arrival Desk Lamp", "category": "Home", "inStock": true }
+]

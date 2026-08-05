@@ -11,12 +11,12 @@ Complies with IEEE 829 / ISO/IEC/IEEE 29119 principles, per `03-standards/testpl
 | Project Name | Amazon E-Commerce E2E Test Requirements |
 | Application Name | Amazon-like E-Commerce Web Application |
 | Release Version | Not specified |
-| Test Plan Version | 1.0 |
+| Test Plan Version | 1.1 |
 | Prepared By | AI Test Plan Orchestrator |
 | Reviewed By | Pending |
 | Approved By | Pending |
-| Date | 2026-07-22 |
-| Revision History | v1.0 — Initial draft generated from PRD, Requirement Analysis, and Gap Analysis |
+| Date | 2026-07-22 (last updated 2026-07-31) |
+| Revision History | v1.0 — Initial draft generated from PRD, Requirement Analysis, and Gap Analysis.<br>v1.1 — Updated Test Deliverables, Automation Strategy, and Metrics sections to reflect the current `FunctionalTestCases.md` set (81 test cases, up from 64) and the newly generated RTM and Playwright automation suite. No requirement-document change was detected under `01-docs` in this cycle; this update reflects the Functional Test Case set only, per `MasterQAOrchestrator/TestPlanOrchestrator.md` Step 3/7. |
 
 ---
 
@@ -149,8 +149,9 @@ Testing types explicitly out of scope (UI/Design, API, Security, Accessibility, 
 - Test Plan (this document)
 - Requirement Analysis Report (`07-outputs/RequirementAnalysis/RequirementAnalysis.md`)
 - Gap Analysis Report (`07-outputs/GapAnalysis/GapAnalysis.md` / `.xlsx`)
-- Functional Test Cases (`07-outputs/TestCases/FunctionalTestCases.md` / `.xlsx`)
-- Requirement Traceability Matrix (RTM) — to be generated in a subsequent phase
+- Functional Test Cases (`07-outputs/TestCases/FunctionalTestCases.md` / `.xlsx`) — 81 test cases across 10 modules + 3 End-to-End scenarios
+- Requirement Traceability Matrix (`07-outputs/RTM/RTM.md` / `.xlsx`) — generated
+- Playwright Automation Suite (`07-outputs/Automation/`) — Framework scaffold, Page Objects, and spec files generated for all automation-candidate test cases
 - Test Execution Reports — to be produced during execution
 - Defect Reports — to be logged during execution
 - Test Summary Report — to be produced at cycle closure
@@ -255,7 +256,7 @@ R = Responsible, A = Accountable, C = Consulted, I = Informed
 | Planning | Requirement Analysis, Gap Analysis, Test Plan (this document) — complete |
 | Test Design | Functional Test Case generation — complete (`07-outputs/TestCases/FunctionalTestCases.md`) |
 | Environment Setup | Pending — environment/browser matrix to be confirmed |
-| Automation | Automate regression-priority test cases (Section 20) |
+| Automation | Playwright automation suite generated for all 81 automation-candidate test cases (Section 20) — complete; sandbox-dependent scripts remain as `test.fixme()` pending third-party credentials |
 | Execution | Full functional test cycle across all 10 modules |
 | Regression | Re-execute Smoke + business-critical scenarios per build |
 | UAT | Business stakeholder validation of E2E flow |
@@ -267,12 +268,12 @@ Specific dates/durations are not defined in the source PRD and are pending Proje
 
 # 20. Automation Strategy
 
-- **Automation Scope**: Login, Cart Management, Checkout, and Payment (highest business-criticality, stable core flows) — consistent with Requirement Analysis §23 recommendations.
+- **Automation Scope**: All 10 functional modules; Login, Cart Management, Checkout, and Payment remain the highest business-criticality, stable core flows — consistent with Requirement Analysis §23 recommendations.
 - **Automation Objectives**: Accelerate regression cycles; increase release confidence for business-critical paths.
-- **Recommended Framework**: Selenium / Playwright / Cypress (web) — final selection per organizational automation-standards.md.
-- **Automation Priorities**: P1 functional test cases marked "Automation Candidate: Yes" in `07-outputs/TestCases/FunctionalTestCases.md` (34 of 64 test cases).
-- **CI/CD Integration**: Recommended to run automated regression suite on each build via the existing pipeline (see `03-standards/automation-standards.md`).
-- **Maintenance Strategy**: Page Object Model (POM) or equivalent pattern to minimize maintenance overhead as UI evolves.
+- **Framework Implemented**: Playwright + TypeScript, Page Object Model — scaffolded and generated at `07-outputs/Automation/` (Framework/, PageObjects/, Scripts/) via the Playwright Automation Orchestrator.
+- **Automation Candidates**: 81 of 81 functional test cases identified as automation candidates in `07-outputs/TestCases/FunctionalTestCases.md` — 55 "Yes" (fully automatable now) + 26 "Partial" (require payment-gateway sandbox, email/SMS sandbox, or a manual confirmation step before full automation; implemented as `test.fixme()` placeholders).
+- **CI/CD Integration**: GitHub Actions workflow generated at `07-outputs/Automation/Framework/.github/workflows/playwright.yml`; recommended to run `@smoke` on every build and `@regression` nightly (see `03-standards/automation-standards.md`).
+- **Maintenance Strategy**: Page Object Model with locators following `03-standards/locator-standards.md` priority order to minimize maintenance overhead as UI evolves. Locators are placeholder `data-testid` values pending correlation with the real application UI (no Figma/UI design is available for this PRD — see Requirement Analysis §12); engineers must confirm/replace them against the live app before first execution.
 
 ---
 
@@ -292,14 +293,14 @@ Specific dates/durations are not defined in the source PRD and are pending Proje
 
 | Metric | Target / Tracking |
 |---|---|
-| Requirement Coverage | 30/30 functional requirements (FR-01–FR-30) traced to test cases |
-| Test Case Coverage | 64 functional test cases across 10 modules |
+| Requirement Coverage | 30/30 functional requirements (FR-01–FR-30) traced to test cases — see `07-outputs/RTM/RTM.md` |
+| Test Case Coverage | 81 functional test cases across 10 modules + 3 End-to-End scenarios |
 | Test Execution Progress | % executed vs. planned |
 | Pass Rate | Tracked per execution cycle |
 | Fail Rate | Tracked per execution cycle |
 | Defect Density | Defects per module |
 | Defect Leakage | Defects found post-release vs. pre-release |
-| Automation Coverage | 34/64 test cases flagged as automation candidates (~53%) |
+| Automation Coverage | 55/81 test cases fully automated (~68%); 26/81 (~32%) automated as `test.fixme()` pending sandbox integration |
 | Automation Success Rate | Tracked once automation is implemented |
 | Test Execution Velocity | Test cases executed per day |
 

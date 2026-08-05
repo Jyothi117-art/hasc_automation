@@ -1,0 +1,6 @@
+[
+  { "key": "registeredCustomer", "email": "registered.customer@test-mail.com", "password": "TestPass@123", "mobile": "9812345670" },
+  { "key": "duplicateCandidate", "email": "registered.customer@test-mail.com", "password": "TestPass@123", "mobile": "9812345670" },
+  { "key": "guestCustomer", "email": "", "password": "", "mobile": "" },
+  { "key": "lockoutCandidate", "email": "lockout.candidate@test-mail.com", "password": "WrongPass@1", "mobile": "9812345671" }
+]

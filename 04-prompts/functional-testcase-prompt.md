@@ -256,6 +256,7 @@ Follow all applicable framework standards:
 
 - testcase-standards.md
 - testing-standards.md
+- evaluation-standards.md
 - naming-conventions-standards.md
 - ui-standards.md
 

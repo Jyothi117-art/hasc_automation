@@ -414,7 +414,7 @@ Generate:
 
 Store the outputs under:
 
-06-outputs/
+07-outputs/
 
 ---
 

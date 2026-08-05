@@ -161,7 +161,7 @@ export default function Home() {
 
   const handleClearSession = useCallback(async () => {
     const confirmed = window.confirm(
-      'This will delete the reports generated in this session (RequirementAnalysis.md, GapAnalysis.md/.xlsx, FunctionalTestCases.md/.xlsx) and clear the dashboard\'s cached execution history and context. Folder structure and other files are left untouched. Continue?'
+      'This will delete the reports generated in this session (RequirementAnalysis.md, GapAnalysis.md/.xlsx, FunctionalTestCases.md/.xlsx, RTM.md, TestPlan.md) and clear the dashboard\'s cached execution history and context. Folder structure and other files are left untouched. Continue?'
     )
     if (!confirmed) return
 

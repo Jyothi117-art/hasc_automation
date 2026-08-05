@@ -128,7 +128,7 @@ Generate:
 
 Store all generated artifacts in:
 
-06-outputs/
+07-outputs/
 
 ---
 

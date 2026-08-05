@@ -88,7 +88,7 @@ The report should include:
 
 Save the generated report as:
 
-`06-outputs/GapAnalysis.md`
+`07-outputs/GapAnalysis.md`
 
 ---
 

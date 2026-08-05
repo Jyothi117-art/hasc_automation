@@ -228,7 +228,7 @@ Generate the report using:
 
 Save the generated report as:
 
-06-outputs/ImpactAnalysis.md
+07-outputs/ImpactAnalysis.md
 
 Additionally generate:
 

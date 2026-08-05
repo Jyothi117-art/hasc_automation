@@ -1,383 +1,340 @@
-# Test Plan — Amazon E-Commerce E2E Application
-
-Complies with IEEE 829 / ISO/IEC/IEEE 29119 principles, per `03-standards/testplan-standards.md`.
+# Test Plan — Amazon E-Commerce Platform
 
 ---
 
-# 1. Document Information
+# Document Information
 
 | Field | Value |
 |---|---|
 | Project Name | Amazon E-Commerce E2E Test Requirements |
-| Application Name | Amazon-like E-Commerce Web Application |
+| Application Name | Amazon E-Commerce Platform (Web) |
 | Release Version | Not specified |
 | Test Plan Version | 1.0 |
-| Prepared By | AI Test Plan Orchestrator |
+| Prepared By | AI Test Plan Agent |
 | Reviewed By | Pending |
 | Approved By | Pending |
-| Date | 2026-07-22 |
-| Revision History | v1.0 — Initial draft generated from PRD, Requirement Analysis, and Gap Analysis |
+| Date | 2026-07-28 |
+| Revision History | v1.0 — Initial Test Plan generated from PRD-derived Requirement Analysis and Gap Analysis |
 
 ---
 
-# 2. Introduction
+# Project Overview
 
-## Project Overview
-The application is an Amazon-style e-commerce web platform covering the complete customer purchase journey.
+**Business Objective:** Enable customers to browse, select, and purchase products through a complete, defect-free online shopping journey.
 
-## Business Objective
-Enable customers to browse, search, select, and purchase products end-to-end with secure authentication and payment processing.
+**Application Overview:** A web-based e-commerce platform covering account registration/login, product discovery, cart management, checkout, promotions, payment, order confirmation, and logout.
 
-## Application Overview
-Ten functional modules: User Registration, Login, Product Search, Product Details, Cart Management, Checkout, Coupons and Offers, Payment, Order Confirmation, and Logout.
+**Key Features:** Registration & OTP verification, Login with OTP/MFA, keyword/category search with filters, product detail pages, cart management, checkout with address selection, coupons/offers, multi-mode payment (Card/UPI/Net Banking/Wallet), order confirmation via email/SMS, and logout.
 
-## Scope of Testing
-Functional, end-to-end testing of all ten modules listed in the PRD, based on `07-outputs/RequirementAnalysis/RequirementAnalysis.md` and `07-outputs/GapAnalysis/GapAnalysis.md`.
+**High-Level Workflow:** Register/Login → Search/Browse → View Product → Add to Cart → Checkout (Address + Delivery) → Apply Coupon → Pay → Order Confirmation → Logout.
 
 ---
 
-# 3. Objectives
+# Test Objectives
 
-- Validate all 30 documented functional requirements (FR-01 through FR-30).
-- Verify end-to-end business workflows: registration → login → search → cart → checkout → payment → confirmation → logout.
-- Detect functional defects across positive, negative, boundary, and exception scenarios.
-- Validate integration touchpoints (OTP/verification, payment gateways, notification service) at a functional level.
-- Improve release confidence by surfacing requirement gaps and risks before execution begins.
+- Validate all 10 in-scope business modules against the requirements in RequirementAnalysis.md.
+- Verify the end-to-end purchase workflow functions correctly across happy, alternate, and exception paths.
+- Detect functional, boundary, and negative-path defects prior to release.
+- Validate payment processing across all 4 supported payment modes, including failure handling.
+- Improve release confidence through smoke, regression, and risk-based test coverage.
+- Surface requirement gaps (see GapAnalysis.md) that must be resolved before full sign-off.
 
 ---
 
-# 4. Scope
+# Scope
 
 ## In Scope
-- User Registration (mandatory field validation, OTP/email/mobile verification, duplicate prevention)
-- Login (valid/invalid credentials, OTP/MFA, dashboard access)
-- Product Search (keyword search, category navigation, filters, sorting, suggestions)
-- Product Details (images, price, ratings, reviews, stock/delivery availability)
-- Cart Management (add/update/remove, multi-product, cart totals)
-- Checkout (address add/select/validate, delivery preference)
-- Coupons and Offers (apply coupon, promotional offers, discount calculation)
-- Payment (Card, UPI, Net Banking, Wallet; success/failure; order generation)
-- Order Confirmation (order summary, email/SMS confirmation)
-- Logout (session closure)
+
+- User Registration (incl. OTP/email/mobile verification, duplicate prevention)
+- Login (incl. OTP/MFA, invalid-attempt handling)
+- Product Search (keyword, category, filters, sorting, suggestions)
+- Product Details (images, price, ratings, reviews, stock/delivery)
+- Cart Management (add/update/remove, totals)
+- Checkout (address management, delivery preference)
+- Coupons and Offers (apply, validate, discount calculation)
+- Payment (Card, UPI, Net Banking, Wallet — success and failure paths)
+- Order Confirmation (summary, email/SMS notification)
+- Logout (session termination)
+- Functional, Boundary, Negative, and Smoke/Regression testing of the above
 
 ## Out of Scope
-- API-level testing — no API documentation/Swagger available (see Gap Analysis).
-- UI/visual design testing — no Figma/wireframe correlated to this PRD.
-- Security penetration testing, formal accessibility (WCAG) audit, and performance/load testing — not requested in the PRD; recommended as future scope (see Section 15, Risk Assessment).
-- Database-level testing — no schema/entity documentation available.
+
+- API Testing — no Swagger/OpenAPI documentation available for this cycle (see GapAnalysis.md)
+- Detailed UI/Visual Testing against design specs — no Figma/screenshots available for this cycle
+- Formal Performance/Load Testing — no NFR targets documented; only exploratory performance observations recommended
+- Formal Accessibility Compliance Testing — no WCAG level specified; baseline manual checks recommended only
+- Admin/Seller/Back-office functionality — not referenced in the source PRD
+- Mobile native app testing (Android/iOS) — source PRD scoped to web only
 
 ---
 
-# 5. Test Items
-
-| Test Item | Module Reference |
-|---|---|
-| Registration | FR-01 – FR-03 |
-| Login | FR-04 – FR-07 |
-| Product Search | FR-08 – FR-10 |
-| Product Details | FR-11 – FR-12 |
-| Cart | FR-13 – FR-16 |
-| Checkout | FR-17 – FR-20 |
-| Coupons & Offers | FR-21 – FR-23 |
-| Payment | FR-24 – FR-26 |
-| Order Confirmation | FR-27 – FR-28 |
-| Logout | FR-29 – FR-30 |
-
----
-
-# 6. Test Strategy
+# Test Strategy
 
 | Testing Type | Approach |
 |---|---|
-| Functional Testing | Primary focus — full coverage of all 10 modules per Requirement Analysis; positive, negative, boundary, alternate, and exception scenarios (see `07-outputs/TestCases/FunctionalTestCases.md`) |
-| Integration Testing | Functional-level verification of OTP/verification, payment gateway, and notification touchpoints as exposed through the UI |
-| End-to-End Testing | Full user journey: Registration → Login → Search → Cart → Checkout → Payment → Confirmation → Logout |
-| Regression Testing | Re-run Smoke + business-critical scenarios (Login, Cart, Checkout, Payment) after each build |
-| Smoke Testing | Login, Add to Cart, Checkout, Payment (Card), Order Confirmation |
-| Sanity Testing | Quick verification of a specific fix area before full regression |
-| UAT Support | Support business stakeholders in validating end-to-end purchase flow prior to release sign-off |
-| Risk-Based Testing | Prioritize Payment, Login, and Checkout — highest business-criticality per Risk Assessment (Section 15) |
-| Exploratory Testing | Ad hoc exploration of edge cases not explicitly documented in the PRD, guided by the Gap Analysis clarification list |
-| Automation Strategy | See Section 20 |
-
-Testing types explicitly out of scope (UI/Design, API, Security, Accessibility, Performance, Database) are not part of this strategy — see Section 4.
+| Functional Testing | Manual + automated execution of the 79 test cases in FunctionalTestCases.md, covering positive, negative, boundary, and exception scenarios per module |
+| Integration Testing | Validate cart→checkout→payment→order handoffs and third-party integration points (payment gateway, OTP/SMS/email service) at the UI level, since no API access is available |
+| System Testing | Full end-to-end purchase journey executed as a single continuous flow |
+| Regression Testing | Re-execute Smoke Suite + all P1 test cases after every build; full regression before each release |
+| Smoke Testing | Critical-path subset (Login, Search, Add to Cart, Checkout, Payment success, Order Confirmation) executed on every new build |
+| Sanity Testing | Quick validation of specific bug fixes before full regression |
+| Risk-Based Testing | Prioritize Payment, Login, and Checkout given business criticality and gap-analysis risk flags |
+| Exploratory Testing | Time-boxed sessions targeting undocumented edge cases (see GapAnalysis.md Ambiguities) |
+| UAT Support | Support business stakeholders in validating the purchase journey against real-world expectations |
+| Automation Strategy | See Automation Strategy section below |
 
 ---
 
-# 7. Test Levels
+# Test Levels
 
-| Level | Applicability |
-|---|---|
-| Unit Testing | Owned by Development team; not part of this QA Test Plan |
-| Integration Testing | In scope — functional-level, via UI-exposed touchpoints |
-| System Testing | In scope — full application, all 10 modules |
-| End-to-End Testing | In scope — complete purchase journey |
-| User Acceptance Testing | Supported — business stakeholder sign-off on E2E flow |
+- System Testing (primary level for this cycle, given single-application scope and lack of API/unit-level access)
+- End-to-End Testing (full purchase journey)
+- User Acceptance Testing support
+
+*Unit and Integration-level (API/service) testing are Out of Scope per the current documentation set.*
 
 ---
 
-# 8. Test Environment
+# Testing Types
+
+| Type | Applicable | Notes |
+|---|---|---|
+| Functional | Yes | Primary focus — 79 test cases across 10 modules |
+| UI | Limited | No design artifacts to validate against; conventional UI checks only |
+| API | No | No API documentation available |
+| Database | No | No schema available |
+| Security | Limited | Basic checks embedded in Functional suite (session invalidation, injection handling); dedicated Security suite recommended as follow-on |
+| Accessibility | Limited | No WCAG level specified; baseline manual checks recommended |
+| Performance | Limited | No NFR targets; exploratory observation only |
+| Compatibility / Cross-Browser | Yes | Recommended across Chrome, Firefox, Safari, Edge (latest 2 versions) |
+| Mobile (Responsive Web) | Yes | Recommended across common viewport sizes; native mobile app out of scope |
+
+---
+
+# Test Environment
 
 | Item | Detail |
 |---|---|
-| Environment | QA/Staging (URL not specified — to be confirmed) |
-| Browsers | Chrome, Firefox, Safari, Edge (latest stable versions; assumption — not specified in PRD) |
-| Devices | Desktop web (assumption — no mobile app scope stated in PRD) |
-| Operating Systems | Windows, macOS |
-| Database | Not documented — no DB test scope |
-| API Endpoints | Not documented — no API test scope |
-| Third-Party Integrations | OTP/Email/SMS verification provider, Payment gateway(s) — specific vendors not identified in PRD |
-
-**Note**: Environment details (URLs, exact browser/device matrix) are not specified in the source PRD. This section will need environment details confirmed by the Project/DevOps team before test execution begins.
+| Environments | QA / Staging (URLs not provided — to be confirmed by DevOps) |
+| Browsers | Chrome, Firefox, Safari, Edge (latest 2 versions) |
+| Devices | Desktop (primary); responsive web on tablet/mobile viewports |
+| Database | Not documented — assumed managed by application backend |
+| API Endpoints | Not documented |
+| Third-Party Integrations | Payment gateway, OTP/Email service, SMS service (providers unconfirmed) — test/sandbox credentials required |
+| Test Data | See Test Data Strategy below |
 
 ---
 
-# 9. Test Data Strategy
+# Test Data Strategy
 
-| Item | Detail |
-|---|---|
-| Test Accounts | Registered and unregistered customer accounts across positive/negative scenarios |
-| Synthetic Data | Valid/invalid emails, phone numbers, addresses, card/UPI/wallet test credentials |
-| Data Refresh | Not documented — assumption: test data reset between regression cycles |
-| Data Privacy | Payment and personal data (name, address, phone) must use masked/synthetic test data only — no production PII |
-| Test Data Sources | To be created manually per test case (see `07-outputs/TestCases/FunctionalTestCases.md` for required Test Data per case) |
+- **Test Accounts:** Dedicated QA test accounts for registration/login scenarios (new and pre-registered).
+- **Synthetic Data:** Synthetic product catalog data, synthetic addresses, and sandbox payment instruments (test card numbers, test UPI IDs, test wallet accounts) provided by the payment gateway's sandbox environment.
+- **Data Refresh:** Test data (cart state, coupons, orders) to be reset before each regression cycle to avoid state leakage between test runs.
+- **Data Privacy:** No real customer PII, card numbers, or contact details are to be used in any test environment; only synthetic/masked data.
 
 ---
 
-# 10. Test Deliverables
+# Entry Criteria
 
-- Test Plan (this document)
-- Requirement Analysis Report (`07-outputs/RequirementAnalysis/RequirementAnalysis.md`)
-- Gap Analysis Report (`07-outputs/GapAnalysis/GapAnalysis.md` / `.xlsx`)
-- Functional Test Cases (`07-outputs/TestCases/FunctionalTestCases.md` / `.xlsx`)
-- Requirement Traceability Matrix (RTM) — to be generated in a subsequent phase
-- Test Execution Reports — to be produced during execution
-- Defect Reports — to be logged during execution
-- Test Summary Report — to be produced at cycle closure
+- RequirementAnalysis.md and GapAnalysis.md reviewed and available.
+- FunctionalTestCases.md reviewed and available (79 test cases).
+- Test environment (QA/Staging) is provisioned and accessible.
+- Sandbox credentials for payment gateway and OTP/SMS/email services are available.
+- Build deployed to the test environment is stable (smoke-testable).
 
 ---
 
-# 11. Entry Criteria
+# Exit Criteria
 
-- Requirements (PRD) reviewed and Gap Analysis clarifications addressed or explicitly accepted as assumptions.
-- Test environment available and configured.
-- Test data (accounts, payment test credentials) available.
-- Build deployed and smoke-test stable.
-- Functional Test Cases reviewed and approved.
-
----
-
-# 12. Exit Criteria
-
-- All planned functional test cases executed.
-- No open Critical or High severity defects in Login, Cart, Checkout, or Payment modules.
-- Regression suite executed with no new Critical/High defects.
-- Test coverage of all 30 functional requirements (FR-01–FR-30) achieved.
-- Stakeholder sign-off obtained.
+- 100% of planned P1/P2 functional test cases executed.
+- No open Critical or High severity defects in the Registration, Login, Cart, Checkout, or Payment modules.
+- Regression suite executed with no new critical regressions.
+- All items in GapAnalysis.md's Clarification Questions either resolved or explicitly accepted as risk by the Product Owner.
+- Test summary report reviewed and sign-off obtained from QA Lead and Product Owner.
 
 ---
 
-# 13. Suspension Criteria
+# Suspension Criteria
 
-- Test environment unavailable or unstable.
-- Build fails smoke test / critical blocker defect halts further execution.
-- Payment gateway or OTP/verification service unavailable in the test environment.
-
----
-
-# 14. Resumption Criteria
-
-- Environment restored and stable.
-- Blocking defect resolved and verified in a new build.
-- Required third-party service (payment/OTP) access restored.
+- Test environment is unavailable or unstable for more than 4 continuous hours.
+- A Critical/Blocker defect prevents progress through the core purchase journey (e.g., cannot complete checkout or payment).
+- Test data or sandbox third-party services (payment/OTP/SMS) become unavailable.
 
 ---
 
-# 15. Risk Assessment
+# Resumption Criteria
 
-| Risk | Type | Impact | Mitigation |
-|---|---|---|---|
-| Business rules (cart total formula, discount calculation, password policy) are not fully documented | Requirement Risk | Test cases rely on documented assumptions rather than confirmed rules; may cause false positives/negatives at execution | Flag test cases as assumption-based; route Gap Analysis clarification questions to BA/PO before execution |
-| No payment gateway integration details or sandbox credentials confirmed | Technical / Third-Party Risk | Payment scenarios (success, decline, insufficient balance) cannot be executed without test credentials | Request sandbox/test credentials from Development/DevOps before Payment module execution |
-| No API or database documentation available | Technical Risk | API and DB-level defects may go undetected; testing is limited to UI-level functional verification | Recommend requesting API/DB documentation to expand test scope in a later phase |
-| No defined user roles/permissions beyond Guest and Registered Customer | Requirement Risk | Role-based/authorization test coverage may be incomplete if additional roles exist in production | Confirm with Product Owner whether Admin/Seller roles are in scope |
-| Environment/browser/device matrix not specified | Schedule / Environment Risk | Cross-browser/device execution scope is undefined, risking under- or over-testing | Confirm supported browsers/devices with the Project team before execution planning |
-| Session timeout, OTP expiry, and lockout policy durations undocumented | Requirement Risk | Session/security-adjacent scenarios (TC-LOGIN-007, TC-LOGOUT-003) are marked assumption-pending | Confirm exact thresholds with BA/PO prior to finalizing these test cases |
+- Test environment stability is restored and confirmed via a smoke test re-run.
+- Blocking defect is fixed, deployed, and verified.
+- Required test data/sandbox services are restored.
 
 ---
 
-# 16. Assumptions
+# Roles & Responsibilities
 
-(Carried forward from Requirement Analysis §17 and Gap Analysis; documented here per Test Plan Standards §"Assumptions".)
-
-- Two user types exist: Guest and Registered Customer.
-- An order is generated only after successful payment.
-- Login OTP/MFA is conditional, not mandatory on every login.
-- Supported browsers assumed to be latest stable Chrome, Firefox, Safari, and Edge (not stated in PRD).
-- Test environment is a dedicated QA/Staging environment separate from production.
-
-All assumptions above require confirmation from the Business Analyst / Product Owner before Exit Criteria sign-off.
-
----
-
-# 17. Resource Planning
-
-| Role | Responsibility |
-|---|---|
-| QA Manager | Overall test planning, stakeholder communication, sign-off |
-| Test Lead | Test case review, execution coordination, status reporting |
-| Functional Testers | Execute functional test cases across all 10 modules |
-| Automation Engineers | Automate regression-priority scenarios (see Section 20) |
-| Performance / Security / Accessibility Testers | Not allocated in this cycle — out of scope per Section 4; recommended for a future phase |
-
----
-
-# 18. Roles & Responsibilities (RACI)
+RACI Matrix:
 
 | Activity | QA | Development | Business Analyst | Product Owner | DevOps | Project Manager |
 |---|---|---|---|---|---|---|
-| Requirement Clarification | C | C | R | A | I | I |
-| Test Case Design | R | C | C | I | I | I |
+| Requirement Clarification | C | I | R | A | I | I |
+| Test Case Design | R/A | C | C | I | I | I |
 | Test Environment Setup | C | C | I | I | R/A | I |
-| Test Data Preparation | R | C | I | I | C | I |
-| Test Execution | R/A | I | I | I | I | I |
-| Defect Triage | R | R | C | A | I | C |
-| Sign-off | A | C | C | A | I | R |
+| Test Execution | R/A | I | I | I | C | I |
+| Defect Triage | R | R/A | C | C | I | I |
+| Release Sign-off | R | I | C | A | I | R |
 
 R = Responsible, A = Accountable, C = Consulted, I = Informed
 
 ---
 
-# 19. Test Schedule (High-Level)
+# Test Deliverables
 
-| Phase | Activity |
-|---|---|
-| Planning | Requirement Analysis, Gap Analysis, Test Plan (this document) — complete |
-| Test Design | Functional Test Case generation — complete (`07-outputs/TestCases/FunctionalTestCases.md`) |
-| Environment Setup | Pending — environment/browser matrix to be confirmed |
-| Automation | Automate regression-priority test cases (Section 20) |
-| Execution | Full functional test cycle across all 10 modules |
-| Regression | Re-execute Smoke + business-critical scenarios per build |
-| UAT | Business stakeholder validation of E2E flow |
-| Closure | Test Summary Report, exit criteria review, sign-off |
-
-Specific dates/durations are not defined in the source PRD and are pending Project Manager input.
+- RequirementAnalysis.md
+- GapAnalysis.md
+- TestPlan.md (this document) / TestPlan.pdf
+- FunctionalTestCases.md / .xlsx
+- TestCoverageReport.md (test case evaluation)
+- RTM.md / .xlsx
+- Defect Reports (during execution)
+- Test Execution Summary Report (post-execution)
 
 ---
 
-# 20. Automation Strategy
+# Risk Assessment
 
-- **Automation Scope**: Login, Cart Management, Checkout, and Payment (highest business-criticality, stable core flows) — consistent with Requirement Analysis §23 recommendations.
-- **Automation Objectives**: Accelerate regression cycles; increase release confidence for business-critical paths.
-- **Recommended Framework**: Selenium / Playwright / Cypress (web) — final selection per organizational automation-standards.md.
-- **Automation Priorities**: P1 functional test cases marked "Automation Candidate: Yes" in `07-outputs/TestCases/FunctionalTestCases.md` (34 of 64 test cases).
-- **CI/CD Integration**: Recommended to run automated regression suite on each build via the existing pipeline (see `03-standards/automation-standards.md`).
-- **Maintenance Strategy**: Page Object Model (POM) or equivalent pattern to minimize maintenance overhead as UI evolves.
-
----
-
-# 21. Reporting Strategy
-
-- **Daily Status Report**: Execution progress, pass/fail counts, blockers.
-- **Weekly Status Report**: Coverage trend, defect trend, risk register update.
-- **Test Execution Progress**: Tracked against the 64 functional test cases in `07-outputs/TestCases/FunctionalTestCases.md`.
-- **Defect Summary**: By module, severity, and priority.
-- **Automation Status**: Automated vs. manual coverage percentage.
-- **Release Readiness Report**: Final go/no-go input based on Exit Criteria (Section 12).
-- **Executive Dashboard**: Summary view for QA Manager / Product Owner / stakeholders.
-
----
-
-# 22. Metrics
-
-| Metric | Target / Tracking |
-|---|---|
-| Requirement Coverage | 30/30 functional requirements (FR-01–FR-30) traced to test cases |
-| Test Case Coverage | 64 functional test cases across 10 modules |
-| Test Execution Progress | % executed vs. planned |
-| Pass Rate | Tracked per execution cycle |
-| Fail Rate | Tracked per execution cycle |
-| Defect Density | Defects per module |
-| Defect Leakage | Defects found post-release vs. pre-release |
-| Automation Coverage | 34/64 test cases flagged as automation candidates (~53%) |
-| Automation Success Rate | Tracked once automation is implemented |
-| Test Execution Velocity | Test cases executed per day |
-
----
-
-# 23. Defect Management
-
-| Aspect | Definition |
-|---|---|
-| Defect Lifecycle | New → Assigned → In Progress → Fixed → Retest → Closed / Reopened |
-| Severity | Critical, High, Medium, Low (per `03-standards/testing-standards.md`) |
-| Priority | P1 (Business Critical), P2 (High), P3 (Medium), P4 (Low) |
-| Escalation | Critical defects blocking Payment/Login/Checkout escalated to QA Manager and Product Owner immediately |
-| SLA | Critical — same business day triage; High — next business day; Medium/Low — within the sprint/cycle |
-| Closure Criteria | Fix verified in the target build by the reporting tester |
-
----
-
-# 24. Release Readiness Criteria
-
-Release is considered ready for the tested scope when:
-
-- All Exit Criteria (Section 12) are met.
-- All P1/Critical functional test cases pass.
-- No open Critical/High defects in Payment, Login, Checkout, or Cart.
-- Outstanding Gap Analysis clarification questions are either resolved or formally accepted as known limitations by the Product Owner.
-- Stakeholder sign-off (Section 25) is obtained.
-
----
-
-# 25. Dependencies
-
-| Dependency | Type |
-|---|---|
-| OTP/Email/SMS verification provider | External |
-| Payment gateway(s) — Card, UPI, Net Banking, Wallet | External |
-| Order confirmation notification service | External |
-| Test environment availability | Infrastructure |
-| Sandbox/test credentials for payment gateway(s) | Third-Party |
-
----
-
-# 26. Compliance
-
-This Test Plan follows:
-- IEEE 829 (Test Documentation)
-- ISO/IEC/IEEE 29119 (Software Testing)
-- ISTQB best practices
-- This framework's `03-standards/testplan-standards.md` and `03-standards/testing-standards.md`
-
----
-
-# 27. Approval
-
-| Role | Name | Date | Status |
+| Risk | Category | Impact | Mitigation |
 |---|---|---|---|
-| QA Manager | | | Pending |
-| Project Manager | | | Pending |
-| Product Owner | | | Pending |
-| Business Stakeholder | | | Pending |
+| Requirement document lacks field-level/business-rule detail | Requirement Risk | Test cases rely on documented assumptions; risk of mismatch with actual implementation | Hold clarification session before automation/sign-off; track via GapAnalysis.md |
+| No API documentation available | Technical Risk | Cannot validate service-layer behavior directly; relies solely on UI-level validation | Request API/Swagger docs; escalate as a follow-on testing phase |
+| No performance/security/accessibility NFRs defined | Technical Risk | Non-functional defects may surface only in production | Recommend baseline NFR testing using industry standards as an interim measure |
+| Payment gateway/OTP/SMS third-party dependency | Integration Risk | Test execution blocked if sandbox environments are unavailable | Confirm sandbox availability during Entry Criteria checks; maintain fallback test windows |
+| Undefined session-timeout and account-lockout policy | Business Risk | Security-relevant test cases (TC_LOGIN_005, TC_LOGOUT_003) cannot be asserted precisely | Confirm policy with BA/PO prior to execution of these specific cases |
 
 ---
 
-# Open Items Requiring Clarification Before Full Sign-Off
+# Assumptions
 
-Carried forward from the Gap Analysis Report (`07-outputs/GapAnalysis/GapAnalysis.md`):
-
-1. Exact mandatory fields/formats and password policy for registration.
-2. Whether OTP/MFA is mandatory on every login or conditional.
-3. Cart total calculation formula (tax, shipping, rounding).
-4. Coupon rules (expiry, stacking, minimum order value).
-5. Payment gateway(s) integrated and their sandbox/test credentials.
-6. Whether additional user roles (Admin/Seller) exist beyond Guest and Registered Customer.
-7. Expected behavior on payment failure (retry, alternate method, refund).
-8. Supported browser/device matrix and target test environment URL.
+- Only the "Customer" role exists; no Admin/Seller functionality is in scope.
+- Standard e-commerce UX conventions apply wherever the PRD is silent (see RequirementAnalysis.md Section 17 for the full list).
+- Test/sandbox credentials will be made available for payment gateway and OTP/SMS/email services.
+- The application under test is web-only for this cycle.
 
 ---
 
-# Output Quality Statement
+# Dependencies
 
-This Test Plan is business-focused, risk-based, requirement-traceable (see Section 5 and Requirement Analysis §21), and structured for stakeholder review per `03-standards/testplan-standards.md`. It should be treated as a **draft pending clarification** of the open items above before final sign-off.
+- Payment Gateway sandbox availability.
+- OTP/Email/SMS service sandbox availability.
+- Test environment (QA/Staging) provisioning by DevOps.
+- Confirmed business rules from BA/PO (see GapAnalysis.md Clarification Questions) for full negative/boundary test execution.
+
+---
+
+# Resource Planning
+
+| Role | Allocation |
+|---|---|
+| QA Manager | 1 (oversight, planning, sign-off) |
+| Manual QA Engineer(s) | 2 (execution across all 10 modules) |
+| Automation QA Engineer | 1 (automation of P1 regression/smoke candidates) |
+| Security Tester | 1 (part-time, follow-on Security Test Case cycle) |
+| Accessibility Tester | 1 (part-time, follow-on baseline checks) |
+
+*Resource counts are indicative; to be finalized with the Project Manager based on release timeline.*
+
+---
+
+# Test Schedule
+
+High-level phases (durations to be confirmed against the actual release calendar, which was not provided):
+
+1. Requirement Clarification & Sign-off
+2. Test Case Review & Finalization
+3. Test Environment & Data Setup
+4. Automation Script Development (P1 candidates)
+5. Test Execution (Functional, Smoke, Regression)
+6. Defect Triage & Retest
+7. UAT Support
+8. Test Closure & Sign-off
+
+---
+
+# Automation Strategy
+
+- **Scope:** Automate P1/Critical, stable, high-frequency flows first — Login, Cart Add/Update/Remove, Checkout happy path, Payment happy paths (all 4 modes), Order Confirmation summary (per Automation Recommendations in FunctionalTestCases.md).
+- **Framework:** Playwright or Selenium with Page Object Model, per automation-standards.md and playwright-standards.md.
+- **CI/CD Integration:** Recommend integrating the automated smoke suite into the build pipeline for execution on every deployment.
+- **Maintenance Strategy:** Centralized Page Object repository; naming per naming-conventions-standards.md (`<feature>.spec.ts`, `<PageName>Page`).
+
+---
+
+# Reporting
+
+- Daily Status Report during active execution.
+- Weekly Status Report to stakeholders.
+- Executive Dashboard summarizing pass/fail/blocked counts and defect trends.
+- Final Test Summary Report at test closure, including requirement coverage and release-readiness recommendation.
+
+---
+
+# Metrics
+
+| Metric | Purpose |
+|---|---|
+| Requirement Coverage % | Ensure all 32 functional requirements are covered |
+| Test Case Coverage % | Track execution progress against the 79 planned test cases |
+| Pass / Fail / Blocked % | Track execution health |
+| Defect Density | Identify high-risk modules |
+| Defect Leakage | Measure post-release defect escape rate |
+| Automation Coverage % | Track progress of automation against P1 candidates |
+
+---
+
+# Defect Management Process
+
+- **Lifecycle:** New → Triaged → In Progress → Fixed → Retest → Closed / Reopened.
+- **Severity:** Critical, High, Medium, Low (per naming-conventions-standards.md).
+- **Priority:** P1–P4 (per naming-conventions-standards.md).
+- **SLA:** Critical defects triaged within 4 business hours; High within 1 business day (indicative — confirm with Project Manager).
+- **Escalation:** Unresolved Critical/High defects blocking Exit Criteria escalated to QA Manager and Product Owner.
+
+---
+
+# Release Readiness Criteria
+
+- All Exit Criteria met.
+- RTM shows complete requirement-to-test-case traceability with no orphan requirements.
+- No open Critical/High defects in Payment, Checkout, or Login modules.
+- Outstanding clarification items from GapAnalysis.md formally accepted or resolved.
+- QA Manager and Product Owner sign-off obtained.
+
+---
+
+# Risks & Recommendations
+
+- Prioritize resolving the clarification questions in GapAnalysis.md before committing to full test automation, to avoid rework.
+- Recommend a follow-on cycle for API Test Cases and UI Test Cases once supporting documentation (Swagger, Figma) becomes available.
+- Recommend a dedicated Security Test Case cycle for authentication and payment flows given their business criticality.
+
+---
+
+# Approval
+
+| Role | Name | Date |
+|---|---|---|
+| QA Manager | Pending | |
+| Project Manager | Pending | |
+| Product Owner | Pending | |
+| Business Stakeholder | Pending | |
+
+---
+
+# Output Quality Standards
+
+This Test Plan is:
+
+- Comprehensive
+- Business Focused
+- Review Ready
+- Traceable to RequirementAnalysis.md, GapAnalysis.md, and FunctionalTestCases.md
+- Enterprise Standard, pending stakeholder sign-off

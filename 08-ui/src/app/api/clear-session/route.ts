@@ -16,6 +16,8 @@ const TARGETS = [
   '07-outputs/GapAnalysis/GapAnalysis.xlsx',
   '07-outputs/TestCases/FunctionalTestCases.md',
   '07-outputs/TestCases/FunctionalTestCases.xlsx',
+  '07-outputs/RequirementTraceabilityMatrix/RTM.md',
+  '07-outputs/TestPlan/TestPlan.md',
 ]
 
 export async function POST() {

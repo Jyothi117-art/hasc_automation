@@ -7,11 +7,11 @@
 | Field | Value |
 |--------|-------|
 | Project Name | Amazon E-Commerce E2E Test Requirements |
-| Application | Amazon-like E-Commerce Web Application |
+| Application | Amazon E-Commerce Platform (Web) |
 | Release | Not specified |
-| Version | Not specified |
+| Version | 1.0 |
 | Prepared By | AI Requirement Analysis Agent |
-| Generated Date | 2026-07-22 |
+| Generated Date | 2026-07-28 |
 | Source Documents | 01-docs/PRD/Amazon_E2E_Test_Requirements (1).docx |
 
 ---
@@ -19,47 +19,67 @@
 # 2. Documents Analysed
 
 ## Business Documents
-- BRD: Not available (01-docs/BRD is empty)
-- PRD: Amazon_E2E_Test_Requirements (1).docx (analyzed)
-- FRD: Not available
+
+- PRD: `Amazon_E2E_Test_Requirements (1).docx` (only source document available)
+- BRD — not available
+- FRD — not available
 
 ## Design Documents
-- Figma: 01-docs/Figma/figma-links.md contains one entry ("CCHomePage") that is unrelated to this Amazon PRD — not used.
-- Screenshots: 01-docs/Screenshots contains LoginTest.png and a generic screenshot; not referenced by the PRD text and not correlated due to lack of naming/context linking them to Amazon flows.
+
+- Figma — not available (01-docs/Figma/figma-links.md contains no entries for this project)
+- Screenshots — not available
+- UI Flow — not available
 
 ## Technical Documents
-- API Documentation: Not available (01-docs/API Docs is empty)
-- Swagger/Architecture/Database: Not available
+
+- API Documentation — not available
+- Swagger — not available
+- Architecture — not available
+- Database — not available
 
 ## Supporting Documents
-- Business Rules: Not separately documented; inferred only where explicitly stated in the PRD
-- Release Notes / Others: Not available
+
+- Business Rules — not available as a separate document
+- Release Notes — not available
+- Others — none
+
+**Note:** Only one source document (the PRD) is available. Per framework rules, correlation across multiple sources could not be performed. All requirements below are derived solely from this single document; anything not explicitly stated is flagged as an Assumption, Ambiguity, or Gap rather than invented.
 
 ---
 
 # 3. Executive Summary
 
-The PRD describes an Amazon-style e-commerce application covering the full customer purchase journey: account registration, login, product discovery, cart management, checkout, coupons, payment, order confirmation, and logout. The document is a concise, bullet-point requirements list (10 modules) with no detailed business rules, field-level validations, UI specifications, or API contracts. It is sufficient to establish high-level scope and workflow sequence but requires significant clarification before implementation-level detail (e.g., exact validation rules, payment gateway list, OTP expiry rules) can be assumed.
+The PRD describes an end-to-end shopping journey for an Amazon-like e-commerce web application, covering 10 functional areas: Registration, Login, Product Search, Product Details, Cart Management, Checkout, Coupons and Offers, Payment, Order Confirmation, and Logout. The document is a high-level bullet list of testing scope items rather than a detailed functional/business specification — it defines **what should be tested** but not **how the system should behave** (no field-level rules, no numeric thresholds, no error message text, no user roles/permissions, no API/DB details).
+
+- **Application Purpose:** Enable customers to browse, select, and purchase products online end-to-end.
+- **Business Goals:** Not explicitly stated in the source document (inferred: increase online sales, provide a seamless shopping experience).
+- **Key Functional Areas:** Registration, Login, Search, Product Details, Cart, Checkout, Coupons/Offers, Payment, Order Confirmation, Logout.
+- **Primary Users:** Customers (only role explicitly implied; no other roles such as Admin/Seller mentioned).
+- **High-Level Architecture:** Not documented.
 
 ---
 
 # 4. Business Objectives
 
-- **Business Problem**: Enable end-to-end online shopping (browse → cart → checkout → payment → confirmation).
-- **Expected Business Outcome**: A functioning e-commerce transaction flow with secure authentication and payment.
-- **Success Criteria**: Not explicitly defined in PRD — assumed to be successful order placement and confirmation.
-- **KPIs**: Not specified.
-- **Business Constraints**: Not specified.
+| Item | Status |
+|------|--------|
+| Business Problem | Not documented in source |
+| Expected Business Outcome | Not documented in source |
+| Success Criteria | Not documented in source |
+| KPIs | Not documented in source |
+| Business Constraints | Not documented in source |
+
+**Assumption:** The implicit business objective is to validate that a customer can complete a full purchase journey (register/login → search → cart → checkout → pay → confirm) without functional defects.
 
 ---
 
 # 5. Application Overview
 
-**Modules**: User Registration, Login, Product Search, Product Details, Cart Management, Checkout, Coupons and Offers, Payment, Order Confirmation, Logout.
-
-**Integrations (implied, not detailed)**: OTP/Email/SMS verification service, Payment gateway(s) (Credit/Debit Card, UPI, Net Banking, Wallet), Order confirmation notification service (Email/SMS).
-
-**External Systems**: Not explicitly named (e.g., no specific payment gateway provider identified).
+- **Modules:** Registration, Login, Product Search, Product Details, Cart Management, Checkout, Coupons and Offers, Payment, Order Confirmation, Logout.
+- **Features:** See Functional Modules table (Section 6).
+- **Subsystems:** Not documented (e.g., recommendation engine, inventory system, wishlist — not mentioned).
+- **Integrations:** Payment gateway (Credit/Debit Card, UPI, Net Banking, Wallet), OTP/Email/SMS verification service (implied for registration/login/order confirmation).
+- **External Systems:** Not named (no specific payment gateway, SMS/email provider identified).
 
 ---
 
@@ -67,241 +87,251 @@ The PRD describes an Amazon-style e-commerce application covering the full custo
 
 | Module | Features | Priority |
 |--------|----------|----------|
-| User Registration | New account registration, mandatory field validation, OTP/email/mobile verification, duplicate prevention | P1 |
-| Login | Valid credential login, OTP/MFA, invalid login handling, dashboard access | P1 |
-| Product Search | Keyword search, category navigation, filters, sorting, suggestions | P2 |
-| Product Details | Images, price, ratings, reviews, stock/delivery availability | P2 |
-| Cart Management | Add/remove product, multi-product add, quantity update, cart totals | P1 |
-| Checkout | Proceed to checkout, address add/select, address validation, delivery preference | P1 |
-| Coupons and Offers | Apply coupon, promotional offers, discount calculation | P2 |
-| Payment | Card/UPI/Net Banking/Wallet, success/failure handling, order generation | P1 |
-| Order Confirmation | Order summary, email/SMS confirmation | P1 |
-| Logout | Logout, secure session closure | P2 |
+| User Registration | Register new account, mandatory field validation, OTP/email/mobile verification, duplicate-registration prevention | Not specified in source — assumed P1 (Critical) |
+| Login | Login with valid credentials, OTP/MFA flow, invalid login handling, dashboard access | Not specified — assumed P1 (Critical) |
+| Product Search | Keyword search, category navigation, filters, sorting, suggestions | Not specified — assumed P1 (Critical) |
+| Product Details | Product images, price, ratings, reviews, stock/delivery availability | Not specified — assumed P2 (High) |
+| Cart Management | Add product, add multiple products, update quantity, remove product, cart totals | Not specified — assumed P1 (Critical) |
+| Checkout | Proceed to checkout, add/select shipping address, address validation, delivery preference selection | Not specified — assumed P1 (Critical) |
+| Coupons and Offers | Apply coupon code, promotional offers, discount calculation | Not specified — assumed P2 (High) |
+| Payment | Credit/Debit Card, UPI, Net Banking, Wallet; success/failure handling; order generation | Not specified — assumed P1 (Critical) |
+| Order Confirmation | Order summary, email/SMS confirmation | Not specified — assumed P2 (High) |
+| Logout | Logout, secure session closure | Not specified — assumed P3 (Medium) |
+
+**Gap:** Priorities are not defined in the source document; the priorities above are QA-assumed based on typical e-commerce criticality and must be validated with the Product Owner.
 
 ---
 
 # 7. Business Workflows
 
-### 7.1 Registration Workflow
-- **Primary Flow**: User provides registration details → mandatory fields validated → OTP/email/mobile verification sent → user verifies → account created.
-- **Alternate Flow**: Not documented (e.g., resend OTP, social sign-up).
-- **Exception Flow**: Duplicate registration attempt is rejected (explicitly stated). OTP failure/expiry behavior not documented.
+## 7.1 Registration → Login Workflow
 
-### 7.2 Login Workflow
-- **Primary Flow**: User enters valid credentials → OTP/MFA verification (if applicable) → redirected to dashboard.
-- **Alternate Flow**: Not documented.
-- **Exception Flow**: Invalid login attempts are validated (explicitly stated) — lockout policy, max attempts not documented.
+- **Primary Flow:** User registers → provides mandatory details → verifies via OTP/email/mobile → account created → user logs in with valid credentials → optional OTP/MFA → dashboard displayed.
+- **Alternate Flow:** Not documented (e.g., social sign-up/login — not mentioned).
+- **Exception Flow:** Duplicate registration is prevented (stated); invalid login attempts are validated (stated), but exact behavior (lockout, retry limit, error message) is not documented.
 
-### 7.3 Product Search & Discovery
-- **Primary Flow**: User searches by keyword or browses category → applies filters/sorting → views suggestions.
-- **Alternate/Exception Flow**: No-results scenario not documented.
+## 7.2 Search → Product Details Workflow
 
-### 7.4 Cart Management Workflow
-- **Primary Flow**: Add product(s) to cart → update quantity → view cart totals → remove product if needed.
-- **Exception Flow**: Out-of-stock or max-quantity handling not documented.
+- **Primary Flow:** User searches by keyword or browses category → applies filters/sorting → selects a product from suggestions/results → views product details (images, price, ratings, reviews, stock, delivery estimate).
+- **Alternate Flow:** Not documented (e.g., no search results behavior not specified).
+- **Exception Flow:** Not documented.
 
-### 7.5 Checkout Workflow
-- **Primary Flow**: Proceed to checkout → add/select shipping address → validate address → select delivery preference.
-- **Exception Flow**: Invalid/undeliverable address handling not documented.
+## 7.3 Cart → Checkout → Payment → Confirmation Workflow
 
-### 7.6 Coupons & Offers Workflow
-- **Primary Flow**: Apply coupon code → system validates and calculates discount → promotional offers displayed.
-- **Exception Flow**: Invalid/expired coupon handling not documented.
+- **Primary Flow:** Add product(s) to cart → update quantities / remove items → cart totals recalculated → proceed to checkout → add/select shipping address → address validated → select delivery preference → apply coupon/offer (optional) → discount calculated → select payment method (Card/UPI/Net Banking/Wallet) → payment processed → order generated → order summary shown → confirmation sent via email/SMS.
+- **Alternate Flow:** Not documented (e.g., guest checkout, saved addresses, save-for-later — not mentioned).
+- **Exception Flow:** Failed payment is stated as in-scope, but retry/cancellation/refund behavior is not documented.
 
-### 7.7 Payment Workflow
-- **Primary Flow**: User selects payment method (Card/UPI/Net Banking/Wallet) → payment processed → order generated on success.
-- **Exception Flow**: Failed payment is explicitly mentioned but retry/refund behavior not documented.
+## 7.4 Logout Workflow
 
-### 7.8 Order Confirmation Workflow
-- **Primary Flow**: Order summary displayed → confirmation sent via email/SMS.
-- **Exception Flow**: Notification delivery failure not documented.
-
-### 7.9 Logout Workflow
-- **Primary Flow**: User logs out → session securely closed.
-- **Exception Flow**: Session timeout / auto-logout not documented.
+- **Primary Flow:** User logs out → session is securely closed.
+- **Alternate/Exception Flow:** Not documented (e.g., auto-logout on inactivity, logout from multiple devices — not mentioned).
 
 ---
 
 # 8. User Roles
 
-The PRD does not define explicit user roles or permission levels.
+| Role | Permissions | Access Level |
+|------|-------------|--------------|
+| Customer | Register, login, search, view products, manage cart, checkout, pay, view order confirmation, logout | Implied — only role explicitly supported by the source document |
 
-- **Guest/Unregistered User** (inferred: can browse/search before registration)
-- **Registered Customer** (inferred: primary actor for cart, checkout, payment, order)
-
-Roles such as Admin, Seller, Support are not mentioned and are **not assumed**.
+**Gap:** No Admin, Seller, Support, or Guest role is mentioned. Guest browsing/checkout capability is not confirmed.
 
 ---
 
 # 9. Business Rules
 
-Explicitly stated:
-- Duplicate registration must be prevented.
-- Mandatory fields must be validated during registration.
-- Cart totals must reflect quantity/price changes accurately (implied by "validate cart totals").
-- Discount calculations must be validated during coupon application.
-- Both successful and failed payments must be handled, with order generation only tied to success (implied).
+The source document does not define explicit business rules (no field lists, no formulas, no numeric limits, no exact error text). The following are the only rule-like statements explicitly present; everything else is a Gap (see Gap Analysis Report):
 
-Not documented (gap): specific mandatory field list, OTP expiry duration, password policy, coupon stacking rules, max cart quantity, discount calculation formula.
+| Rule (as stated) | Source Statement |
+|---|---|
+| Mandatory fields must be validated during registration | "Validate mandatory fields" |
+| OTP/email/mobile verification required at registration | "Verify OTP/email/mobile verification" |
+| Duplicate registration must be prevented | "Prevent duplicate registration" |
+| OTP/MFA required at login (implied conditional) | "Verify OTP/MFA flow" |
+| Invalid login attempts must be validated | "Validate invalid login attempts" |
+| Cart totals must reflect quantity/product changes | "Validate cart totals" |
+| Shipping address must be validated | "Verify address validation" |
+| Coupon codes and promotional offers must calculate discounts correctly | "Validate discount calculations" |
+| Both successful and failed payments must be handled, and an order generated on success | "Verify successful and failed payments", "Verify order generation" |
+| Order confirmation must be communicated via email/SMS | "Verify email/SMS confirmation" |
+
+No mandatory-field lists, validation formats, discount formulas, retry limits, or session-timeout durations are specified — see Gap Analysis Report.
 
 ---
 
 # 10. Functional Requirements
 
-| Req ID | Module | Description | Priority |
-|--------|--------|-------------|----------|
-| FR-01 | Registration | System shall allow new user registration with mandatory field validation | P1 |
-| FR-02 | Registration | System shall verify user via OTP/email/mobile | P1 |
-| FR-03 | Registration | System shall prevent duplicate account registration | P1 |
-| FR-04 | Login | System shall authenticate user with valid credentials | P1 |
-| FR-05 | Login | System shall support OTP/MFA verification | P1 |
-| FR-06 | Login | System shall reject invalid login attempts | P1 |
-| FR-07 | Login | System shall grant dashboard access after successful login | P1 |
-| FR-08 | Product Search | System shall support keyword-based product search | P2 |
-| FR-09 | Product Search | System shall support category navigation | P2 |
-| FR-10 | Product Search | System shall support filters, sorting, and search suggestions | P2 |
-| FR-11 | Product Details | System shall display product images, price, ratings, reviews | P2 |
-| FR-12 | Product Details | System shall display stock and delivery availability | P2 |
-| FR-13 | Cart | System shall allow adding single/multiple products to cart | P1 |
-| FR-14 | Cart | System shall allow updating product quantities in cart | P1 |
-| FR-15 | Cart | System shall allow removing products from cart | P1 |
-| FR-16 | Cart | System shall validate and display accurate cart totals | P1 |
-| FR-17 | Checkout | System shall allow proceeding to checkout from cart | P1 |
-| FR-18 | Checkout | System shall allow adding/selecting a shipping address | P1 |
-| FR-19 | Checkout | System shall validate the shipping address | P1 |
-| FR-20 | Checkout | System shall allow selecting delivery preferences | P2 |
-| FR-21 | Coupons | System shall allow applying coupon codes | P2 |
-| FR-22 | Coupons | System shall display applicable promotional offers | P2 |
-| FR-23 | Coupons | System shall validate discount calculations | P2 |
-| FR-24 | Payment | System shall support Credit/Debit Card, UPI, Net Banking, Wallet payments | P1 |
-| FR-25 | Payment | System shall handle successful and failed payment outcomes | P1 |
-| FR-26 | Payment | System shall generate an order upon successful payment | P1 |
-| FR-27 | Order Confirmation | System shall display order summary | P1 |
-| FR-28 | Order Confirmation | System shall send email/SMS confirmation | P1 |
-| FR-29 | Logout | System shall allow user logout | P2 |
-| FR-30 | Logout | System shall securely close the session on logout | P2 |
+| Requirement ID | Description | Priority |
+|---|---|---|
+| REQ-001 | System shall allow a new user to register an Amazon account | P1 (assumed) |
+| REQ-002 | System shall validate all mandatory registration fields | P1 (assumed) |
+| REQ-003 | System shall verify user identity via OTP/email/mobile during registration | P1 (assumed) |
+| REQ-004 | System shall prevent duplicate account registration | P2 (assumed) |
+| REQ-005 | System shall allow login using valid credentials | P1 (assumed) |
+| REQ-006 | System shall support OTP/MFA verification during login | P1 (assumed) |
+| REQ-007 | System shall validate and handle invalid login attempts | P1 (assumed) |
+| REQ-008 | System shall grant dashboard access after successful login | P1 (assumed) |
+| REQ-009 | System shall allow product search using keywords | P1 (assumed) |
+| REQ-010 | System shall support category navigation | P2 (assumed) |
+| REQ-011 | System shall support filters, sorting, and search suggestions | P2 (assumed) |
+| REQ-012 | System shall display product images, price, ratings, and reviews | P2 (assumed) |
+| REQ-013 | System shall display stock and delivery availability | P2 (assumed) |
+| REQ-014 | System shall allow adding a product to the cart | P1 (assumed) |
+| REQ-015 | System shall allow adding multiple products to the cart | P1 (assumed) |
+| REQ-016 | System shall allow updating product quantities in the cart | P1 (assumed) |
+| REQ-017 | System shall allow removing products from the cart | P1 (assumed) |
+| REQ-018 | System shall calculate and validate cart totals | P1 (assumed) |
+| REQ-019 | System shall allow proceeding to checkout | P1 (assumed) |
+| REQ-020 | System shall allow adding/selecting a shipping address | P1 (assumed) |
+| REQ-021 | System shall validate the shipping address | P1 (assumed) |
+| REQ-022 | System shall allow selection of delivery preferences | P2 (assumed) |
+| REQ-023 | System shall allow applying coupon codes | P2 (assumed) |
+| REQ-024 | System shall display applicable promotional offers | P2 (assumed) |
+| REQ-025 | System shall validate discount calculations | P2 (assumed) |
+| REQ-026 | System shall support payment via Credit/Debit Card, UPI, Net Banking, and Wallet | P1 (assumed) |
+| REQ-027 | System shall correctly handle successful and failed payment outcomes | P1 (assumed) |
+| REQ-028 | System shall generate an order upon successful payment | P1 (assumed) |
+| REQ-029 | System shall display an order summary | P2 (assumed) |
+| REQ-030 | System shall send order confirmation via email/SMS | P2 (assumed) |
+| REQ-031 | System shall allow user logout | P3 (assumed) |
+| REQ-032 | System shall securely close the session on logout | P2 (assumed) |
 
 ---
 
 # 11. Non-Functional Requirements
 
-None explicitly stated in the PRD. Not assumed further than framework standards default coverage (performance, security, accessibility) — flagged as a gap in Section 20 and in the Gap Analysis Report.
+| Category | Status |
+|----------|--------|
+| Performance | Not documented — Gap |
+| Security | Not documented — Gap (payment/PII handling implied but no requirements stated) |
+| Accessibility | Not documented — Gap |
+| Availability | Not documented — Gap |
+| Scalability | Not documented — Gap |
+| Reliability | Not documented — Gap |
+| Compliance | Not documented — Gap (e.g., PCI-DSS for payment data not mentioned) |
 
 ---
 
 # 12. UI Analysis
 
-No Figma design or screenshot is correlated to this PRD's Amazon flows (the only Figma entry is for an unrelated "CCHomePage" project; the two screenshots have no descriptive linkage to Amazon modules). UI pages/components/navigation cannot be derived and are **not fabricated**.
+Not available — no Figma designs, wireframes, or screenshots were provided for this project. UI test cases in downstream artifacts are therefore based on standard e-commerce UI conventions and flagged as assumptions.
 
 ---
 
 # 13. API Analysis
 
-No API documentation, Swagger/OpenAPI spec, or endpoint list is available. API-level behavior (request/response, auth) cannot be analyzed.
+Not documented — no Swagger/OpenAPI specification or API documentation is available. Integration points (payment gateway, OTP/SMS/email service) are referenced only functionally, not technically.
 
 ---
 
 # 14. Database Analysis
 
-No database schema or entity documentation available.
+Not available — no schema or data model provided.
 
 ---
 
 # 15. Integration Analysis
 
-Implied integrations (not detailed): OTP/verification provider, payment gateway(s), email/SMS notification service. No specific vendor, endpoint, or contract information provided.
+| Integration | Status |
+|---|---|
+| Payment Gateway (Card/UPI/Net Banking/Wallet) | Referenced functionally; provider not named |
+| OTP/Email Verification Service | Referenced functionally; provider not named |
+| SMS Confirmation Service | Referenced functionally; provider not named |
+| ERP / CRM | Not mentioned |
 
 ---
 
 # 16. Validation Rules
 
-Explicitly stated:
-- Mandatory field validation at registration.
-- Address validation at checkout.
-- Discount calculation validation for coupons.
-- Cart total validation.
-
-Not documented (gap): field-level format rules, password complexity, OTP length/expiry, max coupon usage.
+| Area | Status |
+|---|---|
+| Mandatory Fields (Registration) | Stated to exist but not enumerated — Gap |
+| Input Validation (Search, Address, Payment) | Not documented — Gap |
+| Format Validation (Email, Phone, Card Number) | Not documented — Gap |
+| Business Validation (Discounts, Cart Totals) | Stated to exist but formula not documented — Gap |
 
 ---
 
 # 17. Assumptions
 
-| Assumption | Reason |
-|-----------|--------|
-| Two user types exist: Guest and Registered Customer | Inferred from browsing vs. transactional actions; no explicit role documentation |
-| Order is generated only after successful payment | Inferred from sequencing ("Verify successful and failed payments. Verify order generation.") |
-| Login OTP/MFA is optional/conditional, not mandatory for all logins | PRD lists it as a verification step without stating it's mandatory every time |
-
-These are assumptions only — not confirmed requirements.
+1. The only user role is "Customer"; no Admin/Seller/Guest roles exist unless clarified.
+2. Standard e-commerce UX conventions apply where the PRD is silent (e.g., cart persists across sessions, one address per order).
+3. Priorities assigned to modules/requirements (Section 6, 10) are QA judgment calls pending Product Owner confirmation.
+4. Payment gateway, OTP, and SMS/email providers are third-party integrations, not custom-built.
+5. "Dashboard" in the Login module refers to the customer home/account landing page.
 
 ---
 
 # 18. Dependencies
 
 | Dependency | Type |
-|-----------|------|
-| OTP/Email/SMS verification service | External |
-| Payment gateway(s) for Card/UPI/Net Banking/Wallet | External |
-| Notification service (email/SMS) for order confirmation | External |
-
-Infrastructure/API dependencies cannot be detailed further due to missing technical documentation.
+|---|---|
+| Payment Gateway Availability | External |
+| OTP/Email/SMS Service Availability | External |
+| Product Catalog / Inventory Data | Internal |
+| Shipping Address Validation Service (if any) | External (unconfirmed) |
 
 ---
 
 # 19. Risks
 
-| Risk | Type |
-|------|------|
-| Absence of detailed business rules may lead to incorrect assumptions during test design | Requirement Risk |
-| No API/DB documentation limits API and DB test case creation | Technical Risk |
-| No defined user roles/permissions may cause incomplete role-based coverage | Requirement Risk |
-| Payment module lacks gateway-specific detail, risking incomplete negative/failure scenario coverage | Business Risk |
+| Risk | Category |
+|---|---|
+| Requirement document lacks field-level detail, increasing risk of test cases based on assumptions | Requirement Risk |
+| No defined business rules for discount/coupon calculation may lead to incorrect validation | Business Risk |
+| No non-functional requirements defined — performance/security defects may go undetected until production | Technical Risk |
+| Third-party payment/OTP/SMS dependencies are unconfirmed — integration testing scope is uncertain | Integration Risk |
 
 ---
 
 # 20. Ambiguities
 
-- Missing Information: field-level validation rules, password policy, OTP expiry, coupon rules, max cart quantity, delivery preference options, specific payment gateway providers.
-- Conflicting Requirements: None identified.
-- Unclear Business Rules: "Validate cart totals" and "Validate discount calculations" do not specify the calculation logic.
-- Missing Screens: No UI/Figma correlation available for any module.
+- No numeric boundaries given for any field (e.g., max cart quantity, password length, coupon code length).
+- "OTP/MFA flow" during login is described as always-on or conditional — not clarified.
+- No defined behavior for zero search results, empty cart checkout, or expired coupons.
+- No error message text specified anywhere in the document.
+- No mention of guest checkout vs. registered-user-only checkout.
 
 ---
 
 # 21. Requirement Traceability
 
-Requirement → Module → Feature → Business Rule → Workflow mapping is established in Section 10 (Functional Requirements) and Section 7 (Business Workflows). Full Requirement Traceability Matrix (RTM) to be produced during Functional Test Case generation and RTM generation phases.
+Requirement → Module → Feature → Business Rule → Workflow mapping is provided in the Functional Test Cases (07-outputs/TestCases/FunctionalTestCases.md) and consolidated in the RTM (07-outputs/RequirementTraceabilityMatrix/RTM.md).
 
 ---
 
 # 22. Testing Impact Analysis
 
-- **Functional Testing Scope**: All 10 modules — full coverage recommended (this is the scope of the current request).
-- **API Testing Scope**: Not testable — no API documentation available.
-- **UI Testing Scope**: Not testable — no design/Figma correlation available.
-- **Regression Scope**: Login, Cart, Checkout, Payment (business-critical paths).
-- **Security Scope**: Authentication, payment, session management — recommended given sensitive flows, though not explicitly requested in this PRD.
-- **Accessibility Scope**: Not requested in this PRD; recommended as a future addition.
+| Scope | Recommendation |
+|---|---|
+| Functional Testing | Full coverage of all 10 modules required |
+| API Testing | Cannot be scoped — no API documentation available |
+| UI Testing | Limited to conventional UI patterns; no Figma/screenshots to validate against |
+| Regression Scope | Full regression on checkout/payment path recommended for every release given business criticality |
+| Security Scope | Payment and authentication flows are high-risk; recommend dedicated security testing despite no NFRs being documented |
+| Accessibility Scope | Not documented; recommend baseline WCAG 2.1 AA validation |
 
 ---
 
 # 23. AI Recommendations
 
-- Obtain a BRD/FRD or business-rule document to define exact validation logic (field formats, OTP expiry, password policy).
-- Obtain payment gateway integration details for accurate positive/negative payment test design.
-- Obtain UI designs (Figma/wireframes) specific to this Amazon flow to enable UI test case generation.
-- Define explicit user roles/permissions if role-based testing is required.
-- Automation candidates: Login, Cart Management, Checkout, and Payment (high business-criticality, stable core flows) are strong candidates for early automation.
+- Obtain a detailed FRD/BRD or Jira stories with field-level acceptance criteria before finalizing automation scripts.
+- Request explicit business rules for discount/coupon calculation and cart total computation.
+- Request UI designs (Figma/screenshots) to validate assumed UI conventions.
+- Request NFRs (performance, security, accessibility) from stakeholders.
+- Automation candidates: Login, Search, Add-to-Cart, Checkout, Payment (happy path) are high-value/high-frequency and suitable for automation.
 
 ---
 
 # 24. Summary
 
-- **Overall Requirement Quality**: Medium — clear module list and workflow sequence, but low detail depth.
-- **Completeness Score**: Low-Medium (high-level scope defined; granular rules missing).
-- **Ambiguity Score**: Medium (several unstated validation/business rules).
-- **Testability Score**: Medium (functional/E2E testable at a high level; API/UI/security/accessibility testing blocked by missing inputs).
-- **Risk Score**: Medium.
+| Metric | Rating |
+|---|---|
+| Overall Requirement Quality | Low–Medium (high-level scope list, not a detailed spec) |
+| Completeness Score | 3/10 |
+| Ambiguity Score | High |
+| Testability Score | Medium (workflows are clear; validation detail is missing) |
+| Risk Score | Medium-High |
 
-**Conclusion**: The PRD is sufficient to proceed with Functional Test Case generation at the level of detail it provides, provided assumptions and clarifications documented above and in the Gap Analysis Report are acknowledged by stakeholders before execution.
+**Executive Conclusion:** The available PRD is sufficient to identify the 10 functional modules and the overall customer purchase journey, enabling a first-pass Functional Test Case set and Test Plan. However, it lacks the business-rule, validation, non-functional, and role-based detail needed for a fully enterprise-grade test suite. All downstream artifacts (Gap Analysis, Test Plan, Functional Test Cases, RTM) explicitly flag assumptions and gaps rather than inventing requirement detail, per framework constraints. Recommend a requirement clarification session with the Product Owner/BA before automation and release sign-off.

@@ -298,7 +298,7 @@ Examples:
 
 05-agents
 
-06-outputs
+07-outputs
 
 ---
 

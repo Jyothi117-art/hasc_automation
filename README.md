@@ -51,9 +51,12 @@ The **RTM Orchestrator** follows a stricter create-once / update-only rule:
 
 Note: `04-prompts/master-prompt.md` exists as a prompt definition, but there is currently no `05-agents/master-agent.md` file in the repository — orchestration is implemented per-workflow under `MasterQAOrchestrator/` rather than through a single master agent file. Additional request types (Gap Analysis standalone, UI, API, Security, Accessibility) do not yet have a dedicated root orchestrator file.
 
-The Functional Test Case and Test Plan orchestrators are also directly runnable from the **Master QA Orchestrator** section of the 08-ui web dashboard as one-click "Functional Test Orchestrator" and "Test Plan Orchestrator" buttons — see the Web UI section below. The RTM Orchestrator is not yet wired into the dashboard as a one-click button.
+Three orchestrators are currently defined and directly runnable:
+- `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` — drives Functional Test Case generation
+- `MasterQAOrchestrator/TestPlanOrchestrator.md` — drives Test Plan generation
+- `MasterQAOrchestrator/PlaywrightAutomationOrchestrator.md` — drives Playwright TypeScript automation script generation from existing test cases
 
-For most projects, start with the relevant `MasterQAOrchestrator/*Orchestrator.md` file for your request type to automatically drive the complete workflow end-to-end.
+The Playwright Automation Orchestrator runs **after** the Functional Test Case Orchestrator and generates: framework scaffold, Page Object classes, test spec files, test data, and CI/CD pipeline — all saved to `07-outputs/Automation/`.
 
 ## Project Overview
 QA-AI-Framework is an enterprise-grade quality assurance framework designed for AI-powered test case generation, requirement analysis, and comprehensive test planning. It provides a structured approach to correlating requirements from multiple sources (BRD, PRD, Figma, APIs, Jira) and generating traceable, automation-ready test artifacts.
@@ -148,7 +151,7 @@ QA-AI-Framework/
 │   ├── automation-standards.md
 │   ├── execution-standards.md         # Empty placeholder
 │   ├── locator-standards.md           # Empty placeholder
-│   ├── playwright-standards.md        # Empty placeholder
+│   ├── playwright-typescript-standards.md        # Empty placeholder
 │   ├── selenium-standards.md          # Empty placeholder
 │   └── reporting-standards.md         # Empty placeholder
 │
@@ -360,9 +363,11 @@ source .venv/bin/activate
 | API Agent | 05-agents/api-agent.md (empty placeholder) | 04-prompts/api-prompt.md | Covers API validation, request/response behavior, status codes, and integration testing. |
 | Security Agent | 05-agents/security-agent.md (empty placeholder) | 04-prompts/security-prompt.md | Supports security-focused test scenarios, vulnerability testing, and compliance validation. |
 | Accessibility Agent | 05-agents/accessibility-agent.md (empty placeholder) | 04-prompts/accessibility-prompt.md | Identifies missing accessibility requirements, WCAG compliance gaps, and accessibility test scenarios. |
-| Automation Framework Agent | 05-agents/automation-framework-agent.md (empty placeholder) | 04-prompts/automation-prompt.md (empty placeholder) | Reserved for automation-ready test case design and automation framework scaffolding guidance (02-templates/AutomationFramework.md). No dedicated `automation-agent.md` file exists in the repository. |
+
+| Automation Agent | 05-agents/automation-agent.md (empty placeholder) | 04-prompts/automation-prompt.md | Designs automation-ready test cases and provides framework recommendations. |
+| Automation Framework Agent | 05-agents/automation-framework-typescript-agent.md (empty placeholder) | (none yet) | Reserved for automation framework scaffolding guidance (2-templates/AutomationFramework.md). |
 | Code Review Agent | 05-agents/code-review-agent.md (empty placeholder) | 04-prompts/code-review-prompt.md (empty placeholder) | Reserved for automated code review against 03-standards/code-review-standards.md. |
-| Playwright Agent | 05-agents/playwright-agent.md (empty placeholder) | 04-prompts/playwright-script-prompt.md (empty placeholder) | Reserved for Playwright automation script generation. |
+| Playwright Agent | 05-agents/playwright-typescript-agent.md (empty placeholder) | 04-prompts/playwright-script-prompt.md (empty placeholder) | Reserved for Playwright automation script generation. |
 | Selenium Agent | 05-agents/selenium-agent.md (empty placeholder) | 04-prompts/selenium-script-prompt.md (empty placeholder) | Reserved for Selenium automation script generation. |
 | Execution Agent | 05-agents/execution-agent.md (empty placeholder) | 04-prompts/execution-prompt.md (empty placeholder) | Drives test execution, results tracking, and defect reporting. |
 
@@ -418,7 +423,7 @@ QA-AI-Framework/
 │   ├── performance-standards.md
 │   ├── execution-standards.md
 │   ├── locator-standards.md
-│   ├── playwright-standards.md
+│   ├── playwright-typescript-standards.md
 │   ├── selenium-standards.md
 │   └── reporting-standards.md
 │

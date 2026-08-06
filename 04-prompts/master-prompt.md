@@ -309,7 +309,47 @@ Completion Criteria
 
 ---
 
-## Step 9 – Save All Outputs
+## Step 9 – Playwright UI Automation Generation
+
+Execute
+
+```
+MasterQAOrchestrator/PlaywrightAutomationOrchestrator.md
+```
+
+Input
+
+- `07-outputs/TestCases/FunctionalTestCases.md`
+- `07-outputs/TestCases/UITestCases.md` (if available)
+- All Playwright and automation standards
+
+Objective
+
+Generate a production-ready Playwright automation suite in the user-selected (or auto-detected, for existing projects) stack — **TypeScript + Cucumber**, **JavaScript + Cucumber (plain JS, no TypeScript)**, or **Java + TestNG + Maven**:
+
+- Framework scaffold (config, fixtures/utils, CI pipeline) appropriate to the chosen stack
+- Page Object classes per module
+- Test spec files / feature files+steps / test classes with every automation-candidate test case mapped to TC ID
+- Test data files
+
+Output
+
+```
+07-outputs/Automation/
+├── Framework/
+├── PageObjects/
+├── Scripts/
+└── AutomationSummary.md
+```
+
+Completion Criteria
+
+- All automation-candidate test cases have Playwright scripts
+- Framework scaffold is CI/CD ready
+
+---
+
+## Step 10 – Save All Outputs
 
 Store every generated artifact in the appropriate output folders.
 
@@ -318,11 +358,12 @@ Required outputs include
 - Gap Analysis Report
 - Test Plan
 - Functional Test Cases
-- API Test Cases
 - UI Test Cases
+- API Test Cases
 - Security Test Cases
 - Accessibility Test Cases
 - RTM
+- Playwright Automation Suite
 
 Ensure consistent naming conventions and folder structure.
 
@@ -335,11 +376,13 @@ Before completing execution, verify:
 - Gap Analysis completed
 - Test Plan generated
 - Functional Test Cases generated
-- API Test Cases generated
 - UI Test Cases generated
+- API Test Cases generated
 - Security Test Cases generated
 - Accessibility Test Cases generated
 - RTM generated
+- Playwright Automation Suite generated
+- All automation-candidate TCs have scripts
 - No duplicate test cases
 - All requirements traced
 - Outputs saved successfully
@@ -354,10 +397,11 @@ Produce a complete QA deliverable package consisting of:
 - Requirement Gap Analysis Report
 - Comprehensive Test Plan
 - Functional Test Suite
-- API Test Suite
 - UI Test Suite
+- API Test Suite
 - Security Test Suite
 - Accessibility Test Suite
 - Requirements Traceability Matrix (RTM)
+- Playwright Automation Suite (TypeScript, JavaScript, or Java — per the selected/detected stack)
 
 Ensure all deliverables are complete, consistent, traceable, and aligned with industry-standard QA best practices.

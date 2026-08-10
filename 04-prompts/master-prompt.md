@@ -309,43 +309,59 @@ Completion Criteria
 
 ---
 
-## Step 9 – Playwright UI Automation Generation
+## Step 9 – UI Automation Generation (Playwright, Cypress, or Selenium)
 
 Execute
 
 ```
-MasterQAOrchestrator/PlaywrightAutomationOrchestrator.md
+MasterQAOrchestrator/AutomationOrchestrator.md
+```
+
+This is a tool router only. It determines whether the user wants **Playwright**, **Cypress**, or **Selenium** (from an explicit statement or by detecting an existing `<target_path>` project), then delegates entirely to:
+
+```
+MasterQAOrchestrator/PlaywrightAutomationOrchestrator.md   (Playwright)
+MasterQAOrchestrator/CypressAutomationOrchestrator.md      (Cypress)
+MasterQAOrchestrator/SeleniumAutomationOrchestrator.md     (Selenium)
 ```
 
 Input
 
 - `07-outputs/TestCases/FunctionalTestCases.md`
 - `07-outputs/TestCases/UITestCases.md` (if available)
-- All Playwright and automation standards
+- All Playwright/Cypress/Selenium and automation standards
 
 Objective
 
-Generate a production-ready Playwright automation suite in the user-selected (or auto-detected, for existing projects) stack — **TypeScript + Cucumber**, **JavaScript + Cucumber (plain JS, no TypeScript)**, or **Java + TestNG + Maven**:
+Generate a production-ready automation suite, either scaffolding a brand-new framework in `07-outputs/Automation/` or adding automation directly into an existing project at a user-supplied `<target_path>`, in the user-selected (or auto-detected, for existing projects) tool and stack:
 
-- Framework scaffold (config, fixtures/utils, CI pipeline) appropriate to the chosen stack
+- **Playwright** — **TypeScript + Cucumber**, **JavaScript + Cucumber (plain JS, no TypeScript)**, or **Java + TestNG + Maven**
+- **Cypress** — plain **JavaScript (ES Modules)** only, per `03-standards/cypress-javascript-standards.md`
+- **Selenium** — **Java + Selenium WebDriver (latest 4.x) + TestNG + Maven**, Page Object Model only, per `03-standards/selenium-standards.md`
+
+Deliverables per stack:
+
+- Framework scaffold (config, fixtures/utils, CI pipeline) appropriate to the chosen tool/stack
 - Page Object classes per module
 - Test spec files / feature files+steps / test classes with every automation-candidate test case mapped to TC ID
-- Test data files
+- Test data files (fixtures for Cypress, test data files for Playwright and Selenium)
 
 Output
 
 ```
-07-outputs/Automation/
+07-outputs/Automation/            (Mode A — new framework)
 ├── Framework/
 ├── PageObjects/
 ├── Scripts/
 └── AutomationSummary.md
+
+<target_path>/                    (Mode B — existing framework, per its own layout)
 ```
 
 Completion Criteria
 
-- All automation-candidate test cases have Playwright scripts
-- Framework scaffold is CI/CD ready
+- All automation-candidate test cases have scripts in the selected tool
+- Framework scaffold is CI/CD ready (Mode A) or conventions match the existing project (Mode B)
 
 ---
 
@@ -363,7 +379,7 @@ Required outputs include
 - Security Test Cases
 - Accessibility Test Cases
 - RTM
-- Playwright Automation Suite
+- Automation Suite (Playwright, Cypress, or Selenium, per user selection/detection)
 
 Ensure consistent naming conventions and folder structure.
 
@@ -381,7 +397,7 @@ Before completing execution, verify:
 - Security Test Cases generated
 - Accessibility Test Cases generated
 - RTM generated
-- Playwright Automation Suite generated
+- Automation Suite generated (Playwright, Cypress, or Selenium, per user selection/detection)
 - All automation-candidate TCs have scripts
 - No duplicate test cases
 - All requirements traced
@@ -402,6 +418,6 @@ Produce a complete QA deliverable package consisting of:
 - Security Test Suite
 - Accessibility Test Suite
 - Requirements Traceability Matrix (RTM)
-- Playwright Automation Suite (TypeScript, JavaScript, or Java — per the selected/detected stack)
+- Automation Suite — Playwright (TypeScript, JavaScript, or Java), Cypress (JavaScript), or Selenium (Java + TestNG), per the selected/detected tool and stack
 
 Ensure all deliverables are complete, consistent, traceable, and aligned with industry-standard QA best practices.

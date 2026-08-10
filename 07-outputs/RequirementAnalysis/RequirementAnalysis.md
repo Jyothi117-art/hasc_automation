@@ -99,7 +99,7 @@ SauceDemo (branded "Swag Labs") is Sauce Labs' publicly hosted, purpose-built e-
 
 ### 7.5 Checkout Workflow
 - **Primary Flow**: Cart → Checkout → Step 1 (First Name, Last Name, Postal Code, all mandatory) → Continue → Step 2 (Order Overview: cart items, item total, tax, grand total) → Finish → Order Confirmation (success message, cart cleared) → Back Home → Inventory.
-- **Alternate Flow**: "Cancel" on Step 1/Step 2 returns to the Cart page (per PDF step 6 description: "Cancel returns to the cart").
+- **Alternate Flow**: The PDF (docx §2.6, describing Step 2/Order Overview) explicitly states "'Cancel' returns to the cart" — but this documented claim is about **Step 2**, and does not match live behavior (see below). Step 1's Cancel behavior was not documented at all and was assumed by analogy. **Confirmed against the live application on 2026-08-07**: it's the reverse of what the documentation implies — Step 1 Cancel returns to the **Cart** page, while Step 2 Cancel actually returns to the **Inventory** page, contradicting the PDF's explicit (but apparently stale) documentation for Step 2. GAP-FR-05 is resolved with this finding.
 - **Exception Flow**: Blank First Name/Last Name/Postal Code on Step 1 → inline error message (exact text not specified in either source — gap). `error_user` may throw random errors during checkout interactions (docx). `problem_user`'s last-name field "may fail" during checkout (docx only).
 
 ### 7.6 Order Confirmation Workflow
@@ -154,7 +154,7 @@ Additional business rules from the docx:
 - `error_user` introduces random functional errors on sort dropdown, cart interactions, and checkout.
 - `visual_user` shows CSS/layout defects (misaligned elements, wrong fonts, overlapping components).
 
-Not documented (gap): exact tax calculation formula/rate; exact inline error message text for the three checkout mandatory fields; whether "Cancel" behaves identically on both checkout steps; exact post-timeout UX (silent redirect vs. warning banbanner); "About" menu destination.
+Not documented (gap): exact tax calculation formula/rate; exact inline error message text for the three checkout mandatory fields; exact post-timeout UX (silent redirect vs. warning banbanner); "About" menu destination. (Resolved 2026-08-07: whether "Cancel" behaves identically on both checkout steps — confirmed it does not; see §7.5.)
 
 ---
 
@@ -276,11 +276,12 @@ Not documented (gap): exact inline error message text for each checkout field; w
 | Assumption | Reason |
 |-----------|--------|
 | Post-timeout, the user is redirected to the Login page and must re-authenticate | docx states "auto-logout" without detailing the exact UX |
-| "Cancel" behaves identically on both Checkout Step 1 and Step 2, returning to the Cart page | PDF step 6 only explicitly describes Cancel from Step 2; Step 1 Cancel behavior is inferred by analogy |
 | "About" navigates away from the SPA (e.g., to a Sauce Labs marketing/info page) rather than within the app | Neither source specifies the destination |
 | Checkout Step 1 inline error messages follow the pattern "Error: <Field> is required" (consistent with SauceDemo's known public behavior) though the exact string is not stated in either source document | Neither source quotes the exact checkout validation error text (only login error text is quoted exactly) |
 
 These are assumptions only — not confirmed requirements. They should be verified against the live application before finalizing exact-string assertions in automation.
+
+**Resolved (no longer an assumption)**: "Cancel behaves identically on both Checkout Step 1 and Step 2" was verified against the live application on 2026-08-07 and found to be **false** — Step 1 Cancel returns to Cart; Step 2 Cancel returns to Inventory. See §7.5 and GapAnalysis.md GAP-FR-05.
 
 ---
 

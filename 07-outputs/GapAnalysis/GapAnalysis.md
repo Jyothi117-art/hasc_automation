@@ -44,7 +44,7 @@ This requirement set is unusually complete for a demo application: exact page UR
 | GAP-FR-02 | Checkout | Tax calculation formula/rate not specified | Cannot assert exact tax/grand-total values without confirming against the live app | P2 |
 | GAP-FR-03 | Session | Exact post-timeout behavior (silent redirect vs. warning, whether in-progress form data is preserved) not specified | Session-timeout test cases must treat exact UX as an assumption | P3 |
 | GAP-FR-04 | Navigation | "About" menu destination not specified | Cannot assert exact navigation target without confirming live behavior | P4 |
-| GAP-FR-05 | Checkout | Whether "Cancel" on Checkout Step 1 behaves identically to Step 2 (both return to Cart) is not explicitly confirmed for Step 1 | Minor — assumed by analogy, flagged for confirmation | P4 |
+| GAP-FR-05 — **RESOLVED 2026-08-07** | Checkout | Whether "Cancel" on Checkout Step 1 behaves identically to Step 2 — confirmed live: it does not. Step 1 Cancel → Cart; Step 2 Cancel → Inventory (the PDF's explicit claim that Step 2 "returns to the cart" is stale/incorrect relative to current live behavior). | No longer a gap — TC_CHECKOUT_008/009 updated accordingly | P4 |
 
 ---
 
@@ -70,7 +70,7 @@ This requirement set is unusually complete for a demo application: exact page UR
 
 | Workflow | Gap | Impact | Recommendation |
 |----------|-----|--------|-----------------|
-| Checkout | Explicit Step 1 "Cancel" flow (only Step 2 Cancel is explicitly described in the PDF's E2E flow) | Minor — assumed by analogy (GAP-FR-05) | Confirm live |
+| Checkout | ~~Explicit Step 1 "Cancel" flow~~ — **RESOLVED 2026-08-07**, see GAP-FR-05 | None — confirmed: Step 1 → Cart, Step 2 → Inventory | Closed |
 | Session | Recovery flow after auto-logout (e.g., does the app preserve the cart across the forced logout, or is it cleared like a normal logout?) | Cannot fully specify session-timeout exception-flow test case | Confirm live or with Engineering |
 
 ---
@@ -139,9 +139,10 @@ Carried forward from RequirementAnalysis.md §17:
 | Assumption | Reason | Validation Required |
 |-----------|--------|---------------------|
 | Post-timeout, user is redirected to Login and must re-authenticate | "Auto-logout" stated without UX detail | Yes |
-| "Cancel" behaves identically on both Checkout steps (returns to Cart) | Only Step 2 Cancel explicitly described | Yes |
 | "About" navigates away from the SPA | Destination not specified | Yes |
 | Checkout error messages follow a generic "<Field> is required" pattern | Exact string not quoted in either source (unlike login errors, which are quoted exactly) | Yes |
+
+**Resolved**: "Cancel behaves identically on both Checkout steps" — verified false live on 2026-08-07 (Step 1 → Cart, Step 2 → Inventory). No longer an open assumption.
 
 ---
 

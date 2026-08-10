@@ -205,11 +205,12 @@ Testing types explicitly out of scope (API, Database, Security beyond the fixed 
 (Carried forward from Requirement Analysis §17 and Gap Analysis; documented here per Test Plan Standards §"Assumptions".)
 
 - Post-session-timeout, the user is redirected to the Login page and must re-authenticate.
-- "Cancel" behaves identically on both Checkout Step 1 and Step 2 (returns to Cart).
 - "About" navigates away from the SPA to a Sauce Labs page (exact destination unconfirmed).
 - Checkout inline error messages follow a generic "<Field> is required" pattern (exact string unconfirmed).
 
 All assumptions above should be quickly confirmable by inspecting the live application, given SauceDemo's public availability.
+
+**Resolved during automation execution (2026-08-07)**: "Cancel behaves identically on both Checkout Step 1 and Step 2" — confirmed **false** against the live application. Step 1 Cancel returns to Cart; Step 2 Cancel returns to Inventory. `FunctionalTestCases.md` (TC_CHECKOUT_008/009) and `GapAnalysis.md` (GAP-FR-05) updated accordingly.
 
 ---
 
@@ -261,9 +262,9 @@ Specific dates/durations are not defined in the source documents and are pending
 
 - **Automation Scope**: All 7 functional modules; Login, Cart, and Checkout happy-path are the highest-priority, highest-confidence automation targets.
 - **Automation Objectives**: Provide a ready-to-run Playwright regression suite exercising SauceDemo's documented deterministic behavior; serve as a reference implementation given this app's own purpose as an automation training target.
-- **Framework Implemented**: Playwright + TypeScript, Page Object Model — scaffolded and generated at `07-outputs/Automation/` using the **real, documented locators** from RequirementAnalysis.md §12 (not placeholders — a rare advantage since SauceDemo publishes its own locator table).
+- **Framework Implemented**: Playwright (driver) + Cucumber BDD, plain JavaScript/CommonJS — scaffolded and generated at `07-outputs/Automation/` using the **real, documented locators** from RequirementAnalysis.md §12 (not placeholders — a rare advantage since SauceDemo publishes its own locator table).
 - **Automation Candidates**: 52 functional test cases — the majority "Yes" (fully automatable now against the live site); a small number "Partial" (session timeout — impractical in CI; `problem_user`/`error_user` defect-verification cases — pending conflict resolution or inherently non-deterministic).
-- **CI/CD Integration**: GitHub Actions workflow generated at `07-outputs/Automation/Framework/.github/workflows/playwright.yml`; runs directly against the live public site (no environment provisioning needed) — recommended on a scheduled cadence (e.g. daily) in addition to on-demand runs, given the "may change without notice" risk.
+- **CI/CD Integration**: GitHub Actions workflow generated at `07-outputs/Automation/Framework/.github/workflows/ci.yml`; runs directly against the live public site (no environment provisioning needed) — recommended on a scheduled cadence (e.g. daily) in addition to on-demand runs, given the "may change without notice" risk.
 - **Maintenance Strategy**: Page Object Model using the exact IDs/CSS classes SauceDemo publishes; since these are stable, documented, developer-intended test hooks, maintenance overhead should be low unless Sauce Labs restructures the site.
 
 ---
@@ -286,7 +287,7 @@ Specific dates/durations are not defined in the source documents and are pending
 | Test Case Coverage | 52 functional test cases across 7 modules |
 | Test Execution Progress | % executed vs. planned |
 | Pass Rate | Tracked per execution cycle |
-| Automation Coverage | Majority of 52 test cases automated as real `test()` blocks; remainder as `test.fixme()`/observational, tracked in `AutomationSummary.md` |
+| Automation Coverage | Majority of 52 test cases automated as real scenarios; remainder as `@manual`/observational, tracked in `AutomationSummary.md` |
 | Conflict Resolution Status | `problem_user` defect conflict: open/resolved |
 | Site-Drift Incidents | Number of times documented locators/behavior no longer match the live site |
 

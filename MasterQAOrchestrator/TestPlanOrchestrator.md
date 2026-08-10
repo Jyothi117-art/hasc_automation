@@ -97,6 +97,7 @@ Load:
 - 03-standards/testing-standards.md
 - 03-standards/testplan-standards.md
 - 03-standards/naming-conventions-standards.md
+- 09-evaluators/eval_standards/evaluation-standards.md
 
 ---
 
@@ -106,6 +107,8 @@ Execute:
 
 - 05-agents/testplan-agent.md
 - 04-prompts/testplan-prompt.md
+- 09-evaluators/eval_agents/testplan-evaluator-agent.md
+- 09-evaluators/eval_prompts/testplan-evaluator-prompt.md
 
 Consume:
 
@@ -144,6 +147,12 @@ The generated Test Plan shall include:
 
 Instruct the agent to **update only the sections flagged as impacted** in ImpactAnalysis.md's Impact Assessment table (e.g., Scope, Risk Assessment, Test Data Strategy, Automation Strategy, Release Readiness Criteria). Sections marked "No Action Required" must remain unchanged. Do not regenerate the entire Test Plan document.
 
+**Immediately after the Test Plan is generated/updated (both first-time and incremental runs)**, run the Test Plan Evaluator against it:
+
+- 05-agents/testplan-evaluator-agent.md consumes the just-generated TestPlan.md, RequirementAnalysis.md, GapAnalysis.md, and RTM.md (if available), applying 09-evaluators/eval_standards/evaluation-standards.md and 03-standards/testplan-standards.md
+- Follows 09-evaluators/eval_prompts/testplan-evaluator-prompt.md to score Scope Completeness, Test Strategy Adequacy, Risk Coverage, Resource & Schedule Realism, Traceability, Structural Compliance, and Clarity, and to determine whether coverage is proper
+- This evaluation step never modifies the Test Plan itself — it only evaluates and reports
+
 ---
 
 ### 8. Save Output
@@ -154,6 +163,8 @@ Instruct the agent to **update only the sections flagged as impacted** in Impact
 - TestPlan.pdf
 
 **Incremental run:** Update the existing 07-outputs/TestPlan.md in place, revising only the impacted sections, and bump its Version / Last Updated metadata. Regenerate TestPlan.pdf from the updated TestPlan.md.
+
+**Evaluation Results:** Save the Test Plan evaluation report into 09-evaluators/eval_outputs/TestPlanEvaluation.md (overwrite on each run — it always reflects the latest Test Plan version).
 
 If any mandatory information required to produce an enterprise-quality Test Plan is missing, ambiguous, or contradictory, report it before generating the final output.
 
@@ -170,4 +181,5 @@ If any mandatory information required to produce an enterprise-quality Test Plan
 - Maintain complete requirement traceability.
 - Clearly identify assumptions, risks, and dependencies.
 - Produce an enterprise-grade Test Plan suitable for stakeholder review.
+- Always run the Test Plan Evaluator immediately after generating or updating the Test Plan, to assess whether coverage is proper before reporting completion.
 - Save all generated artifacts in the outputs folder.

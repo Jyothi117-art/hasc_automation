@@ -59,6 +59,7 @@ Load:
 - 03-standards/testcase-standards.md
 - 03-standards/rtm-standards.md
 - 03-standards/naming-conventions-standards.md
+- 09-evaluators/eval_standards/evaluation-standards.md
 
 ---
 
@@ -68,6 +69,8 @@ Execute:
 
 - 05-agents/rtm-agent.md
 - 04-prompts/rtm-prompt.md
+- 09-evaluators/eval_agents/rtm-evaluator-agent.md
+- 09-evaluators/eval_prompts/rtm-evaluator-prompt.md
 
 Consume:
 
@@ -89,6 +92,13 @@ Consume:
 
 The agent must **never renumber, reorder, or regenerate the full RTM** on an incremental run.
 
+**Immediately after the RTM is generated/updated (both first-time and incremental runs, and skipped only when step 3 determined nothing changed and the RTM was left untouched)**, run the RTM Evaluator against it:
+
+- 05-agents/rtm-evaluator-agent.md consumes the just-generated/updated RTM.md/.xlsx, RequirementAnalysis.md, GapAnalysis.md, TestPlan.md, and available test case/automation/execution/defect artifacts, applying 09-evaluators/eval_standards/evaluation-standards.md and 03-standards/rtm-standards.md
+- Follows 09-evaluators/eval_prompts/rtm-evaluator-prompt.md to score Requirement Coverage, Test Case Linkage, Automation Traceability, Execution & Defect Traceability, Consistency, Structural Compliance, and Change Impact Reflection
+- Detects orphan requirements, orphan test cases, and stale traceability, and determines whether coverage is proper
+- This evaluation step never modifies the RTM itself — it only evaluates and reports
+
 ---
 
 ### 6. Save Output
@@ -100,9 +110,11 @@ The agent must **never renumber, reorder, or regenerate the full RTM** on an inc
 
 **Incremental run:** Update the existing files in place at **07-outputs/RequirementTraceabilityMatrix/RTM.md** and **RTM.xlsx** — append/update/remove only the rows identified in step 5. Do not touch any other output folder, template, standard, prompt, or agent file.
 
+**Evaluation Results:** Save the RTM evaluation report into 09-evaluators/eval_outputs/RTMEvaluation.md (overwrite on each run — it always reflects the latest RTM state). This is the one standing exception to the "no other folder" rule below, since it is part of the standard RTM workflow, not a side effect.
+
 If any mandatory information required to produce an accurate RTM is missing, ambiguous, or contradictory, report it and ask before generating or updating the output.
 
-**Before writing any file outside of 07-outputs/RequirementTraceabilityMatrix/ (e.g., updating ImpactAnalysis.md, RequirementAnalysis.md, or GapAnalysis.md as a side effect), always ask for explicit confirmation first.**
+**Before writing any file outside of 07-outputs/RequirementTraceabilityMatrix/ and 09-evaluators/eval_outputs/RTMEvaluation.md (e.g., updating ImpactAnalysis.md, RequirementAnalysis.md, or GapAnalysis.md as a side effect), always ask for explicit confirmation first.**
 
 ---
 
@@ -113,7 +125,8 @@ If any mandatory information required to produce an accurate RTM is missing, amb
 - Create the RTM only once; every subsequent run must update it incrementally, never regenerate it from scratch.
 - If no requirement or test artifact change is detected, make no changes to the RTM at all.
 - Before regenerating or updating, always check Change Impact Analysis (reuse ImpactAnalysis.md from a same-cycle Functional Test Case or Test Plan Orchestrator run if already available).
-- Only touch 07-outputs/RequirementTraceabilityMatrix/RTM.md and RTM.xlsx — never modify any other folder or file without explicit user confirmation first.
+- Only touch 07-outputs/RequirementTraceabilityMatrix/RTM.md and RTM.xlsx (plus 09-evaluators/eval_outputs/RTMEvaluation.md for the evaluation report) — never modify any other folder or file without explicit user confirmation first.
+- Always run the RTM Evaluator immediately after generating or updating the RTM, to assess whether traceability and coverage are proper before reporting completion.
 - Follow all framework standards and templates.
 - Maintain complete requirement-to-defect traceability.
 - Produce an enterprise-grade, audit-ready RTM.

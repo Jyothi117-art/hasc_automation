@@ -105,8 +105,8 @@ Load:
 
 Execute:
 
-- 05-agents/testplan-agent.md
-- 04-prompts/testplan-prompt.md
+- 05-agents/testplan-gen-agent.md
+- 04-prompts/testplan-gen-prompt.md
 - 09-evaluators/eval_agents/testplan-evaluator-agent.md
 - 09-evaluators/eval_prompts/testplan-evaluator-prompt.md
 

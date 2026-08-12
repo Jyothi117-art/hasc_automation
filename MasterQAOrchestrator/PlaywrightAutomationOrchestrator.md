@@ -371,6 +371,8 @@ src/
 
 ### 8. Phase 2 — Generate Page Objects
 
+**First-time modules only:** before generating locators, the relevant agent runs a Live DOM Verification pass (see `03-standards/locator-standards.md` and the active stack standard's "Live DOM Verification" section) against the live application — never transcribe locators from `RequirementAnalysis.md` on trust alone. Skip this for a module that already has a Page Object and is only gaining new scenarios.
+
 **If Stack Language = TypeScript:**
 
 Execute:

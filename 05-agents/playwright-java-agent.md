@@ -79,14 +79,18 @@ If the test case file is missing, report the issue and stop.
 
 ## Execution Workflow
 
+### Phase 0 — Live DOM Verification (first-time modules only)
+
+Before writing a Page Object for a module that has never been automated before, verify its locators against the real, live application DOM rather than transcribing them from `RequirementAnalysis.md` on trust — see `03-standards/locator-standards.md`'s "Live DOM Verification" section for the full rationale and `03-standards/playwright-java-standards.md`'s own "Live DOM Verification" section for this stack's exact snapshot mechanism. Save the snapshot to `docs/dom-snapshots/<module>.json` and note any documented-vs-actual discrepancy in the generation summary. Skip this phase for a module that already has a Page Object and is only gaining new scenarios. **If the module is gated behind login/auth and credentials aren't found in `RequirementAnalysis.md`/`FunctionalTestCases.md`/test data, stop and ask the user for them — never guess or invent credentials, and never silently skip verification for a gated module.**
+
 ### Phase 1 — Page Objects
 
-For each application module/area identified in the test cases, generate one Page Object class:
+For each application module/area identified in the test cases, generate one Page Object class, using the values confirmed in Phase 0 (not the raw documented values where the two differ):
 
 - Package: `pages.<area>.<module>` — Location: `07-outputs/Automation/PageObjects/` (Mode A) or `<target_path>/<detected pages package path>/` (Mode B)
 - File: `<Module>Page.java` (or `<Module>Admin.java` for admin-area pages, matching the detected convention)
 - Class extends `BasePage`, constructor `public <Module>Page(Page page) { super(page); }`
-- Locators declared as `private final ILocator <name> = $("<Descriptive Name>", page.<locatorMethod>(...));` annotated `@Getter @Accessors(fluent = true)`
+- Locators declared as `private final ILocator <name> = $("<Descriptive Name>", page.<locatorMethod>(...));` annotated `@Getter @Accessors(fluent = true)` — the `"<Descriptive Name>"` string is the sole self-healing signal (per `03-standards/playwright-java-standards.md`'s "Self-Healing Locators" section, wired automatically inside `PlaywrightLocator`'s action methods), so it must be genuinely descriptive, never generic (`"Button1"`, `"Element"`)
 - Locators follow `03-standards/locator-standards.md` priority order (semantic locators first: `getByRole`, `getByPlaceholder`, `getByLabel`, `getByText`)
 - Section banners in order: `/* Locators */` → (`/* Validations */` if the page exposes state-check methods) → `/* Page Actions */`
 - Action methods use fluent chaining (`return this;`) where composed together; validation methods return `boolean`

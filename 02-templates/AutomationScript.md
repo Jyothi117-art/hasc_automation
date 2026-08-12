@@ -94,6 +94,7 @@ Avoid hard-coded waits.
 Include:
 
 - Retry Logic
+- Self-Healing Locators (action-oriented interactions only — click/fill/select, never assertions; see the active Playwright stack standard's "Self-Healing Locators" section for the exact mechanism)
 - Screenshot on Failure
 - Logging
 - Cleanup

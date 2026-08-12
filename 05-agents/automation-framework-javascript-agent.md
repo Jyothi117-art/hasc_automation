@@ -76,8 +76,9 @@ Generate the complete folder structure and all files listed below (per `03-stand
 - `report/init.js`, `report/report.js`, `report/runCucumberWithReport.js`
 - `util/logger.js` — Winston logger factory
 - `util/test-data/testData.csv` (header row + a couple of placeholder keys), `util/test-data/apiTestData.json` (only if API test cases were detected in Step 1)
-- `wrapper/PlaywrightWrappers.js` — shared action helper (`goto`, `waitForElement`, `waitAndClick`, `typeText`, `typePassword`, `waitForURL`, ...)
+- `wrapper/PlaywrightWrappers.js` — shared action helper (`goto`, `waitForElement`, `waitAndClick`, `typeText`, `typePassword`, `waitForURL`, ...), with `waitAndClick`/`typeText`/`typePassword`/`selectOption` routed through `withHeal()`
 - `wrapper/assert.js` — soft/hard assertion helpers
+- `self-healer.js` — `findHealedLocator()` per `03-standards/playwright-javascript-standards.md`'s "Self-Healing Locators" section — mandatory, not optional
 - `api/` scaffold (**only if API test cases detected**): `client/`, `context/ApiContext.js`, `endpoints/`, `logging/`, `models/`, `resolver/`, `schemas/`, `validators/` — generate the `ApiContext` class and directory placeholders; do not generate module-specific endpoint/schema files yet
 
 **`src/support/`:**

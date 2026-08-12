@@ -76,9 +76,13 @@ If the test case file is missing, report the issue and stop.
 
 ## Execution Workflow
 
+### Phase 0 — Live DOM Verification (first-time modules only)
+
+Before writing a Page Object for a module that has never been automated before, verify its locators against the real, live application DOM rather than transcribing them from `RequirementAnalysis.md` on trust — see `03-standards/locator-standards.md`'s "Live DOM Verification" section for the full rationale and `03-standards/selenium-standards.md`'s own "Live DOM Verification" section for this stack's exact snapshot mechanism (a throwaway `main()` using `JavascriptExecutor`, deleted after use). Save the snapshot to `docs/dom-snapshots/<module>.json` and note any documented-vs-actual discrepancy in the generation summary. Skip this phase for a module that already has a Page Object and is only gaining new scenarios. **If the module is gated behind login/auth and credentials aren't found in `RequirementAnalysis.md`/`FunctionalTestCases.md`/test data, stop and ask the user for them — never guess or invent credentials, and never silently skip verification for a gated module.**
+
 ### Phase 1 — Page Objects
 
-For each application module/area identified in the test cases, generate one Page Object class:
+For each application module/area identified in the test cases, generate one Page Object class, using the values confirmed in Phase 0 (not the raw documented values where the two differ):
 
 - Package: `pages.<area>.<module>` — Location: `07-outputs/Automation/PageObjects/` (Mode A) or `<target_path>/<detected pages package path>/` (Mode B)
 - File: `<Module>Page.java`

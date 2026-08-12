@@ -156,6 +156,29 @@ Never manually download or commit `chromedriver`/`geckodriver`/`msedgedriver` bi
 
 ---
 
+## Live DOM Verification
+
+See `03-standards/locator-standards.md`'s "Live DOM Verification" section for the full rationale and cross-stack process — this section covers only this stack's mechanics.
+
+Before writing a module's Page Object for the first time, run a throwaway `main()` (a one-off class, e.g. `DomSnapshotTool.java`, deleted after use — not part of the generated framework) that launches a real WebDriver session via `WebDriverManager`, navigates to the module's screen (performing any required setup, e.g. login), and collects the real DOM via `JavascriptExecutor` instead of trusting the documented locator table:
+
+```java
+String script =
+    "const selectors = ['button','a','input','select','textarea','[role]','[data-testid]','label'];" +
+    "return Array.from(document.querySelectorAll(selectors.join(','))).slice(0,150).map(el => ({" +
+    "  tag: el.tagName.toLowerCase(), id: el.id||'', className: el.className||'', name: el.getAttribute('name')||''," +
+    "  role: el.getAttribute('role')||'', dataTestId: el.getAttribute('data-testid')||''," +
+    "  placeholder: el.getAttribute('placeholder')||''," +
+    "  text: (el.textContent||'').trim().replace(/\\s+/g,' ')" +
+    "}));";
+List<Map<String, Object>> snapshot = (List<Map<String, Object>>) ((JavascriptExecutor) driver).executeScript(script);
+new ObjectMapper().writeValue(new File("docs/dom-snapshots/<module>.json"), snapshot);
+```
+
+Cross-check every locator you're about to declare via `@FindBy(...)` against this snapshot before writing it — not after the fact. Keep the generated `docs/dom-snapshots/<module>.json` (relative to the project root) for traceability, and note any documented-vs-actual discrepancy directly in the generation summary.
+
+---
+
 ## TestNG Test Class Conventions
 
 - One TestNG test class per module: `<Module>Test.java` in package `tests.<module>`, extends `BaseTest`

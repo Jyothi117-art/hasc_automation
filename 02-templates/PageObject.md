@@ -230,3 +230,4 @@ When generating Page Objects:
 6. Never put locators inline in action methods.
 7. Every locator must be declared in the constructor.
 8. Save to `07-outputs/Automation/PageObjects/<ModuleName>Page.ts`.
+9. Wire every action method (fill/click/select — not `assert*`/validation methods) through the stack's self-healing helper. See the "Self-Healing Locators" section in the active stack's standard (`03-standards/playwright-javascript-standards.md`, `playwright-typescript-standards.md`, or `playwright-java-standards.md`) for the exact wiring — this is mandatory scaffold, not optional, and the mechanism differs per stack (a composed wrapper's `withHeal()` in JavaScript, a `BasePage.withHeal()` helper in TypeScript, or automatic coverage inside `PlaywrightLocator`'s action methods in Java).

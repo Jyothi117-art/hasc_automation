@@ -8,6 +8,33 @@ These standards apply to Playwright, Selenium, Cypress, and WebdriverIO automati
 
 ---
 
+## Live DOM Verification (Mandatory for First-Time Generation)
+
+**Documentation is a starting point, never the source of truth for a locator.** Requirement documents, PRDs, and even a dedicated "locator table" in `RequirementAnalysis.md` can be stale, incomplete, or simply wrong — this framework has repeatedly found real, live-application discrepancies from documented values (a class attribute with an undocumented trailing space, an error message missing its actual prefix, an attribute that doesn't exist at all). Relying on documentation alone means these gaps surface as flaky/failing tests *after* generation, discovered by accident during debugging, instead of being caught *before* a single locator is written.
+
+**The rule: the first time a module is automated, every locator written into its Page Object must be confirmed against a real, live DOM snapshot of the target application — not transcribed from a document on trust.** This applies across all four supported UI stacks (Playwright, Selenium, Cypress, WebdriverIO) and is a mandatory step in Phase 2 (Page Object generation) of every automation orchestrator, not an optional nice-to-have.
+
+### Process
+
+0. **Confirm prerequisites before launching a browser.** The base URL is normally already available — every automation agent already consumes `RequirementAnalysis.md`'s documented "Environment URLs" as a standard input, so reuse that rather than asking again. Two things are **not** guaranteed to be available, and must never be assumed:
+   - **Per-page paths.** A documented URL map (e.g., `RequirementAnalysis.md §12` for a project where the source PRD happened to include one) means the target screen can be reached directly. Without one, the tool must reach it by actually driving the UI (see the dependency-order note below) rather than guessing a path.
+   - **Credentials for any module gated behind login/auth.** Check `RequirementAnalysis.md` and `FunctionalTestCases.md`'s test data for already-documented, explicitly-test credentials (as SauceDemo's PRD happened to provide) — do not assume every project's source documents will include these; most real client PRDs deliberately omit credentials from requirements docs. **If credentials for a gated module are not found anywhere in the already-loaded inputs, stop and ask the user for them explicitly before attempting to reach that module.** Never invent, guess, or reuse credentials from an unrelated context, and never silently skip verification for a gated module without saying so — a skipped verification is a gap, not a non-event.
+   - Modules with no auth requirement (typically the login/auth module itself) have no such dependency and can proceed directly.
+1. **Before writing any Page Object for a module**, launch a real (typically headless) browser session against the application's live/target base URL, and navigate to the specific screen the module covers — performing whatever setup flow is required to reach it (e.g., logging in first, using credentials confirmed in step 0 and the already-verified locators from the login/auth module itself — verify modules in dependency order, auth first, so every later module's setup flow has real, working locators to drive through rather than guessing at unverified ones).
+2. **Take a DOM snapshot** of interactive elements on that screen: query `button, a, input, select, textarea, [role], [data-testid], label` and capture each element's `id`, `class`, `name`, `role`, `aria-label`, `data-testid`, `placeholder`, `for`, and visible text. (This is exactly the same candidate shape the self-healing mechanism collects at runtime — see each stack standard's "Self-Healing Locators" section — because it is solving the same underlying problem: "what does this element actually look like right now?")
+3. **For every locator about to be written into the Page Object:**
+   - If the documented value (from `RequirementAnalysis.md`, a test case, or a Figma spec) matches a real element in the snapshot exactly — use it. No discrepancy to report.
+   - If it does **not** match anything in the snapshot — do not transcribe it anyway. Find the actual best-matching element in the snapshot (following the Priority Order below), use its **real** value, and record a discrepancy note: module, the documented value, the actual value, and the date the snapshot was taken. This is a `GapAnalysis.md`-style finding, not a silent substitution — surface it, don't bury it.
+   - If nothing plausible exists in the snapshot at all — stop and flag it as a blocking gap for that specific element. Do not guess a locator for an element you cannot confirm exists.
+4. **Persist the snapshot** for traceability — see each stack standard's "Live DOM Verification" section for the exact file location convention. A reviewer should be able to see what was actually confirmed, and when, without re-running the browser themselves.
+5. This runs **once per module** during initial Page Object generation, not once per locator in isolation and not repeated on every subsequent run — a module that already has a Page Object and is only gaining new scenarios does not need to re-verify locators it already confirmed, unless the target application's URL/version has materially changed.
+
+### Relationship to self-healing
+
+Live DOM verification and self-healing solve the same problem at two different times: verification catches a documentation/reality mismatch **before** it ships as a broken locator; self-healing catches a locator that **was** correct and has since drifted, at runtime. Neither replaces the other — a module with well-verified initial locators still benefits from self-healing against future drift, and self-healing does not excuse skipping verification at generation time (a healed-on-every-run locator that was never actually confirmed correct is a silent, permanent crutch, not a substitute for getting it right initially).
+
+---
+
 ## Locator Priority Order
 
 Always select locators using this priority order:

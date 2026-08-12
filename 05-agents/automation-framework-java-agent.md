@@ -70,13 +70,13 @@ Generate the complete folder structure and all files listed below (per `03-stand
 **`src/main/java/com/<org>/<product>/`:**
 
 - `annotations/Smoke.java`, `annotations/Regression.java`, `annotations/TestDataSource.java`
-- `base/BasePage.java`, `base/BaseTest.java`, `base/ILocator.java`, `base/PlaywrightLocator.java`
+- `base/BasePage.java`, `base/BaseTest.java`, `base/ILocator.java`, `base/PlaywrightLocator.java` (action methods — `click()`, `fill()`, `selectOption()`, `check()`, `uncheck()` — route through `SelfHealer` on failure; read methods do not, per the standard's "Self-Healing Locators" section)
 - `browser/BrowserName.java`, `browser/ChromeBrowser.java`, `browser/EdgeBrowser.java`, `browser/FirefoxBrowser.java`, `browser/WebkitBrowser.java`
 - `config/Configuration.java`, `config/ConfigurationManager.java`
 - `core/BrowserFactory.java`, `core/IBrowser.java`, `core/BrowserManager.java`, `core/IBrowserManager.java`, `core/PageManager.java`
 - `listeners/TestListener.java`, `listeners/WebListener.java`, `listeners/WebAnnotationTransformer.java`, `listeners/WebEmailReport.java`
 - `reports/ExtentReportManager.java`
-- `utils/AssertionUtil.java`, `utils/CSVLoader.java`, `utils/JsonLoader.java`, `utils/TestDataArgumentsProvider.java`, `utils/WaitUtils.java`, `utils/ScreenshotUtils.java`
+- `utils/AssertionUtil.java`, `utils/CSVLoader.java`, `utils/JsonLoader.java`, `utils/TestDataArgumentsProvider.java`, `utils/WaitUtils.java`, `utils/ScreenshotUtils.java`, `utils/SelfHealer.java` (`findHealedLocator()` per `03-standards/playwright-java-standards.md`'s "Self-Healing Locators" section — mandatory, not optional)
 
 **`src/main/resources/`:**
 

@@ -68,6 +68,7 @@ These standards apply to all Playwright automation produced by this QA-AI-Framew
 │       ├── assert.ts               # Soft-assertion helpers
 │       ├── CSVParser.ts            # Pipe-delimited CSV loader for test data
 │       ├── passwordResolver.ts     # Resolves passwords from resources/data/.env.passwords
+│       ├── self-healer.ts          # findHealedLocator() — see "Self-Healing Locators" below
 │       └── pdf-utils.ts            # PDF comparison/extraction helpers (if application needs it)
 ├── resources/
 │   ├── .env.DEV / .env.STG / .env.SBX / .env.PRD
@@ -281,6 +282,88 @@ export class LoginPage extends BasePage {
 | `Link` | Link | `get forgotPasswordLink()` |
 
 Prefer Playwright semantic locators (`getByRole`, `getByLabel`, `getByPlaceholder`, `getByText`) over CSS/XPath — see `03-standards/locator-standards.md` for full priority order.
+
+---
+
+## Live DOM Verification
+
+See `03-standards/locator-standards.md`'s "Live DOM Verification" section for the full rationale and cross-stack process — this section covers only this stack's mechanics.
+
+Before writing a module's page object for the first time, run a throwaway script (a one-off `.ts` snapshot tool via `ts-node`, deleted after use — not part of the generated framework) that launches Playwright directly, navigates to the module's screen (performing any required setup, e.g. login), and collects the same candidate shape `self-healer.ts` gathers at runtime (see that section's `page.evaluate` call — reuse it verbatim rather than writing a second version). Cross-check every locator you're about to declare as a `get` property against this snapshot before writing it — not after the fact. Save the raw snapshot to `docs/dom-snapshots/<module>.json` (create the folder if absent) so the verification is auditable later, and note any documented-vs-actual discrepancy directly in the generation summary.
+
+---
+
+## Self-Healing Locators
+
+Every project generated for this stack must include a self-healing layer so a stale/renamed locator degrades to an automatic, logged recovery instead of an immediate hard failure. This is **mandatory scaffold**, not optional.
+
+The TypeScript stack's convention (locators as `get` properties returning an already-resolved `Locator`, not a raw string — see "Page Object Standards" above) means healing is wired differently than the JavaScript/Java stacks, which hold a raw selector string right up until the moment of use. Here, the **hint string is the only signal available** for keyword matching — there is no supported public API to introspect an existing `Locator`'s underlying selector, so do not attempt to parse or `eval` one back out of it. Every action that wants healing coverage must pass a clear, human-readable hint (e.g. `"Login Button"`), and this stack's TypeScript strict-mode/lint rules (`no-new-func`, `@typescript-eslint/no-explicit-any: warn`) also make the JavaScript stack's `eval`-based expression-string trick inappropriate here — build healed locators through a typed switch instead, never `new Function(...)`.
+
+### Module: `src/utils/self-healer.ts`
+
+```typescript
+import { Locator, Page } from '@playwright/test';
+
+export interface HealResult {
+  success: boolean;
+  locator: Locator | null;
+  confidence: number;
+}
+
+export async function findHealedLocator(page: Page, hint: string, error: Error): Promise<HealResult> { /* ... */ }
+```
+
+**Algorithm** (identical scoring model to `03-standards/playwright-javascript-standards.md`'s "Self-Healing Locators" section — read that section for the full rationale; only the TypeScript-specific deltas are called out here):
+
+1. Tokenize `hint` into a keyword word-SET (`normalizeWords` — strip punctuation, lowercase, split on whitespace, keep tokens ≥3 chars, dedupe). There is no separate `locatorKeywords`/`combinedKeywords` pass here (no raw locator string exists to tokenize) — hint alone is the query.
+2. Collect DOM candidates via a **single-argument** `page.evaluate(({ selectors, limit }) => {...}, { selectors, limit })` — Playwright's `evaluate()` throws `"Too many arguments"` on more than one positional argument after the page function; this is the exact crash the JavaScript implementation hit first and is trivial to reintroduce if this module is ported carelessly.
+3. Score each candidate by precision/recall (F1) over a word set built from `id`, `name`, `role`, `ariaLabel`, `dataTestId`, `placeholder`, `forAttr`, `text` — **excluding `class`** (styling noise, not semantic identity; see the JavaScript standard's rule 3 for the concrete failure this caused). Add `+0.15`/`+0.1` bonuses when a matched keyword is directly contained in `dataTestId`/`id`.
+4. Resolve the best-scoring candidate (score ≥ `CONFIDENCE_THRESHOLD = 0.75`) to an actual `Locator` via a typed switch — no string-building, no `eval`:
+
+```typescript
+function resolveCandidate(page: Page, candidate: Candidate): Locator {
+  if (candidate.role && candidate.name) return page.getByRole(candidate.role as never, { name: candidate.name });
+  if (candidate.dataTestId) return page.getByTestId(candidate.dataTestId);
+  if (candidate.ariaLabel) return page.getByLabel(candidate.ariaLabel);
+  if (candidate.text && ['button', 'a', 'label', 'span'].includes(candidate.tag)) return page.getByText(candidate.text);
+  if (candidate.id) return page.locator(`#${candidate.id}`);
+  if (candidate.name) return page.locator(`[name="${candidate.name}"]`);
+  const firstClass = candidate.class?.split(/\s+/).find(Boolean);
+  if (firstClass) return page.locator(`.${firstClass}`);
+  return page.locator(candidate.tag);
+}
+```
+
+5. **Validate** the resolved locator actually matches something (`await locator.count() > 0`) before returning success.
+6. **Cache** successful heals for 1 hour, keyed by `${page.url()}|${hint}`, in `healing-cache.json` (resolved relative to the project root, alongside `healing-report.log`) — both files live outside `src/` since they are runtime artifacts, not source.
+7. **Log** every successful heal to `healing-report.log`: hint, the confidence score, and the first line of the original error's message.
+
+### Wiring into `BasePage`
+
+Add a `protected async withHeal<T>(locator: Locator, action: (l: Locator) => Promise<T>, hint: string): Promise<T>` method to `src/pages/base.page.ts`. It attempts `locator.waitFor({ state: 'attached', timeout: 3000 })` then `action(locator)`; on failure, it calls `findHealedLocator(this.page, hint, error)` and retries `action` against the healed `Locator` if one was found above the confidence threshold, otherwise rethrows the original error.
+
+Action methods call `this.withHeal(...)` around the interaction, passing the SAME getter used elsewhere for reads:
+
+```typescript
+async login(username: string, password: string): Promise<void> {
+  await this.withHeal(this.usernameInput, (l) => l.fill(username), 'Username');
+  await this.withHeal(this.passwordInput, (l) => l.fill(password), 'Password');
+  await Promise.all([
+    this.page.waitForResponse((r) => r.url().includes(ApiEndpoints.LOGIN) && r.request().method() === 'POST'),
+    this.withHeal(this.loginButton, (l) => l.click(), 'Login'),
+  ]);
+}
+```
+
+**Self-healing covers actions (fill/click/selectOption), not reads/assertions, by design** — `isLoginPageDisplayed()`-style validation methods and `assert*` helpers must NOT route through `withHeal`. Silently healing an assertion's target risks pointing it at the wrong element and turning a real failure into a false pass — a materially different risk than healing a click. See the JavaScript standard's "Self-Healing Locators" section for the full rationale; it applies identically here.
+
+### Constraints
+
+- Never attempt to introspect or `eval` a `Locator`'s underlying selector — pass a hint string instead.
+- Never use `new Function(...)`/`eval` to rebuild a healed locator — resolve it through a typed switch (see step 4 above); this stack's lint rules (`no-new-func`) forbid it anyway.
+- Never call `page.evaluate()` with more than one positional argument.
+- Never include `class` in the candidate scoring word set.
+- Never wire `withHeal` into `assert*`/validation methods without an explicit, documented reason.
 
 ---
 
@@ -526,6 +609,8 @@ Before finalizing, verify:
 - [ ] No locators used directly in step files
 - [ ] No hardcoded waits (`waitForTimeout`)
 - [ ] No hardcoded credentials — passwords resolved via `passwordResolver`
+- [ ] `src/utils/self-healer.ts` present; action methods (fill/click/selectOption) route through `BasePage.withHeal`, passing a human-readable hint
+- [ ] `assert*`/validation methods do NOT route through `withHeal`
 - [ ] New page object registered on `ScenarioContext`
 - [ ] `docs/test-suites/<module>/index.md` and `docs/test-suites/index.md` updated
 - [ ] Lint (`npm run lint`) and format (`npm run format:check`) pass

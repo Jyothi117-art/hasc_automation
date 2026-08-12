@@ -109,6 +109,33 @@ cypress/
 
 ---
 
+## Live DOM Verification
+
+See `03-standards/locator-standards.md`'s "Live DOM Verification" section for the full rationale and cross-stack process — this section covers only this stack's mechanics.
+
+Before writing a module's selector file for the first time, run a **temporary** spec (`cypress/e2e/_domSnapshot.cy.js`, deleted before finalizing the suite — it is a one-off tool, not part of the generated framework) that visits the module's screen (performing any required setup, e.g. login) and dumps the real DOM instead of trusting the documented locator table:
+
+```javascript
+it('captures a DOM snapshot for <module>', () => {
+  cy.visit('/<module-path>');
+  cy.window().then((win) => {
+    const selectors = ['button', 'a', 'input', 'select', 'textarea', '[role]', '[data-testid]', '[data-cy]', 'label'];
+    const elements = Array.from(win.document.querySelectorAll(selectors.join(','))).slice(0, 150);
+    const snapshot = elements.map((el) => ({
+      tag: el.tagName.toLowerCase(),
+      id: el.id || '', class: el.className || '', name: el.getAttribute('name') || '',
+      role: el.getAttribute('role') || '', dataTestId: el.getAttribute('data-testid') || el.getAttribute('data-cy') || '',
+      placeholder: el.getAttribute('placeholder') || '', text: (el.textContent || '').trim().replace(/\s+/g, ' '),
+    }));
+    cy.writeFile('docs/dom-snapshots/<module>.json', snapshot);
+  });
+});
+```
+
+Cross-check every selector you're about to put in `utils/selectors/<domain>.js` against this snapshot before writing it — not after the fact. Keep the generated `docs/dom-snapshots/<module>.json` for traceability, and note any documented-vs-actual discrepancy directly in the generation summary.
+
+---
+
 ## Constants (`utils/constants/`)
 
 - One file per module under `utils/constants/<domain>/<module>.js`, grouped into semantic sub-objects: `urlText`, `toastMessages`, `buttonsInnerText`, form labels, toggle labels, popup text, etc. — never a single flat object of unrelated strings.

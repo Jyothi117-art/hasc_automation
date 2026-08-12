@@ -193,6 +193,8 @@ utils/
 
 ### 8. Phase 2 — Generate Selectors, Constants & Page Objects
 
+**First-time modules only:** before generating selectors, the agent runs a Live DOM Verification pass (see `03-standards/locator-standards.md` and `03-standards/cypress-javascript-standards.md`'s "Live DOM Verification" section) against the live application — never transcribe locators from `RequirementAnalysis.md` on trust alone. Skip this for a module that already has selectors and is only gaining new scenarios.
+
 Execute:
 
 - `05-agents/cypress-javascript-agent.md`

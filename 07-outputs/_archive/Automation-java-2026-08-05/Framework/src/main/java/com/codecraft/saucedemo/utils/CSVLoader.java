@@ -24,7 +24,10 @@ public final class CSVLoader {
                 if (line.isBlank()) {
                     continue;
                 }
-                String[] cols = line.split(",");
+                // limit=-1 preserves trailing empty fields (e.g. "Jane,Doe," for a blank
+                // PostalCode) — the default split(",") silently drops them, leaving the
+                // last CSV column entirely absent from the row map instead of "".
+                String[] cols = line.split(",", -1);
                 if (header == null || "Key".equalsIgnoreCase(cols[0].trim())) {
                     header = cols;
                     continue;

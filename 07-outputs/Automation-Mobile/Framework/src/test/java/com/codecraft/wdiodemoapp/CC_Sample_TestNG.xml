@@ -1,0 +1,23 @@
+<!DOCTYPE suite SYSTEM "http://testng.org/testng-1.0.dtd">
+<suite name="WdioNativeDemoAppSmokeSuite" verbose="1">
+    <listeners>
+        <listener class-name="com.codecraft.wdiodemoapp.TestNG.TestListener"/>
+    </listeners>
+    <test name="WdioNativeDemoAppSmokeTests" preserve-order="true">
+        <groups>
+            <run>
+                <include name="smoke"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.codecraft.wdiodemoapp.HomeTests.HomeTests"/>
+            <class name="com.codecraft.wdiodemoapp.NavigationTests.NavigationTests"/>
+            <class name="com.codecraft.wdiodemoapp.WebviewTests.WebviewTests"/>
+            <class name="com.codecraft.wdiodemoapp.LoginTests.LoginTests"/>
+            <class name="com.codecraft.wdiodemoapp.FormsTests.FormsTests"/>
+            <class name="com.codecraft.wdiodemoapp.SwipeTests.SwipeTests"/>
+            <class name="com.codecraft.wdiodemoapp.DragTests.DragTests"/>
+            <class name="com.codecraft.wdiodemoapp.PermissionsTests.PermissionsTests"/>
+        </classes>
+    </test>
+</suite>

@@ -38,13 +38,25 @@ class InventoryPage {
 
     async addToCart(productName) {
         const card = await this.base.filterByText(this.Elements.inventoryItems, productName);
-        await card.getByRole("button", { name: "Add to cart" }).click();
+        await this.base.withHeal(
+            () => card.getByRole("button", { name: "Add to cart" }),
+            (element) => element.click(),
+            `Add to cart button for '${productName}'`,
+            "click",
+            "page.getByRole('button', { name: 'Add to cart' })"
+        );
         this.logger.info(`Added '${productName}' to cart`);
     }
 
     async removeFromCart(productName) {
         const card = await this.base.filterByText(this.Elements.inventoryItems, productName);
-        await card.getByRole("button", { name: "Remove" }).click();
+        await this.base.withHeal(
+            () => card.getByRole("button", { name: "Remove" }),
+            (element) => element.click(),
+            `Remove button for '${productName}'`,
+            "click",
+            "page.getByRole('button', { name: 'Remove' })"
+        );
         this.logger.info(`Removed '${productName}' from cart via Inventory page`);
     }
 

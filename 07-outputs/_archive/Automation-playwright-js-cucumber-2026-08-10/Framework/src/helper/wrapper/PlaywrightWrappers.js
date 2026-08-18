@@ -1,4 +1,7 @@
 const { expect } = require("@playwright/test");
+const { findHealedLocator } = require("../self-healer");
+
+const FAST_TIMEOUT = 3_000;
 
 /**
  * Shared action helper composed by every page object. Per playwright-javascript-standards.md
@@ -28,28 +31,77 @@ class PlaywrightWrapper {
         }
     }
 
+    _createLocator(locator) {
+        if (typeof locator === "function") {
+            return locator();
+        }
+        if (typeof locator !== "string") {
+            throw new Error("Locator must be a string or function returning a locator.");
+        }
+        const expressionLike = /^\s*(page\.|this\.page\.)/;
+        if (expressionLike.test(locator)) {
+            return new Function("page", `return ${locator}`)(this.page);
+        }
+        return this.page.locator(locator);
+    }
+
+    async withHeal(locator, action, objName = "", actionDesc = "action", fallbackLocator = null) {
+        let originalError;
+        let attemptedLocator;
+
+        try {
+            const element = this._createLocator(locator);
+            attemptedLocator = typeof locator === "string" ? locator : fallbackLocator;
+            await element.waitFor({ state: "attached", timeout: FAST_TIMEOUT });
+            await action(element);
+            this.logger.info(`${actionDesc} succeeded: ${objName || locator}`);
+            return;
+        } catch (error) {
+            originalError = error;
+        }
+
+        const healTarget = typeof locator === "string" ? locator : fallbackLocator;
+        if (!healTarget) {
+            this.logger.warn(`[self-heal] No fallback locator provided for scoped action: "${objName || actionDesc}"`);
+            throw originalError;
+        }
+
+        this.logger.warn(`[self-heal] Original locator failed: "${healTarget}". Recording failure before retry.`);
+        // objName (e.g. "Login Button") is the strongest available signal of intent —
+        // pass it as a hint so keyword matching isn't limited to whatever words happen
+        // to appear in the raw locator string.
+        const healed = await findHealedLocator(this.page, healTarget, originalError, objName || actionDesc);
+        if (!healed.success || !healed.locator) {
+            this.logger.warn(`[self-heal] No healed locator available for "${healTarget}"`);
+            throw originalError;
+        }
+
+        this.logger.info(`[self-heal] Retrying with healed locator: "${healTarget}" → "${healed.locator}" (confidence=${healed.confidence})`);
+        const healedLocator = new Function("page", `return ${healed.locator}`)(this.page);
+        await action(healedLocator);
+    }
+
     async waitAndClick(locator, objName = "") {
-        const element = await this.waitForElement(locator);
-        await element.click();
-        this.logger.info(`Clicked on element: ${objName || locator}`);
+        await this.withHeal(locator, (element) => element.click(), objName, "click");
     }
 
     async typeText(locator, text, objName = "") {
-        const element = await this.waitForElement(locator);
-        await element.fill(text);
-        this.logger.info(`Typed '${text}' into: ${objName || locator}`);
+        await this.withHeal(locator, (element) => element.fill(text), objName, "type text into");
     }
 
     async typePassword(locator, text, objName = "") {
-        const element = await this.waitForElement(locator);
-        await element.fill(text);
-        this.logger.info(`Typed password into: ${objName || locator}`);
+        await this.withHeal(locator, (element) => element.fill(text), objName, "type password into");
     }
 
     async selectOption(locator, label, objName = "") {
-        const element = await this.waitForElement(locator);
-        await element.selectOption({ label });
-        this.logger.info(`Selected '${label}' on: ${objName || locator}`);
+        await this.withHeal(
+            locator,
+            async (element) => {
+                await element.selectOption({ label });
+            },
+            objName,
+            "select option"
+        );
     }
 
     async waitForURL(expectedUrlPattern, timeout = 15000) {

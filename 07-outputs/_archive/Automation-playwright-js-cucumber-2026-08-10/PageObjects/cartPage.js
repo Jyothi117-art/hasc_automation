@@ -17,7 +17,13 @@ class CartPage {
 
     async removeItem(productName) {
         const row = await this.base.filterByText(this.Elements.cartItems, productName);
-        await row.getByRole("button", { name: "Remove" }).click();
+        await this.base.withHeal(
+            () => row.getByRole("button", { name: "Remove" }),
+            (element) => element.click(),
+            `Remove button for '${productName}'`,
+            "click",
+            "page.getByRole('button', { name: 'Remove' })"
+        );
         this.logger.info(`Removed '${productName}' from Cart page`);
     }
 

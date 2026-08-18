@@ -141,18 +141,20 @@ public class CheckoutTest extends BaseTest {
         AssertionUtil.assertTrue(checkoutPage().isOnCartPage(), "Cancel on Step 1 should return to Cart page");
     }
 
-    // TC_CHECKOUT_009
+    // TC_CHECKOUT_009 — confirmed live against https://www.saucedemo.com/ (GAP-FR-05,
+    // resolved 2026-08-07): Step 2 "Cancel" returns to Inventory, not Cart. The PDF's
+    // claim that Step 2 behaves like Step 1 (which does return to Cart) is stale.
     @Test
     @Regression
     @TestDataSource(value = CHECKOUT_CSV, type = "csv", key = "ValidCustomer")
-    public void cancelOnStepTwoReturnsToCart(Method method) {
+    public void cancelOnStepTwoReturnsToInventory(Method method) {
         Map<String, String> data = TestDataArgumentsProvider.resolve(method);
         loginAs("StandardUser");
         addBackpackAndGoToCheckout();
         checkoutPage().fillCustomerInfo(data.get("FirstName"), data.get("LastName"), data.get("PostalCode"));
         checkoutPage().continueToStepTwo();
         checkoutPage().cancel();
-        AssertionUtil.assertTrue(checkoutPage().isOnCartPage(), "Cancel on Step 2 should return to Cart page");
+        AssertionUtil.assertTrue(loginPage().isOnInventoryPage(), "Cancel on Step 2 should return to Inventory page");
     }
 
     // TC_CHECKOUT_010 — Automation Candidate: Partial. error_user's errors are

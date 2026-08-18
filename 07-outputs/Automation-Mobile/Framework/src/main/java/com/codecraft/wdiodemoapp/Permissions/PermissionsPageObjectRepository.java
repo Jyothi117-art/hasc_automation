@@ -1,0 +1,28 @@
+package com.codecraft.wdiodemoapp.Permissions;
+
+import com.codecraft.wdiodemoapp.Utils.Object_Base;
+import io.appium.java_client.AppiumDriver;
+import io.appium.java_client.pagefactory.AndroidFindBy;
+import org.openqa.selenium.WebElement;
+
+public class PermissionsPageObjectRepository extends Object_Base {
+
+    public PermissionsPageObjectRepository(AppiumDriver driver) {
+        super(driver);
+    }
+
+    @AndroidFindBy(accessibility = "Permissions-screen")
+    public WebElement permissionsScreen;
+
+    @AndroidFindBy(accessibility = "permission-switch-camera")
+    public WebElement cameraSwitch;
+
+    @AndroidFindBy(accessibility = "permission-switch-microphone")
+    public WebElement microphoneSwitch;
+
+    @AndroidFindBy(accessibility = "permission-switch-location")
+    public WebElement locationSwitch;
+
+    @AndroidFindBy(accessibility = "permission-switch-photos")
+    public WebElement photosSwitch;
+}

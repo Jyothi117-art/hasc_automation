@@ -19,9 +19,21 @@ public class WebviewPage extends Base {
         return isElementVisible(repo.webView);
     }
 
+    /**
+     * Polls for a WEBVIEW_* context to register, rather than checking once. Live-run finding:
+     * the Android WebView only exposes itself for remote-debugging discovery a moment after
+     * navigation completes, so an immediate single check is flaky.
+     */
     public boolean webviewContextIsAvailable() {
-        List<String> contexts = getContexts();
-        return contexts.stream().anyMatch(c -> c.startsWith("WEBVIEW"));
+        long deadline = System.currentTimeMillis() + 10_000;
+        while (System.currentTimeMillis() < deadline) {
+            List<String> contexts = getContexts();
+            if (contexts.stream().anyMatch(c -> c.startsWith("WEBVIEW"))) {
+                return true;
+            }
+            sleep(500);
+        }
+        return false;
     }
 
     public String switchToWebviewContext() {
@@ -38,6 +50,6 @@ public class WebviewPage extends Base {
     }
 
     public String getCurrentContext() {
-        return ((io.appium.java_client.android.AndroidDriver) driver).getContext();
+        return ((io.appium.java_client.remote.SupportsContextSwitching) driver).getContext();
     }
 }

@@ -9,19 +9,29 @@ class ProductDetailPage {
         this.logger = logger;
         this.base = new PlaywrightWrapper(page, logger);
         this.Elements = {
-            productName: ".inventory_details_name",
+            productName: ".inventory_details_name1",
             productDescription: ".inventory_details_desc",
             productPrice: ".inventory_details_price",
         };
     }
 
     async addToCart() {
-        await this.page.getByRole("button", { name: "Add to cart" }).click();
+        await this.base.withHeal(
+            "page.getByRole('button', { name: 'Add to cart' })",
+            (element) => element.click(),
+            "Add to cart button",
+            "click"
+        );
         this.logger.info("Added product to cart from Detail page");
     }
 
     async backToProducts() {
-        await this.page.getByRole("button", { name: "Back to products" }).click();
+        await this.base.withHeal(
+            "page.getByRole('button', { name: 'Back to products' })",
+            (element) => element.click(),
+            "Back to products button",
+            "click"
+        );
     }
 
     async isDetailVisible() {

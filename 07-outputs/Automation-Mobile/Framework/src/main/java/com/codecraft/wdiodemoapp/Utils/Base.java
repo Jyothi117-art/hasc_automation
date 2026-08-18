@@ -1,7 +1,8 @@
 package com.codecraft.wdiodemoapp.Utils;
 
 import io.appium.java_client.AppiumDriver;
-import io.appium.java_client.android.AndroidDriver;
+import io.appium.java_client.HidesKeyboard;
+import io.appium.java_client.remote.SupportsContextSwitching;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.openqa.selenium.NoSuchElementException;
@@ -52,12 +53,119 @@ public class Base extends DriverFactory {
                 .until(ExpectedConditions.elementToBeClickable(element));
     }
 
-    public void hideKeyboard() {
+    /**
+     * Self-healing click. Per {@code 03-standards/playwright-java-standards.md} "Self-Healing
+     * Locators" (ported from the Playwright-Java {@code PlaywrightLocator}/{@code SelfHealer}
+     * pair for this stack's Appium/{@code @AndroidFindBy} page-object idiom, which has no
+     * equivalent single wrapper class to bake healing into implicitly — see
+     * {@code Utils/SelfHealer.java} javadoc for the full rationale): waits and clicks normally;
+     * on failure, hands {@code hint} (a human-readable name, e.g. "Login Button") to
+     * {@link SelfHealer#findHealedLocator} and retries against the healed element. Rethrows the
+     * original exception unchanged if healing fails, so a genuine failure is never silently lost.
+     */
+    public void clickWithHeal(WebElement element, String hint) {
         try {
-            ((AndroidDriver) driver).hideKeyboard();
+            waitUntilElementIsClickable(element);
+            element.click();
+        } catch (RuntimeException originalError) {
+            healOrRethrow(hint, originalError).click();
+        }
+    }
+
+    /**
+     * Self-healing type-into-field — see {@link #clickWithHeal(WebElement, String)}. Live-run
+     * finding #1: iOS XCUIElementTypeSecureTextField silently drops {@code sendKeys(...)} if the
+     * field wasn't explicitly tapped first — {@code sendKeys} alone does not reliably focus it
+     * the way it does on Android (confirmed live: password field stayed empty in a screenshot
+     * while the preceding plain email field, typed the same way, worked fine). An explicit
+     * {@code click()} before typing costs nothing on Android and fixes iOS.
+     */
+    public void typeWithHeal(WebElement element, String hint, String text) {
+        try {
+            waitUntilElementIsVisible(element);
+            element.click();
+            element.clear();
+            typeText(element, text);
+        } catch (RuntimeException originalError) {
+            WebElement healed = healOrRethrow(hint, originalError);
+            healed.click();
+            healed.clear();
+            typeText(healed, text);
+        }
+    }
+
+    /**
+     * Live-run finding #2: a single batched {@code sendKeys(text)} silently drops characters that
+     * require an iOS keyboard page switch (confirmed live: {@code "!@#$%^&*()"} arrived as
+     * {@code "!#$%^&*()"} — the "@" specifically, which lives on iOS's secondary symbols page —
+     * while sending the exact same characters one at a time with a brief pause between each
+     * preserved all of them). Android's keyboard has no equivalent issue, so this only slows down
+     * iOS, where it's necessary for correctness rather than a defensive-but-needless workaround.
+     */
+    private void typeText(WebElement element, String text) {
+        if (!isIOS()) {
+            element.sendKeys(text);
+            return;
+        }
+        for (int i = 0; i < text.length(); i++) {
+            element.sendKeys(String.valueOf(text.charAt(i)));
+            sleep(120);
+        }
+    }
+
+    private WebElement healOrRethrow(String hint, RuntimeException originalError) {
+        logger.warn("Locator [{}] failed ({}); attempting self-heal", hint, originalError.getMessage());
+        SelfHealer.HealResult healed = SelfHealer.findHealedLocator(driver, hint, originalError);
+        if (!healed.success()) {
+            throw originalError;
+        }
+        logger.info("Self-healed [{}] with confidence {}", hint, healed.confidence());
+        return healed.element();
+    }
+
+    /**
+     * Live-run finding: on iOS, calling {@code hideKeyboard()} against this app throws
+     * "Did not know how to dismiss the keyboard" internally in WebDriverAgent — and even though
+     * the exception itself is caught here, something about the attempt corrupts the next field
+     * interaction (confirmed live via a raw session replay: typing email -> hideKeyboard() ->
+     * typing password left the password field completely empty; the identical sequence with the
+     * hideKeyboard() call removed types both fields correctly). Dismissing the keyboard isn't
+     * actually required for this app's flows — the next field/button is still reachable with the
+     * keyboard open — so this is a no-op on iOS rather than a workaround for a real necessity.
+     */
+    public void hideKeyboard() {
+        if (isIOS()) {
+            return;
+        }
+        try {
+            ((HidesKeyboard) driver).hideKeyboard();
         } catch (Exception e) {
             logger.debug("Keyboard already hidden or not present");
         }
+    }
+
+    /** True when the active session's platformName is Android (case-insensitive). */
+    public boolean isAndroid() {
+        Object platform = driver.getCapabilities().getCapability("platformName");
+        return platform != null && platform.toString().equalsIgnoreCase("Android");
+    }
+
+    /** True when the active session's platformName is iOS (case-insensitive). */
+    public boolean isIOS() {
+        Object platform = driver.getCapabilities().getCapability("platformName");
+        return platform != null && platform.toString().equalsIgnoreCase("iOS");
+    }
+
+    /**
+     * Cross-platform on/off read for a native switch/toggle element. Android UiAutomator2
+     * exposes {@code checked="true"/"false"}; iOS XCUITest exposes {@code value="1"/"0"} instead
+     * (confirmed live — XCUIElementTypeSwitch has no "checked" attribute at all).
+     */
+    public boolean isSwitchOn(WebElement element) {
+        if (isIOS()) {
+            return "1".equals(element.getAttribute("value"));
+        }
+        return "true".equalsIgnoreCase(element.getAttribute("checked"));
     }
 
     public void navigateBack() {
@@ -109,11 +217,11 @@ public class Base extends DriverFactory {
     }
 
     public List<String> getContexts() {
-        return ((AndroidDriver) driver).getContextHandles().stream().toList();
+        return ((SupportsContextSwitching) driver).getContextHandles().stream().toList();
     }
 
     public void switchToContext(String contextName) {
-        ((AndroidDriver) driver).context(contextName);
+        ((SupportsContextSwitching) driver).context(contextName);
     }
 
     public String generateRandomEmail() {

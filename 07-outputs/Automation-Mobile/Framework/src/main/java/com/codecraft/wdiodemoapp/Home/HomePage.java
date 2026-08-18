@@ -17,8 +17,13 @@ public class HomePage extends Base {
         return isElementVisible(repo.homeScreen);
     }
 
+    /** Android exposes visible text via @text; iOS has no such attribute, using @label/@name/@value instead. */
     public boolean isIntroductoryContentDisplayed() {
-        return !driver.findElements(By.xpath("//*[@text='WEBDRIVER']")).isEmpty()
-                && !driver.findElements(By.xpath("//*[contains(@text,'Demo app for the appium-boilerplate')]")).isEmpty();
+        return !driver.findElements(By.xpath(
+                "//*[@text='WEBDRIVER' or @label='WEBDRIVER' or @name='WEBDRIVER' or @value='WEBDRIVER']")).isEmpty()
+                && !driver.findElements(By.xpath(
+                "//*[contains(@text,'Demo app for the appium-boilerplate') or contains(@label,'Demo app for the appium-boilerplate') "
+                        + "or contains(@name,'Demo app for the appium-boilerplate') or contains(@value,'Demo app for the appium-boilerplate')]"))
+                .isEmpty();
     }
 }

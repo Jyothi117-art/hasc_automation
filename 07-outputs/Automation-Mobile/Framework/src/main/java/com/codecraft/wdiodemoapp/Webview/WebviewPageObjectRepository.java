@@ -3,6 +3,7 @@ package com.codecraft.wdiodemoapp.Webview;
 import com.codecraft.wdiodemoapp.Utils.Object_Base;
 import io.appium.java_client.AppiumDriver;
 import io.appium.java_client.pagefactory.AndroidFindBy;
+import io.appium.java_client.pagefactory.iOSXCUITFindBy;
 import org.openqa.selenium.WebElement;
 
 public class WebviewPageObjectRepository extends Object_Base {
@@ -12,5 +13,6 @@ public class WebviewPageObjectRepository extends Object_Base {
     }
 
     @AndroidFindBy(className = "android.webkit.WebView")
+    @iOSXCUITFindBy(className = "XCUIElementTypeWebView")
     public WebElement webView;
 }

@@ -12,38 +12,31 @@ public class NavigationPage extends Base {
     }
 
     public void goToWebviewTab() {
-        waitUntilElementIsClickable(repo.tabWebview);
-        repo.tabWebview.click();
+        clickWithHeal(repo.tabWebview, "Webview Tab");
     }
 
     public void goToLoginTab() {
-        waitUntilElementIsClickable(repo.tabLogin);
-        repo.tabLogin.click();
+        clickWithHeal(repo.tabLogin, "Login Tab");
     }
 
     public void goToFormsTab() {
-        waitUntilElementIsClickable(repo.tabForms);
-        repo.tabForms.click();
+        clickWithHeal(repo.tabForms, "Forms Tab");
     }
 
     public void goToSwipeTab() {
-        waitUntilElementIsClickable(repo.tabSwipe);
-        repo.tabSwipe.click();
+        clickWithHeal(repo.tabSwipe, "Swipe Tab");
     }
 
     public void goToDragTab() {
-        waitUntilElementIsClickable(repo.tabDrag);
-        repo.tabDrag.click();
+        clickWithHeal(repo.tabDrag, "Drag Tab");
     }
 
     public void goToHomeTab() {
-        waitUntilElementIsClickable(repo.tabHome);
-        repo.tabHome.click();
+        clickWithHeal(repo.tabHome, "Home Tab");
     }
 
     public void openMenu() {
-        waitUntilElementIsClickable(repo.tabMenu);
-        repo.tabMenu.click();
+        clickWithHeal(repo.tabMenu, "Menu Tab");
         waitUntilElementIsVisible(repo.sideMenuPanel);
     }
 
@@ -53,14 +46,12 @@ public class NavigationPage extends Base {
 
     public void goToPermissionsViaSideMenu() {
         openMenu();
-        waitUntilElementIsClickable(repo.sideMenuItemPermissions);
-        repo.sideMenuItemPermissions.click();
+        clickWithHeal(repo.sideMenuItemPermissions, "Permissions Side Menu Item");
     }
 
     public void goToDataManagementViaSideMenu() {
         openMenu();
-        waitUntilElementIsClickable(repo.sideMenuItemDataManagement);
-        repo.sideMenuItemDataManagement.click();
+        clickWithHeal(repo.sideMenuItemDataManagement, "Data Management Side Menu Item");
     }
 
     public boolean isSideMenuItemVisible(String module) {

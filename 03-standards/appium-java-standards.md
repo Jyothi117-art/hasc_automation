@@ -371,6 +371,64 @@ public void verifyLogin() {
 
 ---
 
+## Self-Healing Locators
+
+Every project generated for this stack must include a self-healing layer so a stale/renamed locator degrades to an automatic, logged recovery instead of an immediate hard failure. This is **mandatory scaffold**, not optional — ported from `playwright-java-standards.md`'s "Self-Healing Locators" (same scoring algorithm, same cache/log convention), adapted for the Android UI hierarchy in place of the DOM.
+
+Unlike the Playwright-Java stack, this stack's canonical Page Object Repository pattern uses `@AndroidFindBy`-annotated fields resolved implicitly by `PageFactory`/`AppiumFieldDecorator` (see "Page Object Repository Pattern — Native" above) — there is no single wrapper object (like Playwright-Java's `PlaywrightLocator`) that every locator is constructed through, so healing cannot be baked in with zero call-site changes. Instead, healing lives in **`Base`'s action-wrapper methods**, and each Page Action class's interaction methods route through them with a short, descriptive hint string instead of calling `element.click()`/`sendKeys()` directly:
+
+```java
+// Utils/Base.java
+public void clickWithHeal(WebElement element, String hint) {
+    try {
+        waitUntilElementIsClickable(element);
+        element.click();
+    } catch (RuntimeException originalError) {
+        healOrRethrow(hint, originalError).click();
+    }
+}
+
+public void typeWithHeal(WebElement element, String hint, String text) {
+    try {
+        waitUntilElementIsVisible(element);
+        element.clear();
+        element.sendKeys(text);
+    } catch (RuntimeException originalError) {
+        WebElement healed = healOrRethrow(hint, originalError);
+        healed.clear();
+        healed.sendKeys(text);
+    }
+}
+```
+
+Page Action classes call these instead of the raw wait-then-act pattern: `clickWithHeal(repo.loginButton, "Login Button")`, `typeWithHeal(repo.inputEmail, "Email Input", email)`. READ methods (`getText()`, `isDisplayed()`-style checks, assertion targets) deliberately do **not** gain this wrapping — silently healing an assertion's target risks turning a real failure into a false pass. Gesture-based interactions (swipe/drag endpoints) are also out of scope for this pass — healing a single element locator is a different problem than healing two coordinates, and the reference Playwright implementations don't address it either.
+
+### Module: `src/main/java/.../Utils/SelfHealer.java`
+
+```java
+public final class SelfHealer {
+    private static final long CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+    private static final double CONFIDENCE_THRESHOLD = 0.75;
+    private static final int MAX_SNAPSHOT_ELEMENTS = 150;
+
+    public record HealResult(boolean success, WebElement element, double confidence) {}
+
+    public static HealResult findHealedLocator(AppiumDriver driver, String hint, Exception originalError) { /* ... */ }
+}
+```
+
+Algorithm (identical scoring model to the web-stack reference implementations, Android-adapted collection/resolution):
+
+1. **Candidate collection** — parse `driver.getPageSource()` (the UiAutomator2 XML hierarchy) with a lightweight regex element/attribute scan instead of a DOM query; keep only elements carrying at least one of `content-desc` / `resource-id` / `text` (skip pure layout containers), capped at `MAX_SNAPSHOT_ELEMENTS`.
+2. **Tokenize** the hint into a lower-case word set (≥3 chars, deduped) — hint-only, matching the Playwright-Java rationale (a stable, human-readable name is already the intent behind every element).
+3. **Score** each candidate by precision/recall (F1) over `content-desc` + `resource-id` (local name after the last `/`) + `text` — deliberately **excluding** the widget `class` (e.g. `android.widget.Button`): structural noise, not semantic identity, exactly like excluding CSS `class` on the web side. Bonus `+0.15` if `content-desc` directly contains a matched keyword (this app's strongest, most intentional identity signal — the Appium equivalent of `data-testid`/`aria-label`); `+0.10` for `resource-id`.
+4. **Resolve** the best candidate (score ≥ `CONFIDENCE_THRESHOLD`) to a real `By`, in priority order: `content-desc` → `AppiumBy.accessibilityId` → `resource-id` → `By.id` (namespaced `pkg:id/name`) or `By.xpath("//*[@resource-id='...']")` (bare/unnamespaced — see the locator-standards.md note on `By.id` silently mis-prefixing unnamespaced resource-ids) → `text` → `By.xpath("//*[@text='...']")`.
+5. **Validate** the resolved `By` actually matches something on screen right now (`driver.findElements(by)` non-empty) before trusting it.
+6. **Cache** successful heals for `CACHE_TTL_MS`, keyed by `<currentActivity>|<hint>` (the closest native analogue to the web stack's `<pageUrl>|<locator>` key, since a native screen has no URL), in `healing-cache.json` at the project root (one level above `Framework/` — the shared ancestor of `Framework/PageObjects/Scripts` in the Mode A split layout, exactly like the Playwright-Java convention).
+7. **Log** every successful heal to `healing-report.log` at the same location.
+
+---
+
 ## Prohibited Patterns
 
 - Never hard-code device UDIDs, credentials, or app paths in test or page classes.
@@ -379,3 +437,4 @@ public void verifyLogin() {
 - Never access `driver` directly in test classes — use `Pages` registry only.
 - Never duplicate locators across multiple repository classes.
 - Never emit a `// TODO: Replace with actual locator` placeholder when a real device/emulator session was available to verify it — see "Live UI Hierarchy Verification" above. A `TODO` is only acceptable when a session genuinely could not be established, and that exception must be explained in the generation summary.
+- Never call `element.click()`/`sendKeys()` directly from a Page Action class's interaction methods — route through `Base.clickWithHeal(...)`/`typeWithHeal(...)` so self-healing applies (see "Self-Healing Locators" above). Direct calls are still correct for READ-only checks (`getText()`, visibility assertions) and gesture endpoints.

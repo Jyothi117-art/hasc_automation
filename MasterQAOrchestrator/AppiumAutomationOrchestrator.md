@@ -14,7 +14,7 @@ You are invoked by `MasterQAOrchestrator/AutomationOrchestrator.md` after the us
 
 | Mode | When to use | Framework scaffolding | Output location |
 |---|---|---|---|
-| **A — Generate New Framework** | No existing mobile automation project, or user wants a fresh scaffold | Full scaffold generated per `02-templates/AppiumFramework.md` | `07-outputs/Automation-Appium/` |
+| **A — Generate New Framework** | No existing mobile automation project, or user wants a fresh scaffold | Full scaffold generated per `02-templates/AppiumFramework.md` | `07-outputs/Automation/` |
 | **B — Add To Existing Framework** | User already has an Appium/mobile Maven project and supplies its path | Skipped entirely (gap-filled only) | Directly inside `<target_path>`, following its own conventions |
 
 **Never scaffold a new framework when the user has provided an existing project path.** Regenerating `pom.xml`, base classes, and driver management inside an already-configured project is destructive.
@@ -78,6 +78,24 @@ Record: `appPath` and/or `appPackage`+`appActivity` (Android) / `bundleId` (iOS)
 
 ---
 
+### 3b. Ensure Device Readiness (mandatory, before proceeding — check, then auto-launch if needed)
+
+An app identity alone is not enough — Appium also needs a **ready** (connected and booted, not merely installed) emulator, simulator, or physical device to launch it on. Do not assume one is already running; do not defer this to a "start your emulator" line in the final Next Steps summary the way earlier versions of this workflow did — that produced Phase 0 sessions that simply hung or failed against nothing.
+
+Follow `03-standards/appium-java-standards.md`'s "Device Readiness (Emulator/Simulator Auto-Launch)" section for the exact commands. In summary, for each platform recorded in Step 3:
+
+1. **Check** for an already-ready device (`adb devices` for Android; `xcrun simctl list devices booted` for iOS).
+2. **If none ready:** enumerate available emulators/simulators (`emulator -list-avds`; `xcrun simctl list devices available`).
+   - Exactly one candidate (or the user already named a device) → boot it automatically, no confirmation needed.
+   - More than one plausible candidate → ask the user which to launch; do not guess.
+   - Zero candidates exist → stop and ask the user to create one (an AVD via Android Studio/`avdmanager`, or a simulator via Xcode) — this workflow cannot fetch a system image or OS runtime on the user's behalf.
+3. **Wait for full boot** (poll `sys.boot_completed` for Android, poll simulator state for iOS) within a bounded timeout before proceeding — never start Phase 0 against a still-booting device.
+4. On a boot failure or timeout, stop and report it plainly rather than silently continuing to scaffold against a device that was never actually ready.
+
+Record: the resolved device identifier(s) (Android ADB serial; iOS UDID/device name/OS version) as confirmation that Phase 0 can proceed — `DeviceConfig` will independently re-detect the same device at runtime, so nothing needs writing into `config.properties` for this stack, but Phase 0 must not be attempted before this step succeeds.
+
+---
+
 ### 4. Validate Inputs
 
 Verify that the following files exist and are non-empty:
@@ -101,8 +119,8 @@ If `FunctionalTestCases.md` is missing, stop and report:
 ### 5. Determine Output Location
 
 **Mode A:**
-- Default: `07-outputs/Automation-Appium/framework/`
-- Ask: "Do you want to use the default output folder `07-outputs/Automation-Appium/` or specify a different path?"
+- Default: `07-outputs/Automation/Framework/` — the same unified path every tool/stack scaffolds to (mobile and web alike; see `MasterQAOrchestrator/AutomationOrchestrator.md`'s Constraints). Check what currently occupies it first: if a WebdriverIO-JS (or any other tool's) framework is already there, generating this Appium-Java scaffold overwrites it — confirm with the user before proceeding rather than silently clobbering it. Only one tool's framework exists at this path at a time.
+- Ask: "Do you want to use the default output folder `07-outputs/Automation/` or specify a different path?"
 
 **Mode B:**
 - Use `<target_path>` supplied by the user.
@@ -115,6 +133,7 @@ If `FunctionalTestCases.md` is missing, stop and report:
 Invoke `05-agents/automation-framework-appium-java-agent.md` with:
 - Application name / organization
 - Platform and context choices from Step 3
+- App identity from Step 3a (`appPath`/`appPackage`+`appActivity`/`bundleId`) — required so `config.properties` ships with real, immediately-usable values, not empty placeholders
 - Output path from Step 5
 - Module list derived from `FunctionalTestCases.md`
 
@@ -129,12 +148,13 @@ Modules scaffolded: [<list>]
 
 ### 7. Generate Page Objects and Test Classes
 
-**First-time modules only:** before generating locators, `05-agents/appium-java-agent.md` runs a Live UI Hierarchy Verification pass (see `03-standards/locator-standards.md` and `03-standards/appium-java-standards.md`'s "Live UI Hierarchy Verification" section) — a real Appium session against the app confirmed in Step 3a, capturing `driver.getPageSource()` per screen and cross-checking every locator against it. Never fall back to `// TODO: Replace with actual locator` placeholders when a real session was available; only use one when a session genuinely could not be established, and explain why in the summary.
+**First-time modules only:** before generating locators, `05-agents/appium-java-agent.md` runs a Live UI Hierarchy Verification pass (see `03-standards/locator-standards.md` and `03-standards/appium-java-standards.md`'s "Live UI Hierarchy Verification" section) — a real Appium session against the app confirmed in Step 3a and the device confirmed ready in Step 3b, capturing `driver.getPageSource()` per screen and cross-checking every locator against it. Never fall back to `// TODO: Replace with actual locator` placeholders when a real session was available; only use one when a session genuinely could not be established, and explain why in the summary.
 
 Invoke `05-agents/appium-java-agent.md` with:
 - Platform: `<android|iOS|both>`
 - Context: `<NATIVE|FLUTTER>`
 - App path / package / bundle ID: from Step 3a
+- Device readiness confirmation: from Step 3b — do not invoke this agent's Phase 0 before 3b has succeeded
 - Execution mode: `A` or `B`
 - Target path: `<output_path>`
 - Framework Profile (Mode B only — from `framework-detection-agent.md`)
@@ -196,11 +216,11 @@ Produce a summary:
 ### Next Steps
 1. For BrowserStack: update `src/main/resources/device_conf.json` with your credentials
 2. If any modules were left with `// TODO` placeholders above, provide access to verify them (real device/emulator + reachable screen) and re-run generation for just those modules
-3. Start Appium server: `appium` (or configure `AppiumServer.java` for programmatic start)
+3. Start Appium server: `appium` (or configure `AppiumServer.java` for programmatic start) — the emulator/simulator itself was already booted during generation (Step 3b); if it has since been closed, re-run that step's check-then-boot sequence rather than booting it ad hoc
 4. Run: `mvn clean test -Ddevice=android`
 ```
 
-`AppPath`/`AndroidAppPackage`/`AndroidAppActivity`/`BundleId` and test credentials are populated into `config.properties`/`credentials.properties` during generation (Step 3a), not left as a manual post-generation edit.
+`AppPath`/`AndroidAppPackage`/`AndroidAppActivity`/`BundleId` and test credentials are populated into `config.properties`/`credentials.properties` during generation (Step 3a), not left as a manual post-generation edit. Device readiness itself (Step 3b) is not written into any config file for this stack — `DeviceConfig` re-detects the connected device at runtime.
 
 ---
 
@@ -229,3 +249,5 @@ If the project at `<target_path>` does not appear to be an Appium/mobile Maven p
 - Never mix `FlutterBase` (Flutter context) and `Object_Base` (native context) patterns in the same project.
 - Always use `Pages` registry — never `new PageClass()` in test classes.
 - Always defer framework scaffolding to `05-agents/automation-framework-appium-java-agent.md` and test generation to `05-agents/appium-java-agent.md` — do not generate code directly from this orchestrator.
+- Never invoke Live UI Hierarchy Verification (Step 7) or any real Appium session before Step 3b has confirmed a ready device — attempting it against nothing produces a hang/failure, not a useful placeholder.
+- Never silently boot a device when more than one plausible emulator/simulator candidate exists, and never fabricate/guess a device identifier when none can be resolved automatically — ask the user in both cases, per Step 3b.

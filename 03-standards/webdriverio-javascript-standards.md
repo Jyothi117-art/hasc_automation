@@ -112,6 +112,38 @@ This class of bug is invisible when only `@smoke` scenarios run (each spec file'
 
 ---
 
+## Device Readiness (Emulator/Simulator Auto-Launch)
+
+Unlike the Java sibling stack, this stack has **no runtime auto-detection at all** — `wdio.conf.js`'s Android capabilities read `appium:deviceName` directly from `process.env.ANDROID_DEVICE_NAME` (an ADB serial, e.g. `emulator-5554`), and iOS reads `IOS_DEVICE_NAME`/`IOS_PLATFORM_VERSION`/`IOS_UDID` the same way — there is no `DeviceConfig`-equivalent that discovers these at test-run time. That makes device readiness a **harder requirement here than for the Java stack**: not only must a device be connected/booted before any session can start, its identifiers must also be captured into `.env` during generation, or every generated capability object is left pointing at empty strings.
+
+**Live-run correction:** earlier versions of this workflow only collected app path/package/bundle id (Step 3a) and left device identifiers to be filled in by the user post-generation, based on a Next Steps instruction to "start an emulator/simulator" — this produced a `.env` that could not actually start a session until the user manually ran `adb devices`/`xcrun simctl list` themselves and pasted the result in. `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md`'s Step 3b closes this by performing the check-then-boot sequence below and writing its result directly into `.env`, so generation output is immediately runnable per the "Scaffold... immediately usable" rule already stated elsewhere in this doc.
+
+### Android
+
+1. **Check:** `adb devices` — any line ending in `\tdevice` (not `unauthorized`/`offline`) counts as ready. Its serial (e.g. `emulator-5554`) becomes `ANDROID_DEVICE_NAME` directly — this stack's convention treats the ADB serial itself as the capability value, not a human device model name (see "`wdio.conf.js` Capability Conventions" below).
+2. **If none ready:** `emulator -list-avds` to enumerate installed AVDs.
+   - Exactly one AVD → boot it automatically: `emulator -avd <name> -no-snapshot -no-audio &` (background/detached).
+   - More than one AVD and the user hasn't already named a device → ask which AVD to launch; do not guess.
+   - Zero AVDs → **stop and ask** the user to create one — this requires an installed system image this workflow cannot fetch or assume.
+3. **Wait for boot completion:** `adb wait-for-device`, then poll `adb shell getprop sys.boot_completed` until it returns `1`, bounded by a timeout (120s default). On timeout, stop and report a boot failure.
+4. Re-run `adb devices` to confirm the connected serial, then write it to `.env`'s `ANDROID_DEVICE_NAME`.
+
+### iOS (macOS host only)
+
+1. **Check:** `xcrun simctl list devices booted` — any entry under a "Booted" heading counts as ready. Capture its UDID, device name, and iOS version from the listing.
+2. **If none booted:** `xcrun simctl list devices available` to enumerate created-but-not-booted simulators.
+   - Exactly one match for the required iOS version (or none specified — pick the newest installed runtime's default iPhone) → boot it: `xcrun simctl boot <udid>`.
+   - More than one plausible match and the user hasn't already named a device → ask which simulator to boot; do not guess.
+   - Zero simulators exist for the required runtime → attempt `xcrun simctl create` only when exactly one installed runtime and device type exist; otherwise stop and ask the user to create one via Xcode.
+3. **Wait for boot completion:** poll `xcrun simctl list devices` until the target UDID reads `Booted`, bounded by a timeout (60s default). On timeout, stop and report a boot failure.
+4. Write the resulting UDID/name/version to `.env`'s `IOS_UDID`/`IOS_DEVICE_NAME`/`IOS_PLATFORM_VERSION`. `open -a Simulator` afterward is optional (foregrounds the simulator window) — not required for Appium to drive it.
+
+### Scope
+
+This check runs once per generation session (and should be re-run, not assumed still valid, before any subsequent live test execution — a device can be closed/rebooted between sessions) — it is not baked into the generated framework's own runtime code. `wdio.conf.js` remains exactly as documented below: it reads whatever `.env` says and fails fast if a session can't be established, matching every other WebdriverIO project's convention. Auto-launch is an **agent-time convenience**, not a feature of the shipped test suite.
+
+---
+
 ## Live UI Hierarchy Verification (Mandatory for First-Time Generation)
 
 See `03-standards/locator-standards.md`'s "Live DOM Verification" section for the full cross-stack rationale, and `03-standards/appium-java-standards.md`'s "Live UI Hierarchy Verification" section for the sibling Java-stack mechanics this section mirrors. There is no browser DOM in a native mobile app; the equivalent artifact is the UI element hierarchy Appium exposes via `driver.getPageSource()` (WebdriverIO exposes the same call as `browser.getPageSource()`).
@@ -121,6 +153,8 @@ See `03-standards/locator-standards.md`'s "Live DOM Verification" section for th
 ### Prerequisite
 
 Exactly as for the Java stack: `AppPath`/`AndroidAppPackage`+`AndroidAppActivity` (Android) or `BundleId` (iOS) must be confirmed **before** any scaffolding or verification — there is no default, no placeholder, and no way to guess a binary's location or an installed package's identifier. This is collected in Step 3a of `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md`, never deferred to a post-generation ".env edit" step.
+
+A confirmed app identity is not enough on its own — this stack additionally needs `.env`'s device identifiers (`ANDROID_DEVICE_NAME` / `IOS_UDID`+`IOS_DEVICE_NAME`+`IOS_PLATFORM_VERSION`) populated from a **ready**, not just installed, emulator/simulator. See "Device Readiness" above and `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md`'s Step 3b — do not attempt this mechanism against a device that hasn't been confirmed ready, and do not proceed with an empty device identifier in `.env`.
 
 ### Mechanism
 
@@ -588,7 +622,7 @@ e.g. `"wdio:ios:smoke": "RUN_ON=iOS_APP wdio run ./wdio.conf.js --cucumberOpts.t
 
 Every scaffold (Mode A) pins dependency versions to **the actual latest release at generation time**, verified by querying the registry — `npm view <package> version` — for every package before writing `package.json`, not assumed from memory, copied from the SwagLabs reference project's `package.json`, or inferred from training data. Reference-project versions and training-data versions both go stale; this is the same discipline the Appium-Java stack's `02-templates/AppiumFramework.md`/`03-standards/appium-java-standards.md` apply to pinning `selenium-java` and `java-client` via Maven's `dependencyManagement` rather than guessing a version number.
 
-If a just-verified latest version of one package introduces a real breaking change against another pinned dependency in the same scaffold (the WebdriverIO/Appium equivalent of the Java stack's Selenium open-range issue — e.g., a `@wdio/*` major bump that drops support for the Appium major version pinned elsewhere in the same `package.json`), resolve it with an explicit, compatible version pin — never silently downgrade the package that prompted the check without documenting why. Document the resolution in the generated `AutomationSummary.md`, the same way the Appium-Java stack's `07-outputs/Automation-Appium/AutomationSummary.md` documents its "Library Upgrade" section.
+If a just-verified latest version of one package introduces a real breaking change against another pinned dependency in the same scaffold (the WebdriverIO/Appium equivalent of the Java stack's Selenium open-range issue — e.g., a `@wdio/*` major bump that drops support for the Appium major version pinned elsewhere in the same `package.json`), resolve it with an explicit, compatible version pin — never silently downgrade the package that prompted the check without documenting why. Document the resolution in the generated `AutomationSummary.md`, the same way the Appium-Java stack's `AutomationSummary.md` documents its "Library Upgrade" section.
 
 Never hand-write a version number into `package.json` without having run `npm view` for it in the same generation pass — including for a Mode B "add a dependency to an existing project" change.
 
@@ -613,6 +647,17 @@ Never hand-write a version number into `package.json` without having run `npm vi
 - `@wdio/allure-reporter` — `allure.addStep(...)` for readable step logs, `allure.addAttachment('Screenshot on Failure', ..., 'image/png')` on failure (see reference `steps.js` pattern).
 - Results: `allure-results/` at the project root; generate/view via `allure generate allure-results --clean -o allure-report && allure open allure-report`, or `allure serve allure-results` for an ephemeral view.
 - `disableWebdriverStepsReporting: true` in the reporter config keeps the report focused on Cucumber steps and `allure.addStep` calls rather than every low-level WebdriverIO command.
+
+---
+
+## CI — Jenkins
+
+**Live-run correction:** no `Jenkinsfile` was documented anywhere in this stack's standards/template, and none was ever generated for the real WebdriverIO framework — a gap only discovered when the user checked the generated framework's root directory directly, the same class of drift found and fixed for the Appium-Java sibling's Reporting setup. A `Jenkinsfile` at the framework's own root is now **mandatory scaffold, not optional**.
+
+- Parameterized `Jenkinsfile` with `PLATFORM` (android/ios) and `SUITE` (smoke/regression) parameters, mapping to the validated npm script set (`wdio:smoke`/`wdio:regression` for Android, `wdio:ios:smoke`/`wdio:ios:regression` for iOS).
+- `dir('<output_path>')`-scoped stages (`Checkout` → `Install Dependencies` → `Test` → `Generate Allure Report`) since this is a monorepo — the Jenkins job checks out `cc-qa-ai-framework` as a whole, not just this subfolder. Mirrors the reference `Automation-java` project's proven `Jenkinsfile` pattern (see `03-standards/appium-java-standards.md`'s "CI — Jenkins" section for the sibling stack's identical rationale).
+- Post-build: archive `allure-results/**`, `allure-report/**`, and `*.log` — no Jenkins Allure plugin install is assumed; `allure-report/` is a plain static HTML directory from the `allure-commandline` npm dependency, viewable as an archived artifact like any other file.
+- See `02-templates/WebdriverIOFramework.md`'s "Jenkinsfile" section for the exact, copy-ready content.
 
 ---
 

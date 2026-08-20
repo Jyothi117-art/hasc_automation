@@ -22,7 +22,7 @@ This agent is the JavaScript-stack sibling of `05-agents/appium-java-agent.md` (
 - `07-outputs/TestCases/UITestCases.md` — UI-specific cases for mobile locators
 - `07-outputs/TestCases/APITestCases.md` — if test cases require API validation alongside UI steps
 - Framework Profile (from `05-agents/framework-detection-agent.md` in Mode B) — existing package structure, conventions, step-file granularity
-- `07-outputs/Automation-Appium/framework/` (Appium Java) for the same app, if present — its Page Object Repositories document already-verified selector values and platform quirks that should inform (not be copy-pasted verbatim into) the WebdriverIO selectors, since the underlying app UI is identical even though the automation stacks differ.
+- Any Appium-Java selector values/platform quirks already captured during `05-agents/automation-framework-webdriverio-javascript-agent.md`'s scaffold step (Step 3's "Optional (enhance quality when available)" input) — by the time this agent runs, `07-outputs/Automation/Framework/` holds only this WebdriverIO scaffold; a prior Appium-Java framework at that same shared path was overwritten during scaffolding, so there is nothing left there to check directly at this stage.
 
 ### Standards
 
@@ -44,7 +44,8 @@ Before generating, confirm the following (if not already provided by the orchest
 1. **Platform(s):** Android only / iOS only / Both
 2. **App context:** `NATIVE` or `HYBRID`
 3. **App path / package / bundle ID:** required to run Live UI Hierarchy Verification (see below) — should already be confirmed by `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md` Step 3a; if somehow still missing, stop and ask rather than falling back to placeholder selectors.
-4. **Mode:** Mode A (new framework, scaffold already in place per `05-agents/automation-framework-webdriverio-javascript-agent.md`) or Mode B (existing project path, per a Framework Profile from `05-agents/framework-detection-agent.md`)
+4. **Device readiness:** a connected/booted emulator, simulator, or device, with its identifiers already written into `.env` — should already be confirmed by `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md` Step 3b (see `03-standards/webdriverio-javascript-standards.md`'s "Device Readiness" section); if somehow still missing or `.env`'s device fields are empty, stop and run that check-then-boot sequence before attempting Phase 0 below rather than letting a session attempt hang against nothing.
+5. **Mode:** Mode A (new framework, scaffold already in place per `05-agents/automation-framework-webdriverio-javascript-agent.md`) or Mode B (existing project path, per a Framework Profile from `05-agents/framework-detection-agent.md`)
 
 ---
 
@@ -177,7 +178,7 @@ See `03-standards/webdriverio-javascript-standards.md`'s "Cross-Platform Selecto
 
 ### Mode A (New Framework)
 
-All files saved under `07-outputs/Automation-WebdriverIO/Framework/`:
+All files saved under `07-outputs/Automation/Framework/`:
 
 ```
 src/pageobjects/<module>.page.js

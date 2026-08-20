@@ -41,7 +41,8 @@ Before generating, confirm the following (if not already provided by the orchest
 1. **Platform context:** `NATIVE` (standard Appium) or `FLUTTER` (Appium Flutter Driver)
 2. **Platform(s):** Android only / iOS only / Both
 3. **App path / package / bundle ID:** required to run Live UI Hierarchy Verification (see below) — should already be confirmed by `MasterQAOrchestrator/AppiumAutomationOrchestrator.md` Step 3a; if somehow still missing, stop and ask rather than falling back to placeholder locators.
-4. **Mode:** Mode A (new framework, output to scaffold) or Mode B (existing project path)
+4. **Device readiness:** a connected/booted emulator, simulator, or device — should already be confirmed by `MasterQAOrchestrator/AppiumAutomationOrchestrator.md` Step 3b (see `03-standards/appium-java-standards.md`'s "Device Readiness" section); if somehow still missing, stop and run that check-then-boot sequence before attempting Phase 0 below rather than letting a session attempt hang against nothing.
+5. **Mode:** Mode A (new framework, output to scaffold) or Mode B (existing project path)
 
 ---
 
@@ -202,7 +203,7 @@ public WebElement submitButtonFallback;
 
 ### Mode A (New Framework)
 
-All files saved under `07-outputs/Automation-Appium/framework/` maintaining Maven structure. Every package-level folder is **flatcase**; only the `.java` file/class names stay PascalCase (see `03-standards/appium-java-standards.md`'s Naming Conventions section):
+All files saved under `07-outputs/Automation/Framework/` maintaining Maven structure. Every package-level folder is **flatcase**; only the `.java` file/class names stay PascalCase (see `03-standards/appium-java-standards.md`'s Naming Conventions section):
 
 ```
 src/main/java/com/<org>/<product>/pageobjects/<modulename>/

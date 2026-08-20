@@ -39,7 +39,7 @@ Before generating, ask the user (if not already stated in the request):
    - Android: APK file path, or app package name + launcher activity if already installed
    - iOS: .app/.ipa file path, or bundle ID if already installed
    - Check `RequirementAnalysis.md` first; if not found there and the user hasn't stated it, **stop and ask explicitly** — Appium cannot launch anything without this, so it cannot be defaulted, guessed, or left as a placeholder the way `07-outputs/TestCases/FunctionalTestCases.md`-derived values sometimes can be. This same value is required later for `05-agents/appium-java-agent.md`'s Live UI Hierarchy Verification pass — collecting it now avoids a second round-trip.
-5. **Output folder name** — defaults to `07-outputs/Automation-Mobile/` if not specified
+5. **Output folder name** — defaults to `07-outputs/Automation-Appium/` if not specified
 6. **BrowserStack** — does the project need BrowserStack remote execution? (yes/no)
 
 ### Standards
@@ -82,22 +82,24 @@ Generate the complete folder structure and ALL files listed below. Use `02-templ
 - `.gitignore` — excluding `target/`, `out/`, `Screenshots/`, `Logs/`, `test-output/`, `.idea/`
 - `ReadMe.md` — setup prerequisites, execution commands, project structure
 
-**`src/main/java/com/<org>/<product>/`:**
+**`src/main/java/com/<org>/<product>/`:** (every package-level folder is **flatcase**; only `.java` file/class names stay PascalCase — see `03-standards/appium-java-standards.md`'s Naming Conventions section)
 
-- `Utils/DriverFactory.java` — ThreadLocal\<AppiumDriver\>, `getDriverForFramework()`, `setDriverForFramework()`
-- `Utils/Base.java` — extends DriverFactory, all mobile utility methods (see standards)
-- `Utils/Object_Base.java` — AppiumFieldDecorator + PageFactory base for native pages
-- `Utils/InitiateDriver.java` — singleton, `createDriver()` with Local and BrowserStack paths, Android/iOS driver creation
-- `Utils/DeviceConfig.java` — singleton, ADB/idevice_id based device detection
-- `Utils/AppiumServer.java` — singleton, programmatic Appium server start/stop
-- `Utils/PropertyReader.java` — singleton, .properties file reader
-- `Utils/ReadJson.java` — JSON test data loader
-- `Utils/ReusuableUtility.java` — shell command executor and common utils
-- `Utils/Stream.java` — stream utility helpers
-- `Utils/Direction.java` — enum: UP, DOWN, LEFT, RIGHT
-- `Utils/APIBase.java` — OkHttp3-based REST helpers
-- `Utils/MailApi/Gmail.java`, `Utils/MailApi/Mailcc.java`, `Utils/MailApi/Mailinator.java`
-- **Flutter only (when context=FLUTTER):** `Utils/FlutterBase.java` + `Utils/kotlin/FlutterFinder.kt` + all `finder/*.kt` files (FlutterElement, text, bySemanticsLabel, byValueKey, byType, byButton, byTooltip, ancestor, descendant, pageback, serializer)
+- `utils/DriverFactory.java` — ThreadLocal\<AppiumDriver\>, `getDriverForFramework()`, `setDriverForFramework()`
+- `utils/Base.java` — extends DriverFactory, all mobile utility methods (see standards)
+- `utils/Object_Base.java` — AppiumFieldDecorator + PageFactory base for native pages
+- `utils/InitiateDriver.java` — singleton, `createDriver()` with Local and BrowserStack paths, Android/iOS driver creation
+- `utils/DeviceConfig.java` — singleton, ADB/idevice_id based device detection
+- `utils/AppiumServer.java` — singleton, programmatic Appium server start/stop
+- `utils/PropertyReader.java` — singleton, .properties file reader
+- `utils/ReadJson.java` — JSON test data loader
+- `utils/ReusuableUtility.java` — shell command executor and common utils
+- `utils/Stream.java` — stream utility helpers
+- `utils/Direction.java` — enum: UP, DOWN, LEFT, RIGHT
+- `utils/APIBase.java` — OkHttp3-based REST helpers
+- `utils/MailApi/Gmail.java`, `utils/MailApi/Mailcc.java`, `utils/MailApi/Mailinator.java`
+- **Flutter only (when context=FLUTTER):** `utils/FlutterBase.java` + `utils/kotlin/FlutterFinder.kt` + all `finder/*.kt` files (FlutterElement, text, bySemanticsLabel, byValueKey, byType, byButton, byTooltip, ancestor, descendant, pageback, serializer)
+- `utils/SelfHealer.java` — F1-scored locator self-healing (mandatory scaffold, see standards)
+- `annotations/TestDataSource.java`, `utils/CSVLoader.java`, `utils/TestDataArgumentsProvider.java` — CSV-backed test-data resolver for a new scaffold with no existing data-management convention (see standards' "Test Data Management" section)
 - `Pages.java` — page registry (one entry per module from test cases)
 
 **`src/main/resources/`:**
@@ -112,25 +114,29 @@ Generate the complete folder structure and ALL files listed below. Use `02-templ
 
 **`src/test/java/com/<org>/<product>/`:**
 
-- `FrameWork/TestBase.java` — @BeforeSuite/@BeforeTest/@AfterTest/@AfterSuite, reads config.properties and credentials.properties, handles parallel/concurrent
-- `TestNG/INewListener.java` — combined listener interface
-- `TestNG/TestListener.java` — extends TestBase implements INewListener, Allure @Attachment screenshots on failure, line-number based priority
-- `TestNG/RetryAnalyzer.java` — IRetryAnalyzer, max 1 retry
-- `TestNG/EventListener.java` — WebDriverEventListener
-- `TestNG/PriorityInterceptor.java` — Javassist line-number based test ordering
-- `TestNG/SuiteCreationListener.java` — ISuiteListener
-- `TestNG/TestAnnotation.java` — IAnnotationTransformer
-- `TestNG/EmailableTestNGReport.java` — IReporter HTML emailable report
+- `framework/TestBase.java` — @BeforeSuite/@BeforeTest/@AfterTest/@AfterSuite, reads config.properties and credentials.properties, handles parallel/concurrent
+- `testng/INewListener.java` — combined listener interface
+- `testng/TestListener.java` — extends TestBase implements INewListener, Allure @Attachment screenshots on failure, line-number based priority
+- `testng/RetryAnalyzer.java` — IRetryAnalyzer, max 1 retry
+- `testng/EventListener.java` — WebDriverEventListener
+- `testng/PriorityInterceptor.java` — Javassist line-number based test ordering
+- `testng/SuiteCreationListener.java` — ISuiteListener
+- `testng/TestAnnotation.java` — IAnnotationTransformer
+- `testng/EmailableTestNGReport.java` — IReporter HTML emailable report
 - `CC_TestNG.xml` — full regression suite with one `<test>` block per module
 - `CC_Sample_TestNG.xml` — smoke suite with first test class only
 
+**`src/test/resources/testdata/`:**
+
+- `<modulename>.csv` per module needing CSV-backed test data — header row + one row per named data key (see standards' "Test Data Management" section)
+
 ### Step 4 — Create Placeholder Page Objects
 
-For each module identified in Step 1, generate **empty skeleton** files:
+For each module identified in Step 1, generate **empty skeleton** files (folders are flatcase — `pageobjects/<modulename>/`, `<modulename>tests/` — while the `.java` file/class names stay PascalCase):
 
-- `src/main/java/com/<org>/<product>/<ModuleName>/<ModuleName>Page.java`
-- `src/main/java/com/<org>/<product>/<ModuleName>/<ModuleName>PageObjectRepository.java`
-- `src/test/java/com/<org>/<product>/<ModuleName>Tests/<ModuleName>Tests.java`
+- `src/main/java/com/<org>/<product>/pageobjects/<modulename>/<ModuleName>Page.java`
+- `src/main/java/com/<org>/<product>/pageobjects/<modulename>/<ModuleName>PageObjectRepository.java`
+- `src/test/java/com/<org>/<product>/<modulename>tests/<ModuleName>Tests.java`
 
 These are empty shells with class declarations, imports, constructor, and TODO comments. Actual implementation is done by `05-agents/appium-java-agent.md`.
 
@@ -144,7 +150,7 @@ Add one `<test>` block per module with the corresponding test class.
 
 ### Step 7 — Save Output
 
-Save all generated files to `07-outputs/Automation-Mobile/Framework/` (or user-specified path) maintaining the exact Maven project directory structure.
+Save all generated files to `07-outputs/Automation-Appium/framework/` (or user-specified path) maintaining the exact Maven project directory structure.
 
 ### Step 8 — Handoff
 
@@ -152,7 +158,7 @@ Report completion to `AppiumAutomationOrchestrator.md`:
 
 ```
 FRAMEWORK SCAFFOLD COMPLETE
-Output path: 07-outputs/Automation-Mobile/Framework/
+Output path: 07-outputs/Automation-Appium/framework/
 Modules scaffolded: [<list of module names>]
 Platform: <Android|iOS|Both>
 Context: <NATIVE|FLUTTER>
@@ -165,7 +171,7 @@ Ready for: 05-agents/appium-java-agent.md
 
 | Mode | Output path |
 |---|---|
-| Default (Mode A) | `07-outputs/Automation-Mobile/Framework/` |
+| Default (Mode A) | `07-outputs/Automation-Appium/framework/` |
 | User-specified | `<user_specified_path>/` |
 
 ---

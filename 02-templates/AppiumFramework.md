@@ -159,10 +159,12 @@
 
 ## Source Files to Generate
 
-### `src/main/java/com/<org>/<product>/Utils/DriverFactory.java`
+### `src/main/java/com/<org>/<product>/utils/DriverFactory.java`
+
+> **Naming convention:** every package-level folder under `com.<org>.<product>` is **flatcase** (all-lowercase, no separators — `utils`, `annotations`, `pageobjects`, `pageobjects/<modulename>`, `<modulename>tests`, `framework`, `testng`). Only `.java` file names and class names stay PascalCase (`DriverFactory.java`, `class DriverFactory`). This was a deliberate, live-verified correction — see `03-standards/appium-java-standards.md`'s Naming Conventions section.
 
 ```java
-package com.<org>.<product>.Utils;
+package com.<org>.<product>.utils;
 import io.appium.java_client.AppiumDriver;
 
 public class DriverFactory {
@@ -175,7 +177,7 @@ public class DriverFactory {
 
 ---
 
-### `src/main/java/com/<org>/<product>/Utils/Base.java`
+### `src/main/java/com/<org>/<product>/utils/Base.java`
 
 Extends `DriverFactory`. Contains:
 - `public static AppiumDriver driver = getDriverForFramework()`
@@ -196,7 +198,7 @@ Extends `DriverFactory`. Contains:
 
 ---
 
-### `src/main/java/com/<org>/<product>/Utils/Object_Base.java`
+### `src/main/java/com/<org>/<product>/utils/Object_Base.java`
 
 ```java
 public class Object_Base {
@@ -210,7 +212,7 @@ public class Object_Base {
 
 ---
 
-### `src/main/java/com/<org>/<product>/Utils/InitiateDriver.java`
+### `src/main/java/com/<org>/<product>/utils/InitiateDriver.java`
 
 Singleton. `createDriver()` method:
 1. Reads `config.properties` → `SETUP`, `RUN_ON`, `CONTEXT`, `ENV`
@@ -228,7 +230,7 @@ Singleton. `createDriver()` method:
 
 ---
 
-### `src/main/java/com/<org>/<product>/Utils/DeviceConfig.java`
+### `src/main/java/com/<org>/<product>/utils/DeviceConfig.java`
 
 Singleton. Methods:
 - `getDeviceID(String runON)` — routes to `getAndroidUDID()` or `getiOSUDID()`
@@ -239,7 +241,7 @@ Singleton. Methods:
 
 ---
 
-### `src/main/java/com/<org>/<product>/Utils/AppiumServer.java`
+### `src/main/java/com/<org>/<product>/utils/AppiumServer.java`
 
 Singleton. `init()` method:
 - Calls `dependencyCheck()` to verify Node.js, Carthage (macOS), Appium JS path
@@ -248,7 +250,7 @@ Singleton. `init()` method:
 
 ---
 
-### `src/main/java/com/<org>/<product>/Utils/PropertyReader.java`
+### `src/main/java/com/<org>/<product>/utils/PropertyReader.java`
 
 Singleton. Methods:
 - `getPropValues(String fileName)` → `HashMap<String,String>` — reads from `src/main/resources/`
@@ -274,9 +276,9 @@ public class Pages {
 ### Page Action Class Pattern
 
 ```java
-package com.<org>.<product>.<ModuleName>;
-import com.<org>.<product>.Utils.FlutterBase; // or Base for NATIVE
-import com.<org>.<product>.Utils.DriverFactory;
+package com.<org>.<product>.pageobjects.<modulename>;
+import com.<org>.<product>.utils.FlutterBase; // or Base for NATIVE
+import com.<org>.<product>.utils.DriverFactory;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -297,10 +299,10 @@ public class <ModuleName>Page extends FlutterBase {
 ### Page Object Repository Pattern — Flutter
 
 ```java
-package com.<org>.<product>.<ModuleName>;
-import com.<org>.<product>.Utils.DriverFactory;
-import com.<org>.<product>.Utils.kotlin.FlutterFinder;
-import com.<org>.<product>.Utils.kotlin.finder.FlutterElement;
+package com.<org>.<product>.pageobjects.<modulename>;
+import com.<org>.<product>.utils.DriverFactory;
+import com.<org>.<product>.utils.kotlin.FlutterFinder;
+import com.<org>.<product>.utils.kotlin.finder.FlutterElement;
 import io.appium.java_client.AppiumDriver;
 
 public class <ModuleName>PageObjectRepository {
@@ -319,8 +321,8 @@ public class <ModuleName>PageObjectRepository {
 ### Page Object Repository Pattern — Native
 
 ```java
-package com.<org>.<product>.<ModuleName>;
-import com.<org>.<product>.Utils.Object_Base;
+package com.<org>.<product>.pageobjects.<modulename>;
+import com.<org>.<product>.utils.Object_Base;
 import io.appium.java_client.AppiumDriver;
 import io.appium.java_client.pagefactory.AndroidFindBy;
 import io.appium.java_client.pagefactory.iOSXCUITFindBy;
@@ -337,7 +339,7 @@ public class <ModuleName>PageObjectRepository extends Object_Base {
 
 ---
 
-### TestNG Listeners (`src/test/.../TestNG/`)
+### TestNG Listeners (`src/test/.../testng/`)
 
 | Class | Implements | Responsibility |
 |---|---|---|
@@ -352,7 +354,7 @@ public class <ModuleName>PageObjectRepository extends Object_Base {
 
 ---
 
-### `src/test/.../FrameWork/TestBase.java`
+### `src/test/.../framework/TestBase.java`
 
 Extends `DriverFactory`. Lifecycle:
 - `@BeforeSuite`: logging init
@@ -367,10 +369,10 @@ Reads: `config.properties`, `credentials.properties`
 ### Test Class Pattern
 
 ```java
-package com.<org>.<product>.<ModuleName>Tests;
+package com.<org>.<product>.<modulename>tests;
 import com.<org>.<product>.Pages;
-import com.<org>.<product>.FrameWork.TestBase;
-import com.<org>.<product>.Utils.PropertyReader;
+import com.<org>.<product>.framework.TestBase;
+import com.<org>.<product>.utils.PropertyReader;
 import io.qameta.allure.*;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -453,11 +455,11 @@ password=<test_password>
 <!DOCTYPE suite SYSTEM "http://testng.org/testng-1.0.dtd">
 <suite name="<ProjectName>RegressionSuite" parallel="tests" thread-count="2" verbose="2">
     <listeners>
-        <listener class-name="com.<org>.<product>.TestNG.TestListener"/>
+        <listener class-name="com.<org>.<product>.testng.TestListener"/>
     </listeners>
     <test name="<ModuleName>Tests" preserve-order="true">
         <classes>
-            <class name="com.<org>.<product>.<ModuleName>Tests.<ModuleName>Tests"/>
+            <class name="com.<org>.<product>.<modulename>tests.<ModuleName>Tests"/>
         </classes>
     </test>
 </suite>
@@ -474,7 +476,7 @@ password=<test_password>
         <Console name="Console" target="SYSTEM_OUT">
             <PatternLayout pattern="%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
         </Console>
-        <File name="FileAppender" fileName="Logs/automation.log" append="true">
+        <File name="FileAppender" fileName="logs/automation.log" append="true">
             <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss} %-5level %logger{36} - %msg%n"/>
         </File>
     </Appenders>
@@ -533,7 +535,7 @@ out/
 *.class
 *.iml
 Screenshots/
-Logs/
+logs/
 allure-results/
 allure-reports/
 test-output/

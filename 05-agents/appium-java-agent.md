@@ -117,13 +117,15 @@ Use the values confirmed in Phase 0's Live UI Hierarchy Verification pass, not r
       Assert.fail("<Failure description>: " + e.getMessage());
   }
   ```
-- Use `PropertyReader.getInstance().getPropValues("credentials.properties", "key")` for credentials
-- Use `ReadJson.getInstance()` for JSON test data
+- Use `PropertyReader.getInstance().getPropValues("credentials.properties", "key")` for credentials, or `ReadJson.getInstance()` for JSON test data, if the target project's Framework Profile already uses one of those (Mode B — never introduce a second, competing mechanism into a project that already picked one).
+- **For a new scaffold with no existing convention (Mode A), use the CSV + `@TestDataSource` pattern instead** — see `03-standards/appium-java-standards.md`'s "Test Data Management" section: declare `@TestDataSource(value = "src/test/resources/testdata/<module>.csv", key = "<RowKey>")` on the `@Test` method, add a `Method testMethod` parameter (TestNG auto-injects it), and resolve via `TestDataArgumentsProvider.resolve(testMethod)`. **Never hardcode a business-data literal (a credential, a canonical sample input) directly in a `@Test` method body** when it's reused across scenarios — that was a confirmed live-run bug (found and fixed after the fact, not caught during generation) in a previous pass.
 
 ### Pages Registry
 
-- Add one entry to `Pages.java` for each new page class:
+- Add one entry to `Pages.java` for each new page class (the page class itself lives in `pageobjects.<modulename>`, imported into `Pages.java`):
   ```java
+  import com.<org>.<product>.pageobjects.<modulename>.<ModuleName>Page;
+  // ...
   public static <ModuleName>Page <ModuleName>Page() { return getPage(<ModuleName>Page.class); }
   ```
 - When adding to an existing project (Mode B), append to the existing `Pages.java` without modifying existing methods.
@@ -200,13 +202,13 @@ public WebElement submitButtonFallback;
 
 ### Mode A (New Framework)
 
-All files saved under `07-outputs/Automation-Mobile/Framework/` maintaining Maven structure:
+All files saved under `07-outputs/Automation-Appium/framework/` maintaining Maven structure. Every package-level folder is **flatcase**; only the `.java` file/class names stay PascalCase (see `03-standards/appium-java-standards.md`'s Naming Conventions section):
 
 ```
-src/main/java/com/<org>/<product>/<ModuleName>/
+src/main/java/com/<org>/<product>/pageobjects/<modulename>/
     <ModuleName>Page.java
     <ModuleName>PageObjectRepository.java
-src/test/java/com/<org>/<product>/<ModuleName>Tests/
+src/test/java/com/<org>/<product>/<modulename>tests/
     <ModuleName>Tests.java
 ```
 

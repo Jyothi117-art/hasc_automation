@@ -94,10 +94,11 @@ Default stack is **Cucumber (BDD) + Playwright as the driver + TypeScript** per 
 - `src/utils/assert.ts` — Soft-assertion helpers
 - `src/utils/CSVParser.ts` — Pipe-delimited CSV loader
 - `src/utils/passwordResolver.ts` — Resolves passwords from `resources/data/.env.passwords`
+- `src/utils/self-healer.ts` — `findHealedLocator()` per `03-standards/playwright-typescript-standards.md`'s "Self-Healing Locators" section — mandatory, not optional
 
 **Pages (Base Only):**
 
-- `src/pages/base.page.ts` — `BasePage` class (constructor `(page: Page, subStepLogger?: HTMLSubStepLogger)`), all Page Objects extend it
+- `src/pages/base.page.ts` — `BasePage` class (constructor `(page: Page, subStepLogger?: HTMLSubStepLogger)`), all Page Objects extend it; includes a `withHeal()` method wrapping `src/utils/self-healer.ts`'s `findHealedLocator()` per the standard's "Self-Healing Locators" section
 
 **Report:**
 

@@ -79,15 +79,20 @@ If the test case file is missing, report the issue and stop.
 
 ## Execution Workflow
 
+### Phase 0 — Live DOM Verification (first-time modules only)
+
+Before writing a Page Object for a module that has never been automated before, verify its locators against the real, live application DOM rather than transcribing them from `RequirementAnalysis.md` on trust — see `03-standards/locator-standards.md`'s "Live DOM Verification" section for the full rationale and `03-standards/playwright-javascript-standards.md`'s own "Live DOM Verification" section for this stack's exact snapshot mechanism. Save the snapshot to `docs/dom-snapshots/<module>.json` and note any documented-vs-actual discrepancy in the generation summary. Skip this phase for a module that already has a Page Object and is only gaining new scenarios. **If the module is gated behind login/auth and credentials aren't found in `RequirementAnalysis.md`/`FunctionalTestCases.md`/test data, stop and ask the user for them — never guess or invent credentials, and never silently skip verification for a gated module.**
+
 ### Phase 1 — Page Objects
 
-For each application module identified in the test cases, generate one page object:
+For each application module identified in the test cases, generate one page object, using the values confirmed in Phase 0 (not the raw documented values where the two differ):
 
 - File: `<name>Page.js` (camelCase) — Location: `07-outputs/Automation/PageObjects/` (Mode A) or `<target_path>/<detected pages dir>/` (Mode B)
 - Class: PascalCase, `constructor(page, logger)`, composes `this.base = new PlaywrightWrapper(page, logger)`
 - Locators declared as string selectors (CSS preferred, XPath when necessary) in a single `this.Elements = { ... }` object — never Playwright `Locator` fields or getters
 - Follow `03-standards/locator-standards.md` priority order for selector choice, adapted to plain strings (prefer `#id`/`[data-testid="..."]` over deep XPath)
 - Action methods call `this.base.<method>` (`waitAndClick`, `typeText`, `typePassword`, `goto`, `waitForURL`, ...) — never call `this.page.<rawMethod>` directly except simple state reads
+- `waitAndClick`/`typeText`/`typePassword`/`selectOption` already route through `PlaywrightWrapper.withHeal()` for self-healing (per `03-standards/playwright-javascript-standards.md`'s "Self-Healing Locators" section) — always pass a descriptive `objName` argument (e.g. `"Login Button"`) since it is the primary self-healing signal, never omit it or leave it generic
 - Higher-level business methods (e.g., `loginUser`) compose lower-level ones
 - Exported via `module.exports = <ClassName>;` (default export)
 

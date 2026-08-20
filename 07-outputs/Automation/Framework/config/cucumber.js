@@ -1,11 +1,38 @@
-const common = {
-  requireModule: ['ts-node/register'],
-  require: ['src/utils/ScenarioContext.ts', 'src/helper/hooks.ts', 'src/steps/**/*.steps.ts'],
-  format: ['summary', 'progress-bar', 'html:reports/cucumber-report.html', 'json:reports/cucumber-report.json'],
-  paths: ['features/**/*.feature'],
-  parallel: 1,
-};
-
 module.exports = {
-  default: common,
+    default: {
+        tags: process.env.npm_config_TAGS || "",
+        formatOptions: { snippetInterface: "async-await", resultsDir: "allure-results" },
+        paths: ["../Scripts/features/**/*.feature"],
+        publishQuiet: true,
+        dryRun: false,
+        require: [
+            "src/support/customTypes.js",
+            "src/support/hooks.js",
+            "../Scripts/steps/**/*.js"
+        ],
+        format: [
+            "progress-bar",
+            "json:test-results/cucumber-report.json",
+            "./src/support/allureReporter.js",
+            "rerun:@rerun.txt"
+        ],
+        parallel: 1
+    },
+    rerun: {
+        formatOptions: { snippetInterface: "async-await", resultsDir: "allure-results" },
+        publishQuiet: true,
+        dryRun: false,
+        require: [
+            "src/support/customTypes.js",
+            "src/support/hooks.js",
+            "../Scripts/steps/**/*.js"
+        ],
+        format: [
+            "progress-bar",
+            "json:test-results/cucumber-report.json",
+            "./src/support/allureReporter.js",
+            "rerun:@rerun.txt"
+        ],
+        parallel: 1
+    }
 };

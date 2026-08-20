@@ -67,6 +67,7 @@ The JavaScript stack shares the same **Cucumber BDD** philosophy as the TypeScri
 │   │   │   ├── init.js               # pretest — resets/prepares report output dirs
 │   │   │   ├── report.js             # posttest — generates the multi-cucumber-html-report
 │   │   │   └── runCucumberWithReport.js  # test:* scripts entry point — runs cucumber-js then report.js
+│   │   ├── self-healer.js            # findHealedLocator() — see "Self-Healing Locators" below
 │   │   ├── util/
 │   │   │   ├── logger.js             # Winston logger factory (per-scenario file logger)
 │   │   │   └── test-data/
@@ -305,6 +306,81 @@ module.exports = LoginPage;
 
 ---
 
+## Live DOM Verification
+
+See `03-standards/locator-standards.md`'s "Live DOM Verification" section for the full rationale and cross-stack process — this section covers only this stack's mechanics.
+
+Before writing a module's page object for the first time, run a throwaway script (not part of the generated framework — a one-off snapshot tool, deleted after use) that:
+
+1. Launches Playwright directly (`chromium.launch()`), navigates to the module's screen (performing any required setup, e.g. login), and collects the same candidate shape `self-healer.js` gathers at runtime:
+
+```javascript
+const candidates = await page.evaluate(
+    ({ selectors, limit }) => {
+        const elements = Array.from(document.querySelectorAll(selectors.join(","))).slice(0, limit);
+        return elements.map((el) => ({
+            tag: el.tagName.toLowerCase(),
+            id: el.id || "", class: el.className || "", name: el.getAttribute("name") || "",
+            role: el.getAttribute("role") || "", ariaLabel: el.getAttribute("aria-label") || "",
+            dataTestId: el.getAttribute("data-testid") || "", placeholder: el.getAttribute("placeholder") || "",
+            forAttr: el.getAttribute("for") || "", text: (el.textContent || "").trim().replace(/\s+/g, " "),
+        }));
+    },
+    { selectors: ["button", "a", "input", "select", "textarea", "[role]", "[data-testid]", "label"], limit: 150 }
+);
+```
+
+2. Cross-check every locator you're about to put in `this.Elements` against this snapshot before writing it — not after the fact.
+3. Save the raw snapshot to `docs/dom-snapshots/<module>.json` (create the folder if absent) so the verification is auditable later, and note any documented-vs-actual discrepancy directly in the generation summary.
+
+---
+
+## Self-Healing Locators
+
+Every project generated for this stack must include a self-healing layer so a stale/renamed locator degrades to an automatic, logged recovery instead of an immediate hard failure. This is **mandatory scaffold**, not optional — generate `src/helper/self-healer.js` and wire it into `PlaywrightWrapper` exactly as specified below.
+
+### Module: `src/helper/self-healer.js`
+
+Exports a single function: `findHealedLocator(page, originalLocator, error, hint = "")`. Given a locator string that just failed, it returns either `{ success: true, locator: "<playwright locator expression string>", confidence, strategy: "rule-based" }` or `{ success: false, locator: null, confidence, strategy: "rule-based" }`.
+
+**Constants:**
+
+```javascript
+const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+const CACHE_FILE = path.resolve(__dirname, "..", "..", "..", "healing-cache.json");
+const LOG_FILE = path.resolve(__dirname, "..", "..", "..", "healing-report.log");
+const INTERACTIVE_SELECTORS = ["button", "a", "input", "select", "textarea", "[role]", "[data-testid]", "label"];
+const MAX_DOM_SNAPSHOT_ELEMENTS = 150;
+const CONFIDENCE_THRESHOLD = 0.75;
+```
+
+`healing-cache.json` and `healing-report.log` live one level above `Framework/` (a shared ancestor of `PageObjects`/`Scripts` in Mode A's split layout) so every consumer resolves the same files regardless of which sibling folder it runs from.
+
+**Algorithm — read this before modifying, several of these rules were discovered the hard way by actually running the mechanism against a live app, not by inspection:**
+
+1. **Keywords come ONLY from what you're looking FOR — never from `error.message` or a DOM dump.** Build three separate keyword sets: `locatorKeywords` (tokenized from `originalLocator` alone), `hintKeywords` (tokenized from the optional human-readable `hint`, e.g. `"Login Button"`), and `combinedKeywords` (their union). Score every candidate against all three and take the **max** — never pool them into one set. A corrupted/renamed locator fragment (e.g. `"checkout12"` for the real `"checkout"`) is untranslatable noise that must not be allowed to drag down recall for an otherwise-clean hint match; conversely a clean locator with no hint must still be able to heal on its own.
+2. **Tokenize into word SETS, not raw concatenated strings**, and match by exact word membership — a substring scan (`str.includes(keyword)`) lets short keywords spuriously match unrelated text.
+3. **Exclude `class` from the candidate's scoring word set.** CSS class lists are structural/styling noise in real apps (BEM/utility classes like `"btn_primary btn_action"`), not semantic identity — including them inflates the word-set size and dilutes precision for elements that simply carry several classes. `class` is still fine to use as a last-resort fallback inside `buildLocatorExpression` (a `.` selector), just not for scoring.
+4. **Score with precision/recall (F1), not `matchCount / totalKeywords`.** `recall = matched.length / keywords.length` (how much of the query this candidate covers), `precision = matched.length / candidateWordSet.size` (how focused the candidate's own identity is on that match — an unrelated, wordy element sharing one incidental word must not win just by being wordy). `score = 2 * recall * precision / (recall + precision)`, then add a bonus (`+0.15` for `data-testid`, `+0.1` for `id`) when a matched keyword is directly contained in that attribute — the two most trustworthy, intentional identifiers on a page.
+5. **`page.evaluate(pageFunction, arg)` takes exactly ONE argument.** Unlike Puppeteer, Playwright's `evaluate()` throws `"Too many arguments"` if you pass more than one positional argument after the function — bundle everything into a single object: `page.evaluate(({ selectors, limit }) => {...}, { selectors, limit })`.
+6. **Cache successful heals** for `CACHE_TTL_MS` keyed by `${pageUrl}|${originalLocator}`, and **validate** a healed locator actually resolves (`locator.count() > 0`) before returning success — a scored-but-nonexistent candidate must not be handed back as a fix.
+7. **Log every successful heal** to `healing-report.log` with the original locator, the healed expression, the confidence score, and the first line of the original error — this is the audit trail for whether the mechanism is doing anything real, and it must reflect genuine cache/log activity, not silently no-op.
+
+### Wiring into `PlaywrightWrapper`
+
+Add a `withHeal(locator, action, objName = "", actionDesc = "action", fallbackLocator = null)` method. It tries the original locator with a short (`3000ms`) `waitFor({ state: "attached" })`, and on failure calls `findHealedLocator(this.page, healTarget, originalError, objName || actionDesc)` before retrying the same `action` against the healed locator. Route the four action-oriented wrapper methods through it: `waitAndClick`, `typeText`, `typePassword`, `selectOption`. Pass `objName` through as the `hint` — it is the single strongest signal of intent available, stronger than the (possibly stale) locator string itself.
+
+**Self-healing covers actions (click/type/select), not reads/assertions, by design.** `isVisible`, `textContent`, `count`, `allTextContents`, `filterByText`, and similar read-only wrapper methods must NOT route through `withHeal` — silently healing an assertion's target risks pointing it at the wrong element and turning a real failure into a false pass, a materially different risk than healing a click. If a project has a specific, reviewed need to heal a read-path locator, treat it as a deliberate exception and document why in that page object, not as a default.
+
+### Constraints
+
+- Never derive healing keywords from `error.message` or a full-page DOM dump — see rule 1 above.
+- Never include `class` in the candidate scoring word set — see rule 3 above.
+- Never call `page.evaluate()` with more than one positional argument.
+- Never wire `withHeal` into read/assertion wrapper methods without an explicit, documented reason.
+
+---
+
 ## Shared Fixture (`fixture`) Standards
 
 `src/support/pageFixture.js` exports a single mutable object — this stack does **not** use a `World`/`ScenarioContext` class:
@@ -452,6 +528,8 @@ Before finalizing, verify:
 - [ ] `@Key:` tag present on every new scenario needing test data; `<placeholder>` tokens used in step text
 - [ ] Page object composes a `PlaywrightWrapper` instance (`this.base = new PlaywrightWrapper(page, logger)`), never extends a base class
 - [ ] Locators declared as plain strings in a single `this.Elements` object
+- [ ] `src/helper/self-healer.js` present; `waitAndClick`/`typeText`/`typePassword`/`selectOption` route through `PlaywrightWrapper.withHeal`, passing `objName` as the healing hint
+- [ ] Read/assertion wrapper methods (`isVisible`, `textContent`, `count`, `allTextContents`) do NOT route through `withHeal`
 - [ ] Step definitions import and use `{ fixture }` from `pageFixture.js`, never a `this: World`-style context
 - [ ] New page object registered under `fixture.pages` in `hooks.js`
 - [ ] No hardcoded waits (`page.waitForTimeout`)

@@ -76,6 +76,7 @@ This is a **sibling stack** to `03-standards/playwright-typescript-standards.md`
 │   │   │       ├── CSVLoader.java / JsonLoader.java
 │   │   │       ├── TestDataArgumentsProvider.java # TestNG DataProvider resolving @TestDataSource
 │   │   │       ├── CdpUtils.java / PerformanceUtils.java / WaitUtils.java / ScreenshotUtils.java / Result.java
+│   │   │       ├── SelfHealer.java                # findHealedLocator() — see "Self-Healing Locators" below
 │   │   └── resources/
 │   │       ├── config.properties                  # Shared defaults
 │   │       └── config-<env>.properties             # Per-environment overrides (sit, uat-new, prod, ...)
@@ -253,6 +254,77 @@ public static LoginPage loginPage() {
 
 ---
 
+## Live DOM Verification
+
+See `03-standards/locator-standards.md`'s "Live DOM Verification" section for the full rationale and cross-stack process — this section covers only this stack's mechanics.
+
+Before writing a module's Page Object for the first time, run a throwaway `main()` (a one-off class, e.g. `DomSnapshotTool.java`, deleted after use — not part of the generated framework) that launches Playwright for Java directly, navigates to the module's screen (performing any required setup, e.g. login), and collects the same candidate shape `SelfHealer.java` gathers at runtime via `page.evaluate(String, Object)` — reuse that collection script verbatim rather than writing a second version. Cross-check every locator you're about to wrap via `$("Descriptive Name", ...)` against this snapshot before writing it — not after the fact. Save the raw snapshot to `docs/dom-snapshots/<module>.json` (relative to the project root, create the folder if absent) so the verification is auditable later, and note any documented-vs-actual discrepancy directly in the generation summary.
+
+---
+
+## Self-Healing Locators
+
+Every project generated for this stack must include a self-healing layer so a stale/renamed locator degrades to an automatic, logged recovery instead of an immediate hard failure. This is **mandatory scaffold**, not optional.
+
+This stack has a structural advantage over the JavaScript/TypeScript stacks: every locator is already constructed through `$("Descriptive Name", page.<locatorMethod>(...))` (see "BasePage Standards" / "Page Object Standards" above), so the human-readable hint healing needs is already captured at the point of declaration. Healing therefore lives entirely **inside `PlaywrightLocator`'s action methods** — no changes are needed at Page Object or test-class call sites; `usernameInput().fill(username)` gains healing for free once `PlaywrightLocator` is fixed correctly.
+
+### Module: `src/main/java/.../utils/SelfHealer.java`
+
+```java
+public final class SelfHealer {
+    private static final long CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+    private static final double CONFIDENCE_THRESHOLD = 0.75;
+    private static final String[] INTERACTIVE_SELECTORS = {"button", "a", "input", "select", "textarea", "[role]", "[data-testid]", "label"};
+    private static final int MAX_DOM_SNAPSHOT_ELEMENTS = 150;
+
+    public record HealResult(boolean success, Locator locator, double confidence) {}
+
+    public static HealResult findHealedLocator(Page page, String hint, Exception originalError) { /* ... */ }
+}
+```
+
+**Algorithm** (identical scoring model to `03-standards/playwright-javascript-standards.md`'s "Self-Healing Locators" section — read that section for the full rationale; only the Java-specific deltas are called out here):
+
+1. Tokenize `hint` — the `name` string already passed to `$(name, locator)` at declaration, e.g. `"Login Button"` — into a keyword word-SET (strip punctuation, lowercase, split on whitespace, keep tokens ≥3 chars, dedupe). There is no separate locator-string keyword pass here (Playwright Java's `Locator` exposes no public selector-introspection API) — the descriptive name is the query, which is exactly why every `$()` call requiring healing coverage must carry a genuinely descriptive name, not a generic placeholder like `"Element"` or `"Button1"`.
+2. Collect DOM candidates via **`page.evaluate(String, Object)` — exactly one `arg` parameter**, same as every other language binding of Playwright. Passing extra arguments is a JavaScript/Puppeteer habit that does not carry over; bundle everything the evaluated function needs into a single JSON-serializable object (a `Map<String,Object>` or a small record) if more than one value must cross into the browser context.
+3. Score each candidate by precision/recall (F1) over a word set built from `id`, `name`, `role`, `aria-label`, `data-testid`, `placeholder`, `for`, visible text — **excluding `class`** (styling noise, not semantic identity; see the JavaScript standard's rule 3 for the concrete failure this caused: an otherwise-correct candidate scored 0.13 below threshold purely because its CSS class list diluted precision). Add `+0.15`/`+0.1` bonuses when a matched keyword is directly contained in `data-testid`/`id`.
+4. Resolve the best-scoring candidate (score ≥ `CONFIDENCE_THRESHOLD`) to an actual `com.microsoft.playwright.Locator` via an explicit chain of `if`/`else` on the candidate's fields (`getByRole`, `getByTestId`, `getByLabel`, `getByText`, or a CSS `#id`/`[name=...]`/`.class` fallback) — build the real Playwright object directly, never a string to be interpreted later.
+5. **Validate** the resolved locator actually matches something (`locator.count() > 0`) before returning success.
+6. **Cache** successful heals for `CACHE_TTL_MS`, keyed by `page.url() + "|" + hint`, in a `healing-cache.json` file resolved relative to the project root (a shared ancestor of `PageObjects`/`Scripts` in Mode A's split layout, exactly as in the JavaScript stack).
+7. **Log** every successful heal to `healing-report.log`: the hint, the confidence score, and the first line of the original exception's message.
+
+### Wiring into `PlaywrightLocator`
+
+`PlaywrightLocator implements ILocator`, constructed as `new PlaywrightLocator(name, locator)` inside every `$()` call — it already stores both the human-readable `name` and the underlying `Locator`. Wrap the **action** methods (`click()`, `fill(String)`, `selectOption(String)`, `check()`, `uncheck()`) with a short fast-attempt/fallback pattern:
+
+```java
+@Override
+public void click() {
+    try {
+        locator.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED).setTimeout(3000));
+        locator.click();
+    } catch (PlaywrightException originalError) {
+        SelfHealer.HealResult healed = SelfHealer.findHealedLocator(locator.page(), name, originalError);
+        if (!healed.success()) {
+            throw originalError;
+        }
+        healed.locator().click();
+    }
+}
+```
+
+Apply the identical try/fast-wait/catch-and-heal shape to `fill(String)`, `selectOption(String)`, `check()`, and `uncheck()`. **Read methods must NOT gain this wrapping**: `isVisible()`, `isEnabled()`, `textContent()`, `count()`, and similar state-reading methods on `ILocator` call straight through to the underlying `Locator` with no healing attempt — silently healing an assertion's target risks pointing it at the wrong element and turning a real failure into a false pass, a materially different risk than healing a click. See the JavaScript standard's "Self-Healing Locators" section for the full rationale; it applies identically here.
+
+### Constraints
+
+- Every `$(name, locator)` call must pass a genuinely descriptive `name` — it is the sole healing signal in this stack.
+- Never call `page.evaluate(...)` with more than one data argument — bundle multiple values into one object.
+- Never include `class` in the candidate scoring word set.
+- Never wrap `isVisible()`/`isEnabled()`/`textContent()`/`count()` (or other `ILocator` read methods) with healing.
+- Never build a healed locator from a string to be parsed/evaluated later — resolve it directly to a `Locator` object (step 4 above).
+
+---
+
 ## Test Class Standards
 
 ```java
@@ -395,6 +467,8 @@ Before finalizing, verify:
 
 - [ ] Page Object extends `BasePage`, constructor is `public <Module>Page(Page page) { super(page); }`
 - [ ] Locators declared as `private final ILocator` fields wrapped via `$()`, annotated `@Getter @Accessors(fluent = true)`
+- [ ] Every `$(name, locator)` call passes a genuinely descriptive `name` — the sole self-healing signal for that locator
+- [ ] `PlaywrightLocator`'s action methods (`click()`, `fill()`, `selectOption()`, `check()`, `uncheck()`) attempt-then-heal via `SelfHealer`; read methods (`isVisible()`, `textContent()`, `count()`) do NOT
 - [ ] Section banners present: `/* Locators */` → (`/* Validations */` if applicable) → `/* Page Actions */`
 - [ ] New Page Object registered with a static accessor in `PageFactory`
 - [ ] Test class extends `BaseTest`, annotated `@Listeners({WebAnnotationTransformer.class})`

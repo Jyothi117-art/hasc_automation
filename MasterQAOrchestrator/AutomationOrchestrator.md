@@ -35,24 +35,33 @@ Ask the user (if not already stated):
 
 ### Mobile Applications
 
-For mobile, the tool is always **Appium + Java + TestNG + Maven**. No tool selection is needed.
+Ask the user (if not already stated):
 
-Proceed directly to Step 4 and delegate to `MasterQAOrchestrator/AppiumAutomationOrchestrator.md`.
+> "Which mobile automation stack should I use — (1) Appium + Java + TestNG + Maven, or (2) WebdriverIO + JavaScript + Appium + Cucumber?"
+
+- If the user's request already names the stack explicitly (e.g. "Appium Java", "WebdriverIO", "wdio", "JavaScript mobile automation"), infer directly without re-asking.
+- If the user supplies an existing project path without naming the stack, detect from the path (see Step 3).
+- Both stacks target the same class of app (native Android/iOS) and can coexist side by side against the same application — choosing one does not preclude adding the other later as a sibling framework.
+
+Record the chosen stack, then proceed to Step 4:
+- **Appium (Java)** → delegate to `MasterQAOrchestrator/AppiumAutomationOrchestrator.md`
+- **WebdriverIO (JavaScript)** → delegate to `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md`
 
 ---
 
-## Step 3 — Existing-Project Tool Detection (Web only, when a `<target_path>` is supplied without a named tool)
+## Step 3 — Existing-Project Tool Detection (when a `<target_path>` is supplied without a named tool)
 
-If the user supplies a path to an existing web automation project but does not name the tool, perform a lightweight pre-check (full detection is still owned by `05-agents/framework-detection-agent.md` downstream):
+If the user supplies a path to an existing automation project (web or mobile) but does not name the tool, perform a lightweight pre-check (full detection is still owned by `05-agents/framework-detection-agent.md` downstream):
 
 | Signal | Tool |
 |---|---|
 | `cypress.config.js`/`cypress.config.ts`, or a top-level `cypress/` directory containing `e2e/`, `fixtures/`, `support/` | **Cypress** |
 | `playwright.config.ts`/`playwright.config.js`, a `pom.xml`/`build.gradle` with a `com.microsoft.playwright:playwright` dependency, or a `features/`+Cucumber setup with `@playwright/test` in `package.json` | **Playwright** |
 | `pom.xml`/`build.gradle` with an `org.seleniumhq.selenium:selenium-java` dependency (no Playwright dependency), and/or a `testng.xml`/`config/testng_config.xml` suite file with no `com.microsoft.playwright:playwright` | **Selenium** |
-| `pom.xml` with `io.appium:java-client` dependency, or presence of `AppiumDriver`, `AndroidDriver`, `IOSDriver`, `CC_TestNG.xml` with `DriverFactory` pattern | **Appium (Mobile)** — redirect to mobile path |
+| `pom.xml` with `io.appium:java-client` dependency, or presence of `AppiumDriver`, `AndroidDriver`, `IOSDriver`, `CC_TestNG.xml` with `DriverFactory` pattern | **Appium (Mobile, Java)** — redirect to mobile path |
+| `package.json` with `webdriverio`/`@wdio/cli` **and** `@wdio/appium-service` or `appium` dependencies, or a `wdio.conf.js`/`wdio.conf.ts` with an `appium:automationName`/`appium:appPackage`/`appium:bundleId` capability | **WebdriverIO (Mobile, JavaScript)** — redirect to mobile path |
 | More than one of the above signals present | Ambiguous — ask the user which tool the new artifacts should target |
-| None found | Stop and report: "Cannot determine automation tool: `<target_path>` does not look like a Cypress, Playwright, Selenium, or Appium project." |
+| None found | Stop and report: "Cannot determine automation tool: `<target_path>` does not look like a Cypress, Playwright, Selenium, Appium, or WebdriverIO project." |
 
 ---
 
@@ -66,8 +75,9 @@ Record the chosen application type and tool, then hand off completely to the mat
 | **Web** | **Cypress** | `MasterQAOrchestrator/CypressAutomationOrchestrator.md` — handles Mode A/B, JavaScript-only stack, framework scaffolding, Page Objects, spec files |
 | **Web** | **Selenium** | `MasterQAOrchestrator/SeleniumAutomationOrchestrator.md` — handles Mode A/B, Java + TestNG-only stack, framework scaffolding, Page Objects (`@FindBy`/`PageFactory`), TestNG test classes |
 | **Mobile** | **Appium (Java)** | `MasterQAOrchestrator/AppiumAutomationOrchestrator.md` — handles Mode A/B, Android/iOS/Flutter platform selection, Appium Java + TestNG framework scaffolding, Page Objects (PageObjectRepository + Page Action Class), TestNG test classes |
+| **Mobile** | **WebdriverIO (JavaScript)** | `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md` — handles Mode A/B, Android/iOS platform selection, WebdriverIO + Appium + Cucumber framework scaffolding, Page Objects, feature files/step definitions |
 
-Do not re-ask any question the delegated orchestrator will itself ask (e.g., do not ask about Playwright's TypeScript/JavaScript/Java stack or Appium's Android/iOS platform here — those belong to their respective orchestrators).
+Do not re-ask any question the delegated orchestrator will itself ask (e.g., do not ask about Playwright's TypeScript/JavaScript/Java stack, Appium Java's Android/iOS platform, or WebdriverIO's Android/iOS platform here — those belong to their respective orchestrators).
 
 ---
 
@@ -76,5 +86,6 @@ Do not re-ask any question the delegated orchestrator will itself ask (e.g., do 
 - Always determine web vs mobile **before** asking about the tool — mixing web and mobile orchestrators on the same project is destructive.
 - Never default to any tool without either an explicit user statement or a successful detection per Step 3.
 - Never scaffold, detect frameworks in depth, or generate any automation artifact directly from this file — always delegate.
-- Never allow a single generation run to mix web (Playwright/Cypress/Selenium) and mobile (Appium) artifacts in the same output location or target project.
+- Never allow a single generation run to mix web (Playwright/Cypress/Selenium) and mobile (Appium/WebdriverIO) artifacts in the same output location or target project.
 - Never allow a single generation run to mix Playwright, Cypress, and Selenium web artifacts in the same output location or target project.
+- Never allow a single generation run to mix the Appium-Java and WebdriverIO-JavaScript mobile stacks inside the same framework folder. **Live-run correction:** an earlier version of this rule modeled the two stacks as sibling folders under one shared `Automation-Mobile/` project root — that convention was abandoned after explicit user direction in favor of two fully independent top-level output directories: `07-outputs/Automation-Appium/framework/` (Java) and `07-outputs/Automation-WebdriverIO/Framework/` (JavaScript). Each is entirely self-contained (own `pom.xml`/`package.json`, own README, own config, own `AutomationSummary.md`) — never interleaved inside one, and never regenerated back into a shared parent folder. When both exist for the same app, each one's README/AutomationSummary carries a cross-link to the other for discoverability; that is the only connection between them.

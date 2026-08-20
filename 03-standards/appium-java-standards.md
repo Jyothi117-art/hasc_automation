@@ -26,7 +26,7 @@
 │   ├── main/
 │   │   ├── java/com/<org>/<product>/
 │   │   │   ├── Pages.java                        ← Central page registry
-│   │   │   ├── Utils/
+│   │   │   ├── utils/
 │   │   │   │   ├── DriverFactory.java             ← ThreadLocal<AppiumDriver>
 │   │   │   │   ├── InitiateDriver.java            ← Driver creation (Local/BrowserStack)
 │   │   │   │   ├── Base.java                     ← Extends DriverFactory, common mobile actions
@@ -40,6 +40,9 @@
 │   │   │   │   ├── Stream.java                   ← Stream utilities
 │   │   │   │   ├── Direction.java                ← Enum: UP, DOWN, LEFT, RIGHT
 │   │   │   │   ├── APIBase.java                  ← REST API helpers (OkHttp3)
+│   │   │   │   ├── SelfHealer.java               ← F1-scored locator self-healing
+│   │   │   │   ├── CSVLoader.java                ← Test-data CSV reader (see Test Data Management)
+│   │   │   │   ├── TestDataArgumentsProvider.java ← Resolves @TestDataSource on a @Test method
 │   │   │   │   ├── MailApi/
 │   │   │   │   │   ├── Gmail.java
 │   │   │   │   │   ├── Mailcc.java
@@ -58,9 +61,12 @@
 │   │   │   │           ├── descendant.kt
 │   │   │   │           ├── pageback.kt
 │   │   │   │           └── serializer.kt
-│   │   │   └── <ModuleName>/
-│   │   │       ├── <ModuleName>Page.java         ← Page action class (extends FlutterBase or Base)
-│   │   │       └── <ModuleName>PageObjectRepository.java  ← Locators only
+│   │   │   ├── annotations/
+│   │   │   │   └── TestDataSource.java           ← @Retention(RUNTIME) @Target(METHOD): value/type/key
+│   │   │   └── pageobjects/
+│   │   │       └── <modulename>/
+│   │   │           ├── <ModuleName>Page.java         ← Page action class (extends FlutterBase or Base)
+│   │   │           └── <ModuleName>PageObjectRepository.java  ← Locators only
 │   │   └── resources/
 │   │       ├── config.properties
 │   │       ├── credentials.properties
@@ -71,9 +77,9 @@
 │   │       └── zephyr.properties
 │   └── test/
 │       ├── java/com/<org>/<product>/
-│       │   ├── FrameWork/
+│       │   ├── framework/
 │       │   │   └── TestBase.java                 ← @BeforeSuite/@BeforeTest/@AfterTest/@AfterSuite
-│       │   ├── TestNG/
+│       │   ├── testng/
 │       │   │   ├── TestListener.java
 │       │   │   ├── RetryAnalyzer.java
 │       │   │   ├── EventListener.java
@@ -82,12 +88,17 @@
 │       │   │   ├── SuiteCreationListener.java
 │       │   │   ├── TestAnnotation.java
 │       │   │   └── EmailableTestNGReport.java
-│       │   └── <ModuleName>Tests/
+│       │   └── <modulename>tests/
 │       │       └── <ModuleName>Tests.java        ← extends TestBase, uses Pages.<Module>()
+│       ├── resources/
+│       │   └── testdata/
+│       │       └── <modulename>.csv              ← Header row + one row per data key (see Test Data Management)
 │       └── java/com/<org>/<product>/
 │           ├── CC_TestNG.xml                     ← Full regression suite
 │           └── CC_Sample_TestNG.xml              ← Smoke/sample suite
 ```
+
+> **Naming convention:** every package-level folder under `com.<org>.<product>` is **flatcase** (all-lowercase, no separators — `utils`, `annotations`, `pageobjects`, `pageobjects/<modulename>`, `<modulename>tests`, `framework`, `testng`). Only `.java` file names and class names stay PascalCase (`DriverFactory.java`, `class DriverFactory`, `LoginPage.java`, `class LoginPage`). This was a deliberate, live-verified correction from an earlier per-module PascalCase layout (`Login/`, `Utils/`, `TestNG/`, ...) — see the Naming Conventions section below.
 
 ---
 
@@ -291,6 +302,36 @@ public void verifyLogin() {
 
 ---
 
+## Test Data Management (data-driven `@Test` methods)
+
+`config.properties` is environment/device config only (app paths, device names, server address) — it is not where business test data (credentials, sample input strings, dropdown selections) belongs. **Live-run correction:** a generated framework was found with every such value hardcoded directly as a string literal inside `@Test` method bodies (`enterPassword("Passw0rd!")`, `typeText("Hello WDIO")`) — functionally working, but meaning the same literal had to be found and edited in Java source whenever test data changed, and offering no separation between "what the test does" and "what data it uses."
+
+The validated fix, ported from this repo's `07-outputs/_archive/Automation-java-2026-08-05` reference project (which had built this exact mechanism but never actually wired it into a test method) — a CSV-backed, annotation-driven data resolver:
+
+- **`annotations/TestDataSource.java`** — a `@Retention(RUNTIME)`, `@Target(METHOD)` annotation: `value` (CSV file path), `type` (default `"csv"`), `key` (the row to select).
+- **`utils/CSVLoader.java`** — `loadRowByKey(path, key)` reads a CSV with a header row and returns the matching row as `Map<String, String>`. Tolerant of blank trailing columns (`split(",", -1)`, not the default `split(",")` which silently drops them).
+- **`utils/TestDataArgumentsProvider.java`** — `resolve(Method testMethod)` reads the method's `@TestDataSource` annotation and returns `CSVLoader.loadRowByKey(source.value(), source.key())`.
+- **Test method wiring** — declare a `java.lang.reflect.Method testMethod` parameter on the `@Test` method; TestNG auto-injects the currently-running method, so the test body needs no reflection lookup of its own:
+  ```java
+  @Test(description = "...")
+  @TestDataSource(value = "src/test/resources/testdata/login.csv", key = "ValidUser")
+  public void verifyValidCredentialsLoginSucceeds(Method testMethod) {
+      Map<String, String> data = TestDataArgumentsProvider.resolve(testMethod);
+      Pages.LoginPage().enterPassword(data.get("Password"));
+      ...
+  }
+  ```
+- **CSV files live under `src/test/resources/testdata/`** (test-scoped, not `src/main/resources/`) — one file per module/concern (`login.csv`, `forms.csv`), header row + one row per named data set (`Key` column), e.g.:
+  ```csv
+  Key,Password
+  ValidUser,Passw0rd!
+  ```
+- Only wire this up for values that are genuinely business/scenario data reused across the test suite (credentials, canonical sample inputs) — an arbitrary one-off literal in a single negative/boundary-case test (e.g. a malformed-input string used exactly once) does not need externalizing.
+
+This is the JS-stack's `data/testdata.json` + `TestData.js` pattern's Java/TestNG equivalent — see `03-standards/webdriverio-javascript-standards.md`'s "Test Data" section for the sibling mechanism, including its own live-run lesson (a data file with no consumer is dead weight, not test-data management).
+
+---
+
 ## device_conf.json
 
 - Contains BrowserStack device matrix under `"environments"`.
@@ -351,8 +392,12 @@ public void verifyLogin() {
 | Page object repository | `<ScreenName>PageObjectRepository.java` |
 | Test class | `<ModuleName>Tests.java` |
 | Test method | `verify<Action><Subject>()` (e.g., `verifyLoginWithValidCredentials()`) |
-| Package (main) | `com.<org>.<product>.<ScreenName>/` |
-| Package (test) | `com.<org>.<product>.<ModuleName>Tests/` |
+| Package (main, page objects) | `com.<org>.<product>.pageobjects.<modulename>/` (e.g., `pageobjects.login`) |
+| Package (main, utils/annotations) | `com.<org>.<product>.utils/`, `com.<org>.<product>.annotations/` |
+| Package (test, listeners/base) | `com.<org>.<product>.testng/`, `com.<org>.<product>.framework/` |
+| Package (test, test classes) | `com.<org>.<product>.<modulename>tests/` (e.g., `logintests`) |
+
+**Package-level folders vs. file/class names:** every folder under `com.<org>.<product>` is **flatcase** — all-lowercase, no separators, no PascalCase, no underscores (`pageobjects`, `pageobjects/login`, `logintests`, `utils`, `annotations`, `framework`, `testng`). Only the `.java` file name and the class it declares stay PascalCase (`LoginPage.java` / `class LoginPage`, `LoginTests.java` / `class LoginTests`). **Live-run correction:** an earlier generated framework used per-module PascalCase folders directly under the base package (`Login/`, `Utils/`, `TestNG/`, `LoginTests/`) with Page Objects living unnested at that level; this was restructured after review into the `pageobjects/<modulename>/` nesting shown here, then every package-level folder (not just the page-object ones) was renamed to flatcase — a two-step rename is required on case-insensitive filesystems (macOS APFS, Windows) since a same-case-differing `mv`/rename silently no-ops (rename to a temp name first, then to the final lowercase name).
 
 ---
 
@@ -378,7 +423,7 @@ Every project generated for this stack must include a self-healing layer so a st
 Unlike the Playwright-Java stack, this stack's canonical Page Object Repository pattern uses `@AndroidFindBy`-annotated fields resolved implicitly by `PageFactory`/`AppiumFieldDecorator` (see "Page Object Repository Pattern — Native" above) — there is no single wrapper object (like Playwright-Java's `PlaywrightLocator`) that every locator is constructed through, so healing cannot be baked in with zero call-site changes. Instead, healing lives in **`Base`'s action-wrapper methods**, and each Page Action class's interaction methods route through them with a short, descriptive hint string instead of calling `element.click()`/`sendKeys()` directly:
 
 ```java
-// Utils/Base.java
+// utils/Base.java
 public void clickWithHeal(WebElement element, String hint) {
     try {
         waitUntilElementIsClickable(element);
@@ -403,7 +448,7 @@ public void typeWithHeal(WebElement element, String hint, String text) {
 
 Page Action classes call these instead of the raw wait-then-act pattern: `clickWithHeal(repo.loginButton, "Login Button")`, `typeWithHeal(repo.inputEmail, "Email Input", email)`. READ methods (`getText()`, `isDisplayed()`-style checks, assertion targets) deliberately do **not** gain this wrapping — silently healing an assertion's target risks turning a real failure into a false pass. Gesture-based interactions (swipe/drag endpoints) are also out of scope for this pass — healing a single element locator is a different problem than healing two coordinates, and the reference Playwright implementations don't address it either.
 
-### Module: `src/main/java/.../Utils/SelfHealer.java`
+### Module: `src/main/java/.../utils/SelfHealer.java`
 
 ```java
 public final class SelfHealer {
@@ -424,7 +469,7 @@ Algorithm (identical scoring model to the web-stack reference implementations, A
 3. **Score** each candidate by precision/recall (F1) over `content-desc` + `resource-id` (local name after the last `/`) + `text` — deliberately **excluding** the widget `class` (e.g. `android.widget.Button`): structural noise, not semantic identity, exactly like excluding CSS `class` on the web side. Bonus `+0.15` if `content-desc` directly contains a matched keyword (this app's strongest, most intentional identity signal — the Appium equivalent of `data-testid`/`aria-label`); `+0.10` for `resource-id`.
 4. **Resolve** the best candidate (score ≥ `CONFIDENCE_THRESHOLD`) to a real `By`, in priority order: `content-desc` → `AppiumBy.accessibilityId` → `resource-id` → `By.id` (namespaced `pkg:id/name`) or `By.xpath("//*[@resource-id='...']")` (bare/unnamespaced — see the locator-standards.md note on `By.id` silently mis-prefixing unnamespaced resource-ids) → `text` → `By.xpath("//*[@text='...']")`.
 5. **Validate** the resolved `By` actually matches something on screen right now (`driver.findElements(by)` non-empty) before trusting it.
-6. **Cache** successful heals for `CACHE_TTL_MS`, keyed by `<currentActivity>|<hint>` (the closest native analogue to the web stack's `<pageUrl>|<locator>` key, since a native screen has no URL), in `healing-cache.json` at the project root (one level above `Framework/` — the shared ancestor of `Framework/PageObjects/Scripts` in the Mode A split layout, exactly like the Playwright-Java convention).
+6. **Cache** successful heals for `CACHE_TTL_MS`, keyed by `<currentActivity>|<hint>` (the closest native analogue to the web stack's `<pageUrl>|<locator>` key, since a native screen has no URL), in `healing-cache.json` at the project root (one level above `framework/` — the Maven module directory — matching the live `Automation-Appium/framework/` output-location convention in `MasterQAOrchestrator/AppiumAutomationOrchestrator.md`, exactly like the Playwright-Java convention).
 7. **Log** every successful heal to `healing-report.log` at the same location.
 
 ---

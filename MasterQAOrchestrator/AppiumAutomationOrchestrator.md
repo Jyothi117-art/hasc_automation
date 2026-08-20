@@ -14,7 +14,7 @@ You are invoked by `MasterQAOrchestrator/AutomationOrchestrator.md` after the us
 
 | Mode | When to use | Framework scaffolding | Output location |
 |---|---|---|---|
-| **A — Generate New Framework** | No existing mobile automation project, or user wants a fresh scaffold | Full scaffold generated per `02-templates/AppiumFramework.md` | `07-outputs/Automation-Mobile/` |
+| **A — Generate New Framework** | No existing mobile automation project, or user wants a fresh scaffold | Full scaffold generated per `02-templates/AppiumFramework.md` | `07-outputs/Automation-Appium/` |
 | **B — Add To Existing Framework** | User already has an Appium/mobile Maven project and supplies its path | Skipped entirely (gap-filled only) | Directly inside `<target_path>`, following its own conventions |
 
 **Never scaffold a new framework when the user has provided an existing project path.** Regenerating `pom.xml`, base classes, and driver management inside an already-configured project is destructive.
@@ -101,8 +101,8 @@ If `FunctionalTestCases.md` is missing, stop and report:
 ### 5. Determine Output Location
 
 **Mode A:**
-- Default: `07-outputs/Automation-Mobile/Framework/`
-- Ask: "Do you want to use the default output folder `07-outputs/Automation-Mobile/` or specify a different path?"
+- Default: `07-outputs/Automation-Appium/framework/`
+- Ask: "Do you want to use the default output folder `07-outputs/Automation-Appium/` or specify a different path?"
 
 **Mode B:**
 - Use `<target_path>` supplied by the user.

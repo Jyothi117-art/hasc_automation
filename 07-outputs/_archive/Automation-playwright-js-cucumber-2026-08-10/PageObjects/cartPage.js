@@ -10,7 +10,7 @@ class CartPage {
         this.base = new PlaywrightWrapper(page, logger);
         this.Elements = {
             cartItems: ".cart_item",
-            checkoutButton: "#checkout",
+            checkoutButton: "#check",
             continueShoppingButton: "text=Continue Shopping",
         };
     }

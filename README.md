@@ -51,12 +51,17 @@ The **RTM Orchestrator** follows a stricter create-once / update-only rule:
 
 Note: `04-prompts/master-prompt.md` exists as a prompt definition, but there is currently no `05-agents/master-agent.md` file in the repository — orchestration is implemented per-workflow under `MasterQAOrchestrator/` rather than through a single master agent file. Additional request types (Gap Analysis standalone, UI, API, Security, Accessibility) do not yet have a dedicated root orchestrator file.
 
-Three orchestrators are currently defined and directly runnable:
+Orchestrators currently defined and directly runnable:
 - `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` — drives Functional Test Case generation
 - `MasterQAOrchestrator/TestPlanOrchestrator.md` — drives Test Plan generation
-- `MasterQAOrchestrator/PlaywrightAutomationOrchestrator.md` — drives Playwright TypeScript automation script generation from existing test cases
+- `MasterQAOrchestrator/AutomationOrchestrator.md` — top-level tool router; determines whether the user wants **Playwright**, **Cypress**, or **Selenium** (explicit statement, or auto-detected from an existing `<target_path>` project) and delegates entirely to the matching orchestrator below
+- `MasterQAOrchestrator/PlaywrightAutomationOrchestrator.md` — drives Playwright automation script generation (TypeScript + Cucumber, JavaScript + Cucumber, or Java + TestNG/Maven) from existing test cases
+- `MasterQAOrchestrator/CypressAutomationOrchestrator.md` — drives Cypress automation script generation (plain JavaScript / ES Modules only) from existing test cases
+- `MasterQAOrchestrator/SeleniumAutomationOrchestrator.md` — drives Selenium automation script generation (Java + Selenium WebDriver latest 4.x + TestNG + Maven, Page Object Model only) from existing test cases
 
-The Playwright Automation Orchestrator runs **after** the Functional Test Case Orchestrator and generates: framework scaffold, Page Object classes, test spec files, test data, and CI/CD pipeline — all saved to `07-outputs/Automation/`.
+All three automation orchestrators support two mutually exclusive modes: **(A) Generate New Framework** — full scaffold in `07-outputs/Automation/` — or **(B) Add To Existing Framework** — automate directly into a user-supplied `<target_path>` following that project's own detected conventions (via `05-agents/framework-detection-agent.md`). Playwright, Cypress, and Selenium artifacts are never mixed within the same generation run or target project.
+
+Each automation orchestrator runs **after** the Functional Test Case Orchestrator and generates: framework scaffold (Mode A only), Page Objects, spec/test files, test data/fixtures, and a CI/CD pipeline (Mode A) — saved to `07-outputs/Automation/` (Mode A) or `<target_path>` (Mode B).
 
 ## Project Overview
 QA-AI-Framework is an enterprise-grade quality assurance framework designed for AI-powered test case generation, requirement analysis, and comprehensive test planning. It provides a structured approach to correlating requirements from multiple sources (BRD, PRD, Figma, APIs, Jira) and generating traceable, automation-ready test artifacts.
@@ -365,10 +370,11 @@ source .venv/bin/activate
 | Accessibility Agent | 05-agents/accessibility-agent.md (empty placeholder) | 04-prompts/accessibility-prompt.md | Identifies missing accessibility requirements, WCAG compliance gaps, and accessibility test scenarios. |
 
 | Automation Agent | 05-agents/automation-agent.md (empty placeholder) | 04-prompts/automation-prompt.md | Designs automation-ready test cases and provides framework recommendations. |
-| Automation Framework Agent | 05-agents/automation-framework-typescript-agent.md (empty placeholder) | (none yet) | Reserved for automation framework scaffolding guidance (2-templates/AutomationFramework.md). |
+| Automation Framework Agent | 05-agents/automation-framework-typescript-agent.md, 05-agents/automation-framework-javascript-agent.md, 05-agents/automation-framework-java-agent.md, 05-agents/automation-framework-cypress-javascript-agent.md, 05-agents/automation-framework-selenium-java-agent.md | (none yet) | Scaffolds a brand-new automation framework (Playwright TS/JS/Java, Cypress JS, or Selenium Java) per `02-templates/AutomationFramework.md` and the matching stack standard. |
 | Code Review Agent | 05-agents/code-review-agent.md (empty placeholder) | 04-prompts/code-review-prompt.md (empty placeholder) | Reserved for automated code review against 03-standards/code-review-standards.md. |
-| Playwright Agent | 05-agents/playwright-typescript-agent.md (empty placeholder) | 04-prompts/playwright-script-prompt.md (empty placeholder) | Reserved for Playwright automation script generation. |
-| Selenium Agent | 05-agents/selenium-agent.md (empty placeholder) | 04-prompts/selenium-script-prompt.md (empty placeholder) | Reserved for Selenium automation script generation. |
+| Playwright Agents | 05-agents/playwright-typescript-agent.md, 05-agents/playwright-javascript-agent.md, 05-agents/playwright-java-agent.md | 04-prompts/playwright-script-prompt.md (empty placeholder) | Generate Playwright Page Objects, feature files/step definitions or test classes, and spec/test files per stack. |
+| Cypress Agent | 05-agents/cypress-javascript-agent.md | (none yet) | Generates Cypress (plain JavaScript, ES Modules) selectors, constants, static-class Page Objects, fixtures, and spec files per `03-standards/cypress-javascript-standards.md`. |
+| Selenium Agent | 05-agents/selenium-agent.md | 04-prompts/selenium-script-prompt.md | Generates Selenium Page Objects (`@FindBy`/`PageFactory.initElements()`) and TestNG test classes per `03-standards/selenium-standards.md`. |
 | Execution Agent | 05-agents/execution-agent.md (empty placeholder) | 04-prompts/execution-prompt.md (empty placeholder) | Drives test execution, results tracking, and defect reporting. |
 
 ## Folder Structure

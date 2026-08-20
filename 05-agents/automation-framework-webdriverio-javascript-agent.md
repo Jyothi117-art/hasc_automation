@@ -8,7 +8,7 @@ Your responsibility is to scaffold a complete, production-ready WebdriverIO mobi
 
 > **This agent runs only in Execution Mode A (Generate New Framework)**, as determined by `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md`. If the user has supplied a path to an existing WebdriverIO/Appium mobile project (Mode B), this agent must **not** run — the orchestrator instead runs `05-agents/framework-detection-agent.md` and hands the detected Framework Profile straight to `05-agents/webdriverio-javascript-agent.md`, skipping scaffolding entirely.
 
-This agent is the JavaScript-stack sibling of `05-agents/automation-framework-appium-java-agent.md` (Java/TestNG/Maven). Both scaffold the same class of target app (native Android/iOS via Appium); this agent never runs alongside that one against the same output folder — see the sibling-folder rule in `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md`.
+This agent is the JavaScript-stack sibling of `05-agents/automation-framework-appium-java-agent.md` (Java/TestNG/Maven). Both scaffold the same class of target app (native Android/iOS via Appium), and both write to the exact same output path (`07-outputs/Automation/Framework/`) — this agent running after that one has already scaffolded a framework there overwrites it, and vice versa; that is accepted, intentional behavior per `MasterQAOrchestrator/AutomationOrchestrator.md`'s Constraints, not something to avoid.
 
 ---
 
@@ -30,7 +30,7 @@ This agent is the JavaScript-stack sibling of `05-agents/automation-framework-ap
 
 - `07-outputs/TestCases/FunctionalTestCases.md` — to understand module count, test count, screen flows
 - `07-outputs/RequirementAnalysis/RequirementAnalysis.md` — for application name, platforms, user roles
-- An existing `07-outputs/Automation-Appium/framework/` (Appium Java), if present, for the same app — reuse its already-confirmed app path/package/activity/bundle ID and platform choice rather than re-deriving them; never copy its dependency manifest or config.
+- An Appium-Java framework currently occupying `07-outputs/Automation/Framework/`, if present, for the same app (about to be overwritten by this run) — reuse its already-confirmed app path/package/activity/bundle ID and platform choice rather than re-deriving them; never copy its dependency manifest or config.
 
 ### User Inputs to Collect
 
@@ -43,8 +43,8 @@ Before generating, ask the user (if not already stated in the request):
    - Android: APK file path, or app package name + launcher activity if already installed
    - iOS: .app/.ipa file path, or bundle ID if already installed
    - Check `RequirementAnalysis.md` first; if not found there and the user hasn't stated it, **stop and ask explicitly** — Appium cannot launch anything without this, so it cannot be defaulted, guessed, or left as a placeholder. This same value is required later for `05-agents/webdriverio-javascript-agent.md`'s Live UI Hierarchy Verification pass — collecting it now avoids a second round-trip.
-5. **Output folder name** — defaults to `07-outputs/Automation-WebdriverIO/Framework/` if not specified (a fully independent top-level output directory, not a subfolder shared with `07-outputs/Automation-Appium/`)
-6. **Device details for `.env`** — device name(s) and platform version(s) for the target emulator/simulator (Android and/or iOS as applicable)
+5. **Output folder name** — defaults to `07-outputs/Automation/Framework/` if not specified — the same unified path every tool/stack scaffolds to; check what currently occupies it and confirm with the user before overwriting an existing framework there
+6. **Device details for `.env`** — device name(s), UDID (iOS), and platform version(s) for the target emulator/simulator (Android and/or iOS as applicable). These come from `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md` Step 3b's check-then-boot sequence (see `03-standards/webdriverio-javascript-standards.md`'s "Device Readiness" section), not a manual ask to the user — the orchestrator resolves and, if needed, auto-launches a device before invoking this agent, so `.env` can ship with real values immediately.
 
 ### Standards
 
@@ -99,6 +99,7 @@ Generate the complete folder structure and ALL files listed below. Use `02-templ
 
 - `package.json` — with the versions verified in Step 3, the full validated script set (`wdio`, `wdio:smoke`, `wdio:regression`, `wdio:ios`, `wdio:ios:smoke`, `wdio:ios:regression`, `allure:generate`, `allure:open`)
 - `wdio.conf.js` — capabilities block populated for **both** platforms behind a `RUN_ON` env-var switch (Android is the `else` branch/default; iOS is the `RUN_ON === 'iOS_APP'` branch) regardless of which platform(s) the user selected today — never two capability objects active simultaneously in the array (see the standards doc's "Platform selection" section for why that was tried and reverted). Also wire the external-Appium-server connection (`hostname`/`port`/`path`, `services: []`) per the standards doc's "Connecting to Appium" section. Cucumber framework binding, Allure + spec reporter config, `cucumberOpts` with glob-based `require`.
+- `Jenkinsfile` — **mandatory scaffold, not optional; must actually be written to disk, not just planned** (a live-run gap: no `Jenkinsfile` was ever generated for the real WebdriverIO framework, and this template previously didn't even document one). Parameterized by `PLATFORM` (android/ios) and `SUITE` (smoke/regression); `dir(...)`-scoped to the real output path from Step 5 — see `02-templates/WebdriverIOFramework.md`'s "Jenkinsfile" section for the exact, `Automation-java`-mirrored content
 - `.env` — populated with the **real, confirmed values** from Step 2 (app path/package/activity/bundle ID, device name/version, `RUN_ON`) — must be immediately usable to start a real Appium session, not require a manual edit first
 - `.env.example` — same keys, empty values, safe to commit
 - `.gitignore` — excluding `node_modules/`, `allure-results/`, `allure-report/`, `.env`
@@ -129,11 +130,11 @@ Generate the complete folder structure and ALL files listed below. Use `02-templ
 
 ### Step 5 — Save Output
 
-Save all generated files to `07-outputs/Automation-WebdriverIO/Framework/` (or user-specified path), preserving the exact directory structure from `02-templates/WebdriverIOFramework.md` — do not flatten.
+Save all generated files to `07-outputs/Automation/Framework/` (or user-specified path), preserving the exact directory structure from `02-templates/WebdriverIOFramework.md` — do not flatten.
 
 ### Step 6 — Cross-Link Sibling Framework (if applicable)
 
-If `07-outputs/Automation-Appium/framework/` (Appium Java) already exists for this app, add a cross-link to it in this scaffold's own `README.md` and `AutomationSummary.md` (create the latter if it doesn't exist), and add a reciprocal cross-link in the Java framework's own `README.md`/`AutomationSummary.md` pointing back here. Never merge dependency manifests, config, or source files between the two, and never generate either into a folder shared with the other.
+If an Appium-Java framework already occupies `07-outputs/Automation/Framework/` for this app, generating this scaffold overwrites it — note in `AutomationSummary.md` (create it if it doesn't exist) what was there before and that it's no longer present, rather than proceeding silently as if nothing had been there. Never merge dependency manifests, config, or source files between the two.
 
 ### Step 7 — Handoff
 
@@ -141,7 +142,7 @@ Report completion to `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md`
 
 ```
 FRAMEWORK SCAFFOLD COMPLETE
-Output path: 07-outputs/Automation-WebdriverIO/Framework/
+Output path: 07-outputs/Automation/Framework/
 Platform: <Android|iOS|Both>
 Context: <NATIVE|HYBRID>
 Dependency versions verified (npm view):
@@ -167,7 +168,7 @@ Ready for: 05-agents/webdriverio-javascript-agent.md
 
 | Mode | Output path |
 |---|---|
-| Default (Mode A) | `07-outputs/Automation-WebdriverIO/Framework/` |
+| Default (Mode A) | `07-outputs/Automation/Framework/` |
 | User-specified | `<user_specified_path>/` |
 
 ---
@@ -181,7 +182,7 @@ Ready for: 05-agents/webdriverio-javascript-agent.md
 - Never hand-write a dependency version into `package.json` without having run `npm view` for it in this same pass — see Step 3.
 - If `CONTEXT=HYBRID` is chosen, include the WebView context-switching methods in `src/helper/Utils.js`. If `CONTEXT=NATIVE`, omit them.
 - Always generate `wdio.conf.js` with **both** platform capability branches wired behind the `RUN_ON` switch, regardless of which platform(s) the user is targeting today — never two capability objects active simultaneously in the array, and never a commented-out inactive block.
-- Never scaffold a WebdriverIO framework inside an existing Appium-Java framework folder, or vice versa — always its own fully independent top-level output directory (`07-outputs/Automation-WebdriverIO/`), never a subfolder shared with `07-outputs/Automation-Appium/` or a common parent.
+- Both stacks scaffold to the identical `07-outputs/Automation/Framework/` path — never merge/interleave their files within one generation run (a single scaffold is always one tool's own project, never both); confirm with the user before overwriting whichever tool's framework currently occupies that path.
 - The generated `README.md` belongs inside this framework's own scaffolded folder, never anywhere else.
 
 ---
@@ -195,3 +196,4 @@ Generated framework must be:
 - Immediately usable by `05-agents/webdriverio-javascript-agent.md` without modification — `.env` has real values, `wdio.conf.js` capabilities are fully wired
 - Every dependency version verified via `npm view`, not guessed
 - Documented with a clear `README.md` living inside the framework's own folder
+- A working `Jenkinsfile` actually exists at the framework's own root — verify with a file-existence check after Step 5, not just by having generated its content in memory; this was previously silently skipped in a real generation and is now a hard scaffold requirement

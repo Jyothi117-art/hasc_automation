@@ -6,19 +6,19 @@
 
 | Field | Value |
 |--------|-------|
-| Project Name | SauceDemo (Swag Labs) Test Automation Reference Application |
-| Application | SauceDemo / Swag Labs — https://www.saucedemo.com/ |
+| Project Name | WebdriverIO Native Demo App — Mobile Test Automation Reference Application |
+| Application | WebdriverIO Native Demo App (`com.wdiodemoapp`) |
 | Release | Live (public reference/demo application) |
-| Version | Current |
+| Version | v2.2.0 (Android build documented); iOS build targeted for this engagement |
 | Prepared By | AI Gap Analysis Agent |
-| Generated Date | 2026-08-05 |
-| Source Documents | RequirementAnalysis.md, 01-docs/PDFs/ProductRequirementsDocumentSauceDemo.pdf, 01-docs/PRD/SauceDemo_Understanding_Document-ClaudeCode (1).docx |
+| Generated Date | 2026-08-20 |
+| Source Documents | `07-outputs/RequirementAnalysis/RequirementAnalysis.md`, `01-docs/PDFs/ProductRequirementsDocumentWdioNativeDemoApp.pdf`, `01-docs/PRD/WdioNativeDemoApp_PRD.docx` |
 
 ---
 
 # Executive Summary
 
-This requirement set is unusually complete for a demo application: exact page URLs, exact element locators (IDs/CSS classes), exact login error strings, and six deterministic test personas are all documented. Overall completeness is High. The main gaps are narrow and specific rather than broad: one direct conflict between the two source documents on `problem_user`'s exact defect, undocumented checkout error message text, an undocumented tax formula, and an undocumented exact post-session-timeout UX. Business impact is low — these gaps affect only the precision of a handful of exact-match assertions, not the overall test strategy or automation feasibility.
+Requirement quality is good for a reconstructed/reverse-engineered PRD pair — both source documents are internally consistent and the docx PRD already ships with full requirement-to-test-case traceability. The gaps identified below are almost entirely of two kinds: (1) 9 explicitly self-flagged exploratory/unconfirmed behaviors already named `OQ-01`–`OQ-09` in the source docx, and (2) one structural gap unique to this engagement — the requirements are documented against Android v2.2.0, but this engagement automates iOS. No conflicting or duplicate requirements were found. Business impact of the open items is low-to-medium: none block starting test-case generation or framework generation, but 9 test cases cannot carry a fully deterministic automated assertion until resolved.
 
 ---
 
@@ -26,13 +26,13 @@ This requirement set is unusually complete for a demo application: exact page UR
 
 | Category | Status | Comments |
 |----------|--------|----------|
-| Functional Requirements | Complete | 30 FRs extracted across 8 modules (RequirementAnalysis §10) |
-| Business Rules | Complete | 10 explicit PDF rules + 6 additional docx rules (RequirementAnalysis §9) |
-| User Stories | Complete | 8 user stories explicitly listed in the PDF |
-| Acceptance Criteria | Partial | Implied by user stories and technical requirements; not written as formal Given/When/Then |
-| UI Requirements | Complete (unusually so) | Full locator table + URL map provided in the docx (RequirementAnalysis §12) |
-| API Requirements | N/A | Explicitly out of scope — "No API endpoints are publicly documented" |
-| Non-Functional Requirements | Partial | Compatibility and statelessness are explicit; performance/security/accessibility have no numeric targets |
+| Functional Requirements | Complete | All 8 in-scope modules have numbered `REQ-*` entries traced to `TC-*` test cases |
+| Business Rules | Partial | Core rules documented (Section 9 of RequirementAnalysis.md); Login/Sign Up field-level validation rules undocumented |
+| User Stories | Complete | 8 user stories in PDF, all reflected in functional requirements |
+| Acceptance Criteria | Complete | PDF Section "Release Acceptance Criteria" (8 criteria) present and traceable |
+| UI Requirements | Partial | Screen/control inventory complete; no Figma/screenshots, no exact layout/visual spec |
+| API Requirements | Not Applicable | App has no backend API |
+| Non-Functional Requirements | Minimal | Only qualitative performance/reliability statements; no accessibility, compliance, or quantified performance targets documented |
 
 ---
 
@@ -40,11 +40,11 @@ This requirement set is unusually complete for a demo application: exact page UR
 
 | ID | Module | Description | Impact | Priority |
 |----|--------|-------------|--------|----------|
-| GAP-FR-01 | Checkout | Exact inline error message text for blank First Name / Last Name / Postal Code not specified | Automation must use "error is displayed" assertions rather than exact-string match unless confirmed live | P2 |
-| GAP-FR-02 | Checkout | Tax calculation formula/rate not specified | Cannot assert exact tax/grand-total values without confirming against the live app | P2 |
-| GAP-FR-03 | Session | Exact post-timeout behavior (silent redirect vs. warning, whether in-progress form data is preserved) not specified | Session-timeout test cases must treat exact UX as an assumption | P3 |
-| GAP-FR-04 | Navigation | "About" menu destination not specified | Cannot assert exact navigation target without confirming live behavior | P4 |
-| GAP-FR-05 — **RESOLVED 2026-08-07** | Checkout | Whether "Cancel" on Checkout Step 1 behaves identically to Step 2 — confirmed live: it does not. Step 1 Cancel → Cart; Step 2 Cancel → Inventory (the PDF's explicit claim that Step 2 "returns to the cart" is stale/incorrect relative to current live behavior). | No longer a gap — TC_CHECKOUT_008/009 updated accordingly | P4 |
+| GAP-FR-01 | WebView | No documented offline/no-connectivity behavior for the WebView screen (`OQ-01`) | Medium — TC-WEB-004 cannot assert a specific expected error state | Medium |
+| GAP-FR-02 | Login/Signup | No documented field validation rules (required fields, format, max length) (`OQ-02`, `GAP-BR-01`) | High — affects TC-AUTH-003/004/005 assertion precision | High |
+| GAP-FR-03 | Forms | No documented behavior for the action button's feedback state, 500+ character input handling, or whether an empty-submission action even exists (`OQ-04`, `OQ-05`, `OQ-06`) | Medium — affects 3 test cases | Medium |
+| GAP-FR-04 | Permissions | No documented behavior for permanent ("Don't ask again") permission denial — reflect-only vs. redirect-to-Settings (`OQ-08`) | Low — affects 1 test case, iOS has no equivalent OS-level "don't ask again" state (see Ambiguous Requirements) | Low |
+| GAP-FR-05 | Navigation | Destination count mismatch — "all 8 feature screens" stated but only 7 named (`OQ-09`) | Low — affects precision of one assertion (TC-NAV-002) | Low |
 
 ---
 
@@ -52,8 +52,9 @@ This requirement set is unusually complete for a demo application: exact page UR
 
 | ID | Module | Missing Rule | Business Impact | Recommendation |
 |----|--------|--------------|-----------------|----------------|
-| GAP-BR-01 | Checkout | Postal Code format/length constraints (numeric only? international formats accepted?) | Boundary/negative test data for Postal Code is based on generic assumptions | Confirm accepted format with Engineering or verify live |
-| GAP-BR-02 | Product Catalog | Whether sort state persists across session/page reload independent of "Reset App State" | Minor — affects one boundary test case only | Confirm via live app behavior |
+| GAP-BR-01 | Login/Signup | Exact required-field list, username/email format rule, and max length for username/email and password | Test cases must assert observed/assumed behavior rather than a documented rule | Confirm with maintainers or via app exploration before finalizing TC-AUTH-003/004/005 as strict automation candidates |
+| GAP-BR-02 | Login (Biometrics) | Exact fallback/error behavior when biometric login is invoked with no biometrics enrolled | TC-AUTH-011 cannot assert a specific error message/state | Confirm via app exploration on a simulator with no biometrics enrolled |
+| GAP-BR-03 | Swipe | Whether a forward swipe on the last carousel item loops to the first item or stops | TC-SWIPE-004 cannot assert a specific end-state | Confirm via app exploration |
 
 ---
 
@@ -61,23 +62,25 @@ This requirement set is unusually complete for a demo application: exact page UR
 
 | Module | Validation | Impact | Recommendation |
 |--------|------------|--------|----------------|
-| Checkout | Maximum length / special-character handling for First Name, Last Name, Postal Code | Generic edge-case test data assumed (per `testing-standards.md` defaults) rather than confirmed rule | Confirm via live app or Engineering |
-| Login | Username/password field maximum length behavior (not relevant to the 6 fixed accounts but relevant for negative/fuzz testing) | Only generic negative testing possible | Low priority — fixed credential set makes this a minor gap |
+| Login/Signup | Format validation rule for username/email is unspecified beyond "malformed input shows feedback" | Medium | Treat as behavior-only assertion (feedback appears) rather than asserting a specific validation message string |
+| Forms | Maximum length / long-text handling not specified for the text input | Low | Treat TC-FORM-005 as exploratory until confirmed |
 
 ---
 
 # Missing Business Workflows
 
 | Workflow | Gap | Impact | Recommendation |
-|----------|-----|--------|-----------------|
-| Checkout | ~~Explicit Step 1 "Cancel" flow~~ — **RESOLVED 2026-08-07**, see GAP-FR-05 | None — confirmed: Step 1 → Cart, Step 2 → Inventory | Closed |
-| Session | Recovery flow after auto-logout (e.g., does the app preserve the cart across the forced logout, or is it cleared like a normal logout?) | Cannot fully specify session-timeout exception-flow test case | Confirm live or with Engineering |
+|----------|-----|--------|----------------|
+| Login → Post-login destination | Neither source states which screen the user lands on after a successful login/biometric auth | Medium — automation must assert "navigated away from Login" rather than a specific named destination until confirmed | Confirm the exact post-login screen via Live UI Hierarchy Verification, then tighten the assertion |
+| Data Management (out of scope) | No workflow documented at all — this test suite deliberately excludes it (docx Section 3.2) | None for this engagement | No action needed; correctly scoped out |
 
 ---
 
 # Missing User Roles & Permissions
 
-Not applicable — the application intentionally has no role/permission hierarchy; the six fixed personas fully define its "roles" and are completely documented. No gap here.
+| Role | Missing Requirement | Impact |
+|------|---------------------|--------|
+| N/A | None — app is confirmed single-role/anonymous by design (Non-Goal), so this is not a gap | None |
 
 ---
 
@@ -85,13 +88,16 @@ Not applicable — the application intentionally has no role/permission hierarch
 
 | Screen | Missing Requirement | Impact |
 |--------|---------------------|--------|
-| All Screens | No Figma/wireframe file was actually attached, despite being referenced in the PDF ("Reference wireframes... to be attached from the design repository") | Low impact — the docx's URL map and locator table substitute effectively for this application |
+| All screens | No Figma/screenshots/wireframes supplied — exact layout, spacing, and visual design are undocumented beyond "no clipping/overlap" | Low — functional/UI test cases can still assert control presence and non-overlap without a pixel-level spec |
+| Login/Sign Up | Exact screen shown immediately after successful login is unspecified | Medium (duplicate of workflow gap above) |
 
 ---
 
 # Missing API Requirements
 
-Not applicable — API testing is explicitly and correctly out of scope per the source documents ("No API endpoints are publicly documented; testing is UI-layer only").
+| API | Missing Information | Impact |
+|-----|---------------------|--------|
+| N/A | Not applicable — no backend API exists for this app | None |
 
 ---
 
@@ -99,10 +105,11 @@ Not applicable — API testing is explicitly and correctly out of scope per the 
 
 | Category | Gap | Impact |
 |----------|-----|--------|
-| Performance | No numeric page-load SLA beyond the qualitative `performance_glitch_user` ~5s delay hook | Performance test scenarios can use the glitch-user hook but cannot set a pass/fail threshold for normal users |
-| Security | No password policy, no CSRF/XSS/security-header requirements documented | Not a priority per PRD Non-Goals (no real payments/accounts) — low business impact |
-| Accessibility | No WCAG/ARIA requirement stated | Not requested; recommended as a future addition given the app's public/training role |
-| Compliance | Not applicable — no real user data or payment processing occurs | No impact |
+| Performance | No quantified target for drag-gesture responsiveness ("without noticeable lag" is qualitative only) | Low — cannot assert a numeric threshold; can only assert absence of a functional failure during drag |
+| Security | No broader security-testing scope documented beyond auth/permission false-positive-access checks | Low — no backend/API surface exists to test further |
+| Accessibility | No accessibility requirement documented at all (no WCAG target, no screen-reader/contrast requirement) | Medium — accessibility test cases cannot be generated against a documented target; flagged as a scope gap, not fabricated |
+| Availability / Reliability / Scalability | Not applicable — client-only, single-device demo app | None |
+| Compliance | None documented | None |
 
 ---
 
@@ -110,39 +117,36 @@ Not applicable — API testing is explicitly and correctly out of scope per the 
 
 | Requirement | Observation | Clarification Required |
 |------------|-------------|------------------------|
-| Checkout inline error messages | Both sources confirm errors appear but neither quotes exact text | What is the exact string for each of the 3 mandatory-field errors? |
-| Order Overview tax/total | Both sources confirm tax is shown but neither gives the formula/rate | What is the tax calculation rule (flat rate, region-based, etc.)? |
-| Session timeout UX | "Auto-logout after 10 minutes" is stated without describing the exact resulting screen/behavior | Does the user see a warning, or is it a silent redirect to Login on next action? |
+| Platform basis (Android v2.2.0) vs. this engagement's iOS target | Both source documents document requirements almost exclusively against the Android build; the PDF's own Open Questions table asks whether iOS coverage is even required | Confirm iOS screen/control parity via Live UI Hierarchy Verification against the actual iOS build before finalizing any iOS-specific locator or assertion |
+| TC-NAV-002 "all 8 feature screens" | Only 7 destinations are named in the same requirement | Confirm the intended 8th destination (candidates: Home itself, or Sign Up counted separately from Login) |
+| "Documented success behavior/state" (Login) / "documented success outcome" (biometric) | Neither source names the exact post-success screen | Confirm exact destination via app exploration |
+| Permanent permission denial (`OQ-08`) | iOS has no exact equivalent of Android's "Don't ask again" dialog state — iOS surfaces this only via the Settings app once a permission has been denied once | Confirm whether this test case is meaningfully portable to iOS at all, or should be marked Android-only |
 
 ---
 
 # Conflicting Requirements
 
 | Requirement | Conflict | Recommendation |
-|------------|----------|-----------------|
-| `problem_user` defect behavior | PDF (Technical Requirement 6): broken images **and** non-functional cart "Remove" button. Docx (Sections 3, 8): broken/swapped images **and** checkout last-name field failure **and** possible sort malfunction — no mention of a non-functional Remove button. | Confirm directly against https://www.saucedemo.com/ which defect(s) `problem_user` currently exhibits. Functional test cases below cover both documented possibilities and are explicitly flagged pending live verification — do not treat either source as authoritative without confirmation. |
+|------------|----------|----------------|
+| None found | Both source documents are consistent with each other wherever they overlap (feature list, module names, key user stories) | No action needed |
 
 ---
 
 # Duplicate Requirements
 
 | Requirement | Duplicate Location | Recommendation |
-|------------|-------------------|-----------------|
-| None identified | — | Both source documents are largely complementary (PDF = business/product framing, docx = implementation/testing detail) rather than duplicative |
+|------------|-------------------|----------------|
+| None found | The PDF (business-level) and docx (functional/UI-level) describe the same features at different levels of detail, which is complementary correlation, not duplication | No action needed |
 
 ---
 
 # Assumptions
 
-Carried forward from RequirementAnalysis.md §17:
-
 | Assumption | Reason | Validation Required |
 |-----------|--------|---------------------|
-| Post-timeout, user is redirected to Login and must re-authenticate | "Auto-logout" stated without UX detail | Yes |
-| "About" navigates away from the SPA | Destination not specified | Yes |
-| Checkout error messages follow a generic "<Field> is required" pattern | Exact string not quoted in either source (unlike login errors, which are quoted exactly) | Yes |
-
-**Resolved**: "Cancel behaves identically on both Checkout steps" — verified false live on 2026-08-07 (Step 1 → Cart, Step 2 → Inventory). No longer an open assumption.
+| iOS build exposes the same 9 screens/behaviors as the documented Android build | PRD's stated Secondary Goal of platform parity | Yes — via Live UI Hierarchy Verification during framework generation |
+| Post-login destination is Home/Menu | Most common pattern for this app shape; not explicitly stated | Yes — via app exploration |
+| Barcode/QR-scanning is not an in-scope testable feature | PDF's own Non-Goals reasoning (bundled but undocumented) | No further validation needed unless discovered live during exploration |
 
 ---
 
@@ -150,9 +154,8 @@ Carried forward from RequirementAnalysis.md §17:
 
 | Dependency | Type | Impact |
 |-----------|------|--------|
-| Public availability of https://www.saucedemo.com/ | External (Sauce Labs-hosted) | All automated tests are blocked if the site is down or restructured |
-| JavaScript enabled in test browser | Client/Environment | Required — app is a React SPA |
-| Network access to saucedemo.com from CI/test infrastructure | Infrastructure | Required for automation execution |
+| `https://webdriver.io` availability | External | WebView normal-path tests fail on a real outage, independent of app defects |
+| iOS Simulator biometric enrollment state | Infrastructure | `TC-AUTH-008`–`010` need an enrolled simulator; `TC-AUTH-011` needs an unenrolled one — cannot both run against one static simulator state without reconfiguring between them |
 
 ---
 
@@ -160,10 +163,9 @@ Carried forward from RequirementAnalysis.md §17:
 
 | Risk | Impact | Mitigation |
 |------|--------|-----------|
-| `problem_user` defect conflict unresolved | Automation assertions for this persona may not match live behavior | Verify live before finalizing `problem_user` test case assertions; both documented possibilities are covered and flagged |
-| Site "may be updated without notice" (docx) | Locator-based automation could silently break | Recommend a scheduled smoke run against the live site to catch breakage early |
-| 10-minute real session timeout | Testing this literally is slow/impractical in CI | Recommend a documented manual/long-running test rather than blocking CI pipelines on it |
-| Undocumented tax formula | Cannot assert exact grand total | Use "total = item total + tax (non-zero, tax displayed)" style assertions until confirmed |
+| iOS/Android requirement-parity assumption proves false during Live UI Hierarchy Verification | Medium — could invalidate assumed control types/flows for one or more of the 8 modules | Verify early (Home + Login first, per dependency order) so any parity break is caught before the remaining 6 modules are built on a false assumption |
+| 9 exploratory test cases lack a deterministic expected result | Medium — cannot be trusted as strict automated regression gates until resolved | Generate them as documented exploratory/manual-verification cases now; convert to strict automation once product clarifies |
+| Biometric enrollment state dependency | Low-Medium | Document the required simulator state per test case explicitly, so execution failures are diagnosed as environment setup issues, not app defects |
 
 ---
 
@@ -171,20 +173,22 @@ Carried forward from RequirementAnalysis.md §17:
 
 | Question | Raised To | Priority |
 |----------|-----------|----------|
-| Which specific defect(s) does `problem_user` currently exhibit — broken images only, non-functional Remove button, checkout last-name failure, sort malfunction, or some combination? | Sauce Labs QA / Automation Advocacy Team | P1 |
-| What is the exact inline error message text for each of the 3 mandatory checkout fields? | Sauce Labs QA / Automation Advocacy Team | P2 |
-| What is the tax calculation formula used in the Order Overview step? | Sauce Labs QA / Automation Advocacy Team | P3 |
-| What exact behavior occurs when a session times out — silent redirect, warning banner, or something else? | Sauce Labs QA / Automation Advocacy Team | P3 |
-| Where does the "About" menu link navigate to? | Sauce Labs QA / Automation Advocacy Team | P4 |
+| Is iOS coverage a confirmed, permanent requirement for this app (not just this one engagement)? | Requesting team / WebdriverIO OSS Maintainers | Medium |
+| What are the exact Login/Sign Up field validation rules (required fields, format, max length)? | App exploration / WebdriverIO OSS Maintainers | High |
+| What exact screen does a user land on after a successful login or biometric authentication? | App exploration | Medium |
+| What is the intended 8th navigation destination in TC-NAV-002? | App exploration | Low |
+| What is the exact fallback behavior when biometric login is invoked with no biometrics enrolled? | App exploration | Medium |
+| Does the Forms screen have a submit/confirm action at all, and if so what is its empty-state behavior? | App exploration | Medium |
+| Should a forward swipe on the last carousel item loop to the first item or stop? | App exploration | Low |
 
 ---
 
 # Recommendations
 
-- Confirm the `problem_user` conflict against the live application before treating any automation assertion for that persona as final (highest-priority open item).
-- Spot-check the exact checkout error strings and tax formula directly on https://www.saucedemo.com/ — since this is a real, publicly reachable, stable application, this is a fast, low-cost way to close nearly all remaining gaps rather than waiting on a stakeholder.
-- Given how automation-ready this PRD already is, prioritize implementing (not just recommending) Playwright automation for Login, Cart, and Checkout immediately.
-- Consider a lightweight scheduled smoke test against the live site to detect breaking changes early, given the "may be updated without notice" risk.
+- Generate all 48 functional test cases now (Section "Testing Impact Analysis" in RequirementAnalysis.md already scopes this as ready) — mark the 9 `OQ`-linked cases as exploratory (Automation Candidate = No) rather than blocking generation on their resolution.
+- Confirm platform parity via Live UI Hierarchy Verification as the very first step of framework generation, in dependency order (Home/Login first), before writing any other module's Page Object.
+- Do not fabricate a specific validation-message string or post-login destination name where none is documented — assert observable behavior (feedback appears / navigation occurs) instead, and tighten once confirmed.
+- Treat `GAP-FR-04` (permanent permission denial) as Android-only until confirmed applicable to iOS, since iOS's permission-denial UX model differs structurally.
 
 ---
 
@@ -192,18 +196,18 @@ Carried forward from RequirementAnalysis.md §17:
 
 | Area | Rating |
 |------|--------|
-| Requirement Completeness | High |
-| Requirement Clarity | High |
-| Business Rule Coverage | High |
-| Workflow Coverage | High |
-| Testability | High |
-| Overall Quality | High |
+| Requirement Completeness | Good (Android); Medium (iOS-specific) |
+| Requirement Clarity | Good |
+| Business Rule Coverage | Medium — core rules present, field-level validation rules missing |
+| Workflow Coverage | Good |
+| Testability | High — 39/48 cases are pre-identified automation candidates with full traceability |
+| Overall Quality | Good |
 
 ---
 
 # Conclusion
 
-The SauceDemo requirement set is well-documented and directly testable, with only narrow, specific gaps (exact error strings, tax formula, timeout UX, and one cross-document conflict on `problem_user`). **Recommendation: proceed immediately with Functional Test Case generation and Playwright automation**, using documented QA best-practice defaults for the few undocumented details (flagged as assumptions), while the `problem_user` conflict and other clarification questions above are ideally resolved by a quick live-site check rather than a lengthy stakeholder cycle.
+Requirements are complete and clear enough to proceed directly to Functional Test Case generation without further clarification blocking progress. The one requirement-quality risk worth carrying forward operationally (not blocking) is the Android-documented/iOS-targeted platform gap — addressed procedurally via mandatory Live UI Hierarchy Verification rather than requiring a stop here. Recommend proceeding to Test Design.
 
 ---
 

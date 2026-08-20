@@ -25,6 +25,7 @@
 <project-root>/
 ├── package.json
 ├── wdio.conf.js
+├── Jenkinsfile                     ← mandatory scaffold, not optional — see "Jenkinsfile" below
 ├── .env
 ├── .env.example
 ├── .gitignore
@@ -448,22 +449,63 @@ APPIUM_PORT=4723
 
 ---
 
-## `.gitignore`
+## `Jenkinsfile`
 
+**Live-run correction: this file was documented nowhere in this template and was never actually generated for the real WebdriverIO framework** — a gap discovered only when the user checked the generated framework's root directory directly (the same class of "documented intent vs. shipped code" drift found and fixed for the Appium-Java sibling's reporting setup — see `03-standards/appium-java-standards.md`'s "Reporting" section). This is now **mandatory scaffold, not optional** — every Mode A generation must produce a working `Jenkinsfile` at the framework's own root, not defer it.
+
+Mirrors the reference `Automation-java` project's proven, actually-working `Jenkinsfile` pattern: full-repo checkout (this is a monorepo — the Jenkins job checks out `cc-qa-ai-framework` as a whole, not just this subfolder) + `dir(...)`-scoped stages using the real output path, so the pipeline works regardless of where in the repo the Jenkins job's "Pipeline script from SCM" happens to find this file.
+
+```groovy
+pipeline {
+    agent any
+    parameters {
+        choice(name: 'PLATFORM', choices: ['android', 'ios'], description: 'Target platform (android = default npm scripts, ios = RUN_ON=iOS_APP scripts)')
+        choice(name: 'SUITE', choices: ['smoke', 'regression'], description: 'Cucumber tag suite to run')
+    }
+    stages {
+        stage('Checkout') { steps { checkout scm } }
+        stage('Install Dependencies') {
+            steps {
+                dir('07-outputs/Automation/Framework') {
+                    sh 'npm ci'
+                }
+            }
+        }
+        stage('Test') {
+            steps {
+                dir('07-outputs/Automation/Framework') {
+                    script {
+                        def npmScript = params.PLATFORM == 'ios' ? "wdio:ios:${params.SUITE}" : "wdio:${params.SUITE}"
+                        sh "npm run ${npmScript}"
+                    }
+                }
+            }
+        }
+        stage('Generate Allure Report') {
+            steps {
+                dir('07-outputs/Automation/Framework') {
+                    sh 'npm run allure:generate || true'
+                }
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: '07-outputs/Automation/Framework/allure-results/**, 07-outputs/Automation/Framework/allure-report/**, 07-outputs/Automation/Framework/*.log', allowEmptyArchive: true
+        }
+    }
+}
 ```
-node_modules/
-allure-results/
-allure-report/
-.env
-*.log
-.DS_Store
-```
+
+- `dir('07-outputs/Automation/Framework')` must match the actual output path from `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md` Step 5 — substitute the real path at generation time if the user specified a non-default output location, in every stage, not just the first.
+- `npm run allure:generate` is wrapped with `|| true` because it can legitimately fail when a run produces zero `allure-results` (e.g., an empty smoke tag match on a brand-new scaffold) — a missing report in that case is expected, not a pipeline failure.
+- No separate Jenkins Allure plugin install/stage is assumed — `allure-report/` is a plain static HTML directory produced by the `allure-commandline` npm dependency already in `package.json`, archived as a build artifact like any other file. Add a Jenkins-side Allure plugin integration later only if the team specifically wants Jenkins's own Allure trend graphs; it is not required to view the report.
 
 ---
 
 ## `README.md`
 
-**Lives inside this framework's own scaffolded folder** (e.g., `07-outputs/Automation-WebdriverIO/Framework/README.md`) — this repo's hard rule is that a generated framework's README never lives outside its own project folder, and this project is a fully independent top-level output directory (`07-outputs/Automation-WebdriverIO/`), not a subfolder shared with the sibling Appium-Java framework (`07-outputs/Automation-Appium/`).
+**Lives inside this framework's own scaffolded folder** (`07-outputs/Automation/Framework/README.md`) — this repo's hard rule is that a generated framework's README never lives outside its own project folder. Note that `07-outputs/Automation/Framework/` is the same unified output path every tool/stack scaffolds to (see `MasterQAOrchestrator/AutomationOrchestrator.md`'s Constraints) — an Appium-Java framework previously generated for this app does not coexist here once this WebdriverIO scaffold has overwritten it.
 
 Include:
 
@@ -472,12 +514,13 @@ Include:
 - Starting an emulator/simulator and the Appium server: this template connects to an **externally-managed** Appium server (`hostname`/`port`/`path` in `wdio.conf.js`, not `services: ['appium']`) — document the exact `appium --address ... --port ...` invocation, including the isolated-`APPIUM_HOME` pattern if the environment needs one (see the standards doc's "Connecting to Appium" section)
 - Execution commands, matching the validated script set: `npm run wdio`, `npm run wdio:smoke`, `npm run wdio:regression` (Android, default), `npm run wdio:ios`, `npm run wdio:ios:smoke`, `npm run wdio:ios:regression` (iOS, via `RUN_ON`)
 - Allure report commands: `npm run allure:generate`, `npm run allure:open`
+- CI: the `Jenkinsfile` at this project's root (parameterized by `PLATFORM`/`SUITE`) — see "Jenkinsfile" above
 - Folder structure explanation (link back to this template's structure section — `src/` holds `pageobjects`/`step-definitions`/`support`/`helper`; `features/` holds only `.feature` files)
 - How to add a new module (Page Object → step-definition file → feature file → confirm `wdio.conf.js` globs still match — normally no edit needed since both `specs` and `cucumberOpts.require` are globs)
-- Cross-link note: if `07-outputs/Automation-Appium/framework/` (Appium Java) exists for the same app, add a link to it and its `AutomationSummary.md` here
+- Note in the README if an Appium-Java framework for this app was overwritten to generate this WebdriverIO scaffold (see "AutomationSummary.md Cross-Reference" below), so the reader understands why one doesn't exist alongside this one
 
 ---
 
 ## `AutomationSummary.md` Cross-Reference
 
-When `07-outputs/Automation-Appium/framework/` exists for the same app, add a cross-link to it (and its own `AutomationSummary.md`) in this scaffold's own `README.md` and `AutomationSummary.md`, and add a reciprocal cross-link in the Java framework's docs pointing back here — never merge their dependency manifests or config, only cross-reference for discoverability (see `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md`'s independent-top-level-output rule).
+Since `07-outputs/Automation/Framework/` is the single shared output path every tool/stack scaffolds to, an Appium-Java framework and a WebdriverIO framework for the same app cannot coexist on disk — generating one overwrites the other (see `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md`'s Execution Modes). If this scaffold overwrote a prior Appium-Java framework, note that plainly in `AutomationSummary.md` (what was there before, and that it's no longer present) rather than silently proceeding as if nothing had been there.

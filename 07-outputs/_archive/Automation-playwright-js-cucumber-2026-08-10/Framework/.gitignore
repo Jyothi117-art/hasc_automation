@@ -1,5 +1,8 @@
 node_modules/
-dist/
-reports/
 test-results/
-.env
+allure-results/
+allure-report/
+src/helper/env/.env.*
+!src/helper/env/.env.*.example
+@rerun.txt
+healing-cache.json

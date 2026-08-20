@@ -1,33 +1,62 @@
-# SauceDemo Playwright Automation
+# SauceDemo — Playwright + Cucumber (JavaScript) Automation Framework
 
-Cucumber (BDD) + Playwright (driver) + TypeScript automation suite for [SauceDemo](https://www.saucedemo.com/), generated from `07-outputs/TestCases/FunctionalTestCases.md` (52 test cases) via the QA-AI-Framework's Playwright Automation Orchestrator.
+Playwright (driver only) + Cucumber BDD + plain JavaScript/CommonJS, generated per `03-standards/playwright-javascript-standards.md` by the QA-AI-Framework **Playwright Automation Orchestrator** (Mode A — new framework, Stack Language = JavaScript).
+
+Target application: **SauceDemo (Swag Labs)** — https://www.saucedemo.com/, a live public reference app. Locators used throughout are the **real, documented selectors** from `07-outputs/RequirementAnalysis/RequirementAnalysis.md` §12 — no placeholders. No API test cases exist for this PRD (no public API is documented), so `src/helper/api/` was not scaffolded.
+
+## Folder Layout
+
+This project intentionally splits module-specific artifacts out of this Framework's own `src/`, per the orchestrator's Mode A — JavaScript output table:
+
+```
+Framework/                      <- this Node project (package.json lives here)
+  src/helper/                   framework infrastructure (browsers, env, parsers, report, util, wrapper)
+  src/support/                  pageFixture.js, hooks.js (registers Page Objects into fixture.pages), customTypes.js, loggers
+  config/cucumber.js            Cucumber profiles — paths/require globs point at ../Scripts/
+../PageObjects/<name>Page.js               one Page Object per module (camelCase file, PascalCase class)
+../Scripts/features/ui/<module>.feature    one feature file per module
+../Scripts/steps/ui/<module>Steps.js       one step-definition file per module
+```
+
+Because this stack has no compile step (plain Node/CommonJS), the sibling-folder layout works with ordinary relative `require()` paths — no build-plugin trick is needed here (contrast with the Java/Maven stack, which needed `build-helper-maven-plugin`).
+
+## Prerequisites
+
+- Node.js 20+
+
+## Setup
+
+```bash
+cd 07-outputs/Automation/Framework
+npm install
+npx playwright install
+cp src/helper/env/.env.PRD.example src/helper/env/.env.PRD   # defaults already work — SauceDemo is a live public site
+```
 
 ## Run
 
 ```bash
-npm install
-npx playwright install chromium
-npm test              # full suite
-npm run test:smoke    # smoke subset only
-npm run test:regression
+ENV=PRD npm test                  # full suite
+npm run test:smoke                # @smoke only
+npm run test:regression           # @regression only
+npm run test:failed               # rerun last failures (@rerun.txt)
+npm run allure:serve              # view the Allure report
 ```
 
-## Structure
+## Adding a New Page Object
 
-- `features/smoke/` — critical happy-path scenarios (login, add-to-cart, checkout, logout)
-- `features/regression/` — full functional coverage across Inventory, Product Detail, Cart, Checkout, Order Confirmation, Menu
-- `src/pages/` — Page Object Model, one class per module
-- `src/steps/` — step definitions, thin, delegate to page objects
-- `src/utils/ScenarioContext.ts` — Cucumber World with lazy page-object getters
-- `src/helper/hooks.ts` — Before/After browser lifecycle
+1. Create `<name>Page.js` under `../PageObjects/`, composing `this.base = new PlaywrightWrapper(page, logger)` — never extend a base class.
+2. Register it in `src/support/hooks.js`'s `Before` hook: `fixture.pages.<name>Page = new <Name>Page(fixture.page, fixture.logger);`
 
-## Tags
+## Adding a New Feature File / Step Definition
 
-- `@smoke` — 9 critical-path scenarios
-- `@regression` — full 51-scenario suite
-- `@observational` — scenarios covering personas with non-deterministic or source-disputed behavior (`error_user`, `problem_user`, `visual_user`); these log evidence via `this.attach(...)` rather than hard-asserting a single outcome
-- `@inprogress` — `TC_LOGIN_010` (10-minute session timeout) is tracked but intentionally not executed; a real-time 10-minute wait is impractical for CI
+1. Create `<module>.feature` under `../Scripts/features/ui/`, tagged `@smoke`/`@regression` and `@Key:<id>`.
+2. Create `<module>Steps.js` under `../Scripts/steps/ui/`, importing `{ fixture }` from `../../../Framework/src/support/pageFixture`.
 
-## Known live-app findings (see AutomationSummary.md)
+## Known Blockers / Things to Verify
 
-- Confirmed 2026-08-11: "Reset App State" clears the cart but does **not** reset the product sort order — this corrects the assumption behind FR-26/TC_MENU_004.
+- **`problem_user` conflict** (`inventorySteps.js`, `cartSteps.js`, `checkoutSteps.js`): the two source PRDs disagree on this persona's exact defect (see `GapAnalysis.md` Conflicting Requirements). Those scenarios are tagged `@manual` (not `@smoke`/`@regression`) pending live confirmation.
+- **`error_user`'s errors are documented as "random"** — non-deterministic, kept as `@manual` observational scenarios.
+- **Session timeout (10 minutes)** — a real-time wait is impractical for CI — `@manual`.
+- **"About" menu destination** — undocumented in either source PRD — `@manual`.
+- Checkout error text and tax formula are undocumented — assertions check structure (error visible, grand total = item total + tax) rather than exact strings/values.

@@ -3,7 +3,8 @@
     "allow": [
       "mcp__testlink__list_projects",
       "mcp__testlink__list_test_plans",
-      "Bash(python3 *)"
+      "Bash(python3 *)",
+      "Bash(git cherry-pick *)"
     ]
   },
   "enabledMcpjsonServers": [

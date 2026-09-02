@@ -4,15 +4,18 @@
 
 | Folder | Purpose |
 |---|---|
+| **00-framework** | Orchestration contract / governance layer — manifests describing what components exist and how they connect (self-documentation of the framework, not test artifacts) |
 | **01-docs** | Input Knowledge (BRD, PRD, API Docs, Figma, Screenshots, PDFs, Architecture, ReleaseNotes, Other Requirement Docs) |
 | **02-templates** | Reusable output formats and templates for all test artifacts |
-| **03-standards** | QA standards and coding guidelines |
+| **03-standards** | QA standards and coding guidelines, including per-automation-stack standards |
 | **04-prompts** | AI prompt definitions (what to think) |
-| **05-agents** | Agent execution logic and workflows (what to do) |
-| **06-integrations** | MCP Connectors and external system integrations |
-| **07-outputs** | Generated test artifacts and deliverables |
+| **05-agents** | Agent execution logic and workflows (what to do), including per-framework automation agents |
+| **06-integrations** | Adapters, providers, and configs for external system integrations (Jira, GitHub, TestLink) and the MCP registry |
+| **07-outputs** | Generated test artifacts and deliverables, including automation frameworks and dated archives |
 | **08-ui** | Next.js-based web UI for interacting with the framework |
-| **MasterQAOrchestrator** | Root-level orchestrator definitions (e.g., FunctionalTestCaseOrchestrator.md) that drive end-to-end agent execution for a given request type |
+| **09-evaluators** | Self-review / quality-gate layer — agents that score and critique already-generated artifacts |
+| **LLMs** | Placeholder folders for LLM-specific setup/config notes (claude, gemini, github-copilot, openai, other llms) |
+| **MasterQAOrchestrator** | Root-level orchestrator definitions that drive end-to-end agent execution for a given request type, including a full family of per-framework automation orchestrators |
 
 ## Agent Structure
 Every agent follows this exact structure:
@@ -27,10 +30,17 @@ Every agent follows this exact structure:
 - Completion Criteria
 
 ## Master QA Orchestrator - Orchestration Hub
-Orchestration is driven by files under **MasterQAOrchestrator/** at the repository root. Three orchestrators are currently defined:
+Orchestration is driven by files under **MasterQAOrchestrator/** at the repository root. Nine orchestrator files are currently defined:
+
 - `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` — drives Functional Test Case generation
 - `MasterQAOrchestrator/TestPlanOrchestrator.md` — drives Test Plan generation
 - `MasterQAOrchestrator/RTMOrchestrator.md` — drives Requirements Traceability Matrix (RTM) generation and maintenance
+- `MasterQAOrchestrator/AutomationOrchestrator.md` — top-level automation tool router; determines web vs. mobile and which tool (Playwright, Cypress, Selenium, WebdriverIO, or Appium) the user wants, then hands off entirely to the matching orchestrator below
+- `MasterQAOrchestrator/PlaywrightAutomationOrchestrator.md` — drives Playwright automation script generation (TypeScript + Cucumber, JavaScript + Cucumber, or Java + TestNG/Maven) from existing test cases
+- `MasterQAOrchestrator/CypressAutomationOrchestrator.md` — drives Cypress automation script generation (plain JavaScript / ES Modules only) from existing test cases
+- `MasterQAOrchestrator/SeleniumAutomationOrchestrator.md` — drives Selenium automation script generation (Java + Selenium WebDriver 4.x + TestNG + Maven, Page Object Model only) from existing test cases
+- `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md` — drives WebdriverIO (JavaScript) automation script generation from existing test cases
+- `MasterQAOrchestrator/AppiumAutomationOrchestrator.md` — drives Appium (Java) mobile automation script generation (Android/iOS) from existing test cases
 
 Each orchestrator file defines the exact execution sequence for its request type:
 - Loads global instructions (CLAUDE.md)
@@ -49,30 +59,20 @@ The **RTM Orchestrator** follows a stricter create-once / update-only rule:
 - If it already exists, the orchestrator checks for requirement/test-artifact changes (reusing a same-cycle `ImpactAnalysis.md` if available, or running the change-impact agent otherwise). If nothing changed, the RTM is left untouched entirely.
 - If something changed, only the rows tied to new/modified/deleted requirements or test cases are added, updated, or removed — the RTM is **never regenerated or renumbered from scratch**, and no other folder or file is modified without explicit user confirmation first.
 
-Note: `04-prompts/master-prompt.md` exists as a prompt definition, but there is currently no `05-agents/master-agent.md` file in the repository — orchestration is implemented per-workflow under `MasterQAOrchestrator/` rather than through a single master agent file. Additional request types (Gap Analysis standalone, UI, API, Security, Accessibility) do not yet have a dedicated root orchestrator file.
+The **Automation Orchestrator** is a pure router: it asks (or infers) web vs. mobile and which tool, then delegates entirely to `PlaywrightAutomationOrchestrator.md`, `CypressAutomationOrchestrator.md`, `SeleniumAutomationOrchestrator.md`, `WebdriverIOAutomationOrchestrator.md`, or `AppiumAutomationOrchestrator.md`. Each of those five automation orchestrators supports two mutually exclusive modes: **(A) Generate New Framework** — full scaffold in `07-outputs/Automation/` — or **(B) Add To Existing Framework** — automate directly into a user-supplied `<target_path>` following that project's own detected conventions (via `05-agents/framework-detection-agent.md`, 344 lines). Artifacts from different tools/stacks are never mixed within the same generation run or target project.
 
-Orchestrators currently defined and directly runnable:
-- `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` — drives Functional Test Case generation
-- `MasterQAOrchestrator/TestPlanOrchestrator.md` — drives Test Plan generation
-- `MasterQAOrchestrator/AutomationOrchestrator.md` — top-level tool router; determines whether the user wants **Playwright**, **Cypress**, or **Selenium** (explicit statement, or auto-detected from an existing `<target_path>` project) and delegates entirely to the matching orchestrator below
-- `MasterQAOrchestrator/PlaywrightAutomationOrchestrator.md` — drives Playwright automation script generation (TypeScript + Cucumber, JavaScript + Cucumber, or Java + TestNG/Maven) from existing test cases
-- `MasterQAOrchestrator/CypressAutomationOrchestrator.md` — drives Cypress automation script generation (plain JavaScript / ES Modules only) from existing test cases
-- `MasterQAOrchestrator/SeleniumAutomationOrchestrator.md` — drives Selenium automation script generation (Java + Selenium WebDriver latest 4.x + TestNG + Maven, Page Object Model only) from existing test cases
-
-All three automation orchestrators support two mutually exclusive modes: **(A) Generate New Framework** — full scaffold in `07-outputs/Automation/` — or **(B) Add To Existing Framework** — automate directly into a user-supplied `<target_path>` following that project's own detected conventions (via `05-agents/framework-detection-agent.md`). Playwright, Cypress, and Selenium artifacts are never mixed within the same generation run or target project.
-
-Each automation orchestrator runs **after** the Functional Test Case Orchestrator and generates: framework scaffold (Mode A only), Page Objects, spec/test files, test data/fixtures, and a CI/CD pipeline (Mode A) — saved to `07-outputs/Automation/` (Mode A) or `<target_path>` (Mode B).
+Note: `04-prompts/master-prompt.md` exists as a prompt definition (422 lines), but there is currently no `05-agents/master-agent.md` file in the repository — orchestration is implemented per-workflow under `MasterQAOrchestrator/` rather than through a single master agent file. Standalone Gap Analysis, UI, API, Security, and Accessibility request types do not yet have a dedicated root orchestrator file.
 
 ## Project Overview
-QA-AI-Framework is an enterprise-grade quality assurance framework designed for AI-powered test case generation, requirement analysis, and comprehensive test planning. It provides a structured approach to correlating requirements from multiple sources (BRD, PRD, Figma, APIs, Jira) and generating traceable, automation-ready test artifacts.
+QA-AI-Framework is an enterprise-grade quality assurance framework designed for AI-powered test case generation, requirement analysis, comprehensive test planning, and multi-stack automation script generation. It provides a structured approach to correlating requirements from multiple sources (BRD, PRD, Figma, APIs, Jira) and generating traceable, automation-ready test artifacts — plus a self-evaluation layer that scores its own outputs.
 
 The framework is built for:
 - **QA Architects** performing requirement analysis before development
 - **Test Engineers** generating functional, UI, API, and security test cases
-- **Automation Engineers** designing automation-ready test scenarios with standards-based structure
+- **Automation Engineers** designing and generating automation scripts across Playwright, Cypress, Selenium, WebdriverIO, and Appium
 - **Product Teams** ensuring comprehensive coverage and requirement traceability
 
-The framework acts as both a starter kit and a production-ready system, providing guidance, standards, templates, and agent prompts for end-to-end QA workflows.
+The framework acts as both a starter kit and a production-ready system, providing guidance, standards, templates, agent prompts, orchestrators, and evaluators for end-to-end QA workflows.
 
 ## Purpose and Goals
 The framework aims to:
@@ -80,18 +80,23 @@ The framework aims to:
 - **Maximize Test Coverage** → Correlate requirements across sources and identify comprehensive testing scenarios
 - **Minimize Duplication** → Use requirement analysis and gap identification to avoid duplicate test cases
 - **Standardize Deliverables** → Provide reusable standards, templates, and agent prompts for consistent outputs
-- **Enable Scalability** → Support 8 specialized agents for functional, UI, API, security, and performance testing
+- **Enable Scalability** → Support automation script generation across five different frameworks/tools (Playwright, Cypress, Selenium, WebdriverIO, Appium) in addition to functional/UI/API/security testing
 - **Improve Traceability** → Generate RTM and requirement correlation documents for audit and compliance
-- **Facilitate Automation** → Design test cases with automation-friendly structure and naming conventions
+- **Facilitate Automation** → Generate production-ready automation code (Page Objects, spec/test files, CI/CD pipelines) directly from test cases
+- **Self-Govern Quality** → Evaluate its own generated Test Cases, Test Plans, RTM, and automation code against the framework's own standards before hand-off
 
 ## Features
-- **Comprehensive Requirement Analysis** → Master Agent that orchestrates requirement correlation across BRD, PRD, Figma, APIs, Jira, and screenshots
-- **Change Impact Analysis** → A dedicated Change Impact Agent (05-agents/change-impact-agent.md) compares the latest requirements against the previous baseline, classifies new/modified/deleted/clarified requirements, and drives incremental (append-only) regeneration of Functional Test Cases and targeted updates to the Test Plan instead of full regeneration
-- **Multi-dimensional Testing** → Dedicated agents for Functional, UI, API, Security, Accessibility, and Automation testing
-- **9+ Specialized Agents** → Master Agent, Requirement Analysis, Functional, UI, API, Security, Accessibility, Automation, Test Planning, and execution workflows
-- **Complete Quality Standards** → 9 populated standards documents (of 17 total; the rest are empty placeholders) covering testing methodologies, accessibility, automation, naming conventions, and documentation
-- **15+ Reusable Templates** → Test Plans, Test Cases, Security/Accessibility Test Cases, Gap Analysis, RTM, Defect Reports, Automation Scripts, and more
-- **MCP Integrations** → Direct connectivity with Jira, Figma, GitHub, Appium, TestLink, and TestRail
+- **Comprehensive Requirement Analysis** → Requirement Analysis Agent correlates requirements across BRD, PRD, Figma, APIs, Jira, and screenshots
+- **Change Impact Analysis** → A dedicated Change Impact Agent (`05-agents/change-impact-agent.md`, 432 lines) compares the latest requirements against the previous baseline, classifies new/modified/deleted/clarified requirements, and drives incremental (append-only) regeneration of Functional Test Cases and targeted updates to the Test Plan instead of full regeneration
+- **Multi-dimensional Testing** → Dedicated, populated agents for Functional and UI testing; Gap Analysis and RTM agents are fully built out; API, Security, and Accessibility agent files exist but are currently empty placeholders (their prompts/standards are populated)
+- **Nine Orchestrators** → Functional Test Case, Test Plan, RTM, plus an Automation router and five per-tool automation orchestrators (Playwright, Cypress, Selenium, WebdriverIO, Appium)
+- **Multi-Framework Automation Generation** → Populated automation agents for Playwright (TS/JS/Java), Cypress (JS), Selenium (Java), WebdriverIO (JS), and Appium (Java), each with a matching framework-scaffolding agent and stack-specific standards document
+- **Framework Detection** → `05-agents/framework-detection-agent.md` (344 lines) reverse-engineers an existing automation project's conventions so new automation can be added indistinguishably from hand-written code
+- **Self-Evaluation Layer** → `09-evaluators/` scores and critiques already-generated Test Cases, Test Plans, RTM, and Playwright/Selenium code against the framework's own standards, independent of the generation agents
+- **Orchestration Contract Layer** → `00-framework/` documents what components exist (`ComponentCatalog.md`), how they depend on each other (`DependencyMap.md`), and the overall framework architecture (`FrameworkManifest.md`); `WorkflowManifest.md` is currently an empty placeholder
+- **Complete Quality Standards** → 21 standards documents in `03-standards/`, including five populated automation-stack standards (Appium Java, Cypress JavaScript, Playwright Java/JavaScript/TypeScript, WebdriverIO JavaScript); a handful of general standards (api, execution, performance, reporting) remain empty placeholders
+- **17 Reusable Templates** → Test Plans, Test Cases, Security/Accessibility Test Cases, Gap Analysis, RTM, Defect Reports, Automation Scripts, Automation/Appium/WebdriverIO Framework scaffolds, and more
+- **External Integrations** → Adapters and providers for Jira, GitHub, and TestLink under `06-integrations/`, plus a live TestLink MCP server wired up in `.mcp.json`
 - **Multiple Input Sources** → Support for BRD, PRD, Figma designs, API documentation, screenshots, and other requirement documents
 - **Test Artifact Generation** → Markdown, Excel outputs for test cases, plans, gap analysis, and RTM
 - **Traceability Matrix** → RTM for mapping test cases to requirements and ensuring complete coverage
@@ -107,11 +112,25 @@ QA-AI-Framework/
 ├── README.md                          # This file
 ├── UI-GETTING-STARTED.md              # Getting-started guide for the 08-ui web app
 ├── UI-SUMMARY.md                      # Summary/overview of the 08-ui web app
+├── .mcp.json                          # Configures the TestLink MCP server (docker-based stdio server)
+│
+├── 00-framework/                      # Orchestration contract / governance layer
+│   ├── README.md                      # Explains how the three manifest files relate
+│   ├── FrameworkManifest.md           # Framework architecture, principles, scope, lifecycle
+│   ├── ComponentCatalog.md            # Inventory of every component (orchestrators/agents/prompts/standards/templates/evaluators/integrations/outputs)
+│   ├── DependencyMap.md               # Orchestrator → Agent → Prompt → Standard → Template → Output chains
+│   └── WorkflowManifest.md            # Empty placeholder — intended to list orchestrator trigger conditions
 │
 ├── MasterQAOrchestrator/              # Root-level orchestrator definitions
 │   ├── FunctionalTestCaseOrchestrator.md  # Drives the Functional Test Case workflow end-to-end
 │   ├── TestPlanOrchestrator.md            # Drives the Test Plan workflow end-to-end
-│   └── RTMOrchestrator.md                 # Drives RTM creation (once) and incremental, row-level updates thereafter
+│   ├── RTMOrchestrator.md                 # Drives RTM creation (once) and incremental, row-level updates thereafter
+│   ├── AutomationOrchestrator.md          # Top-level router: web vs. mobile, then which automation tool
+│   ├── PlaywrightAutomationOrchestrator.md    # Playwright TS/JS/Java automation generation
+│   ├── CypressAutomationOrchestrator.md       # Cypress JavaScript automation generation
+│   ├── SeleniumAutomationOrchestrator.md      # Selenium Java automation generation
+│   ├── WebdriverIOAutomationOrchestrator.md   # WebdriverIO JavaScript automation generation
+│   └── AppiumAutomationOrchestrator.md        # Appium Java mobile automation generation
 │
 ├── 01-docs/                           # Input Knowledge
 │   ├── BRD/                           # Business Requirements Documents
@@ -124,7 +143,7 @@ QA-AI-Framework/
 │   ├── ReleaseNotes/                  # Release notes and change logs
 │   └── Other Requirement Docs/        # Additional requirement documentation
 │
-├── 02-templates/                      # Reusable Output Formats (15 templates)
+├── 02-templates/                      # Reusable Output Formats (17 templates)
 │   ├── TestPlan.md
 │   ├── TestCase.md
 │   ├── SecurityTestcase.md
@@ -136,12 +155,14 @@ QA-AI-Framework/
 │   ├── DefectReport.md
 │   ├── AutomationScript.md
 │   ├── AutomationFramework.md
+│   ├── AppiumFramework.md             # Appium mobile framework scaffold template
+│   ├── WebdriverIOFramework.md        # WebdriverIO framework scaffold template
 │   ├── PageObject.md
 │   ├── TestData.md
 │   ├── FinalSummary.md
 │   └── _README_Template.md
 │
-├── 03-standards/                      # QA & Coding Standards (17 documents)
+├── 03-standards/                      # QA & Coding Standards (21 documents)
 │   ├── testing-standards.md
 │   ├── testcase-standards.md
 │   ├── testplan-standards.md
@@ -149,18 +170,23 @@ QA-AI-Framework/
 │   ├── code-review-standards.md
 │   ├── naming-conventions-standards.md
 │   ├── readme-standards.md
-│   ├── api-standards.md               # Empty placeholder
-│   ├── ui-standards.md                # Empty placeholder
 │   ├── accessibility-standards.md
-│   ├── performance-standards.md       # Empty placeholder
 │   ├── automation-standards.md
+│   ├── locator-standards.md
+│   ├── ui-standards.md
+│   ├── selenium-standards.md
+│   ├── appium-java-standards.md               # Populated
+│   ├── cypress-javascript-standards.md        # Populated
+│   ├── playwright-java-standards.md           # Populated
+│   ├── playwright-javascript-standards.md     # Populated
+│   ├── playwright-typescript-standards.md     # Populated
+│   ├── webdriverio-javascript-standards.md    # Populated
+│   ├── api-standards.md               # Empty placeholder
+│   ├── performance-standards.md       # Empty placeholder
 │   ├── execution-standards.md         # Empty placeholder
-│   ├── locator-standards.md           # Empty placeholder
-│   ├── playwright-typescript-standards.md        # Empty placeholder
-│   ├── selenium-standards.md          # Empty placeholder
 │   └── reporting-standards.md         # Empty placeholder
 │
-├── 04-prompts/                        # AI Behavior Definitions (17 prompts)
+├── 04-prompts/                        # AI Behavior Definitions (19 files)
 │   ├── master-prompt.md
 │   ├── requirement-analysis-prompt.md
 │   ├── functional-testcase-prompt.md
@@ -168,115 +194,147 @@ QA-AI-Framework/
 │   ├── gap-analysis-prompt.md
 │   ├── change-impact-prompt.md        # Change Impact Analysis prompt
 │   ├── rtm-prompt.md
-│   ├── ui-testcase-prompt.md          # Minimal placeholder
-│   ├── api-prompt.md                  # Minimal placeholder
-│   ├── security-prompt.md             # Minimal placeholder
+│   ├── ui-testcase-prompt.md
+│   ├── playwright-script-prompt.md
+│   ├── selenium-script-prompt.md
+│   ├── automation-prompt.md
+│   ├── api-prompt.md                  # Minimal (1 line) placeholder
+│   ├── security-prompt.md             # Minimal (1 line) placeholder
 │   ├── accessibility-prompt.md        # Empty placeholder
-│   ├── automation-prompt.md           # Empty placeholder
 │   ├── execution-prompt.md            # Empty placeholder
 │   ├── code-review-prompt.md          # Empty placeholder
-│   ├── playwright-script-prompt.md    # Empty placeholder
-│   ├── selenium-script-prompt.md      # Empty placeholder
-│   └── README_Prompt.md               # Empty placeholder
+│   ├── README_Prompt.md               # Empty placeholder
+│   ├── jira-sync-prompt.md            # Empty placeholder
+│   ├── testlink-sync-prompt.md        # Empty placeholder
+│   └── testrail-sync-prompt.md        # Empty placeholder
 │
-├── 05-agents/                         # Execution Logic (15 agents)
+├── 05-agents/                         # Execution Logic (29 agents)
 │   ├── requirement-analysis-agent.md
-│   ├── functional-agent.md
 │   ├── gap-analysis-agent.md
-│   ├── change-impact-agent.md         # Compares baseline vs. latest requirements, drives incremental regeneration
-│   ├── rtm-agent.md                   # Builds/maintains the RTM; incremental row-level updates only
-│   ├── ui-agent.md                    # Empty placeholder
+│   ├── functional-agent.md
+│   ├── ui-agent.md
+│   ├── change-impact-agent.md
+│   ├── rtm-agent.md
+│   ├── framework-detection-agent.md   # Reverse-engineers an existing automation project's conventions
+│   ├── playwright-typescript-agent.md
+│   ├── playwright-javascript-agent.md
+│   ├── playwright-java-agent.md
+│   ├── cypress-javascript-agent.md
+│   ├── selenium-agent.md
+│   ├── webdriverio-javascript-agent.md
+│   ├── appium-java-agent.md
+│   ├── automation-framework-typescript-agent.md
+│   ├── automation-framework-javascript-agent.md
+│   ├── automation-framework-java-agent.md
+│   ├── automation-framework-cypress-javascript-agent.md
+│   ├── automation-framework-selenium-java-agent.md
+│   ├── automation-framework-webdriverio-javascript-agent.md
+│   ├── automation-framework-appium-java-agent.md
 │   ├── api-agent.md                   # Empty placeholder
 │   ├── security-agent.md              # Empty placeholder
 │   ├── accessibility-agent.md         # Empty placeholder
-│   ├── automation-framework-agent.md  # Empty placeholder
 │   ├── testplan-gen-agent.md          # Empty placeholder
 │   ├── code-review-agent.md           # Empty placeholder
 │   ├── execution-agent.md             # Empty placeholder
-│   ├── playwright-agent.md            # Empty placeholder
-│   └── selenium-agent.md              # Empty placeholder
+│   ├── jira-sync-agent.md             # Empty placeholder
+│   ├── testlink-sync-agent.md         # Empty placeholder
+│   └── testrail-sync-agent.md         # Empty placeholder
 │
-├── 06-integrations/                   # MCP Connectors & External Systems
+├── 06-integrations/                   # External system integrations (adapters/providers/configs)
 │   ├── README.md
-│   ├── mcp-registry.json
-│   └── mcp-integration/
-│       ├── jira-mcp.md
-│       ├── figma-mcp.md
-│       ├── github-mcp.md
-│       ├── appium.mcp.md
-│       ├── testlink-mcp.md
-│       └── testrail-mcp.md
+│   ├── adapters/
+│   │   ├── jira-adapter.md
+│   │   ├── github-adapter.md
+│   │   ├── testlink-adapter.md
+│   │   └── testlink_export.py
+│   ├── configs/
+│   │   └── mcp-registry.json
+│   └── providers/
+│       ├── jira.md
+│       ├── github.md
+│       └── testlink.md
 │
 ├── 07-outputs/                        # Generated Deliverables (session-specific; not version-controlled)
 │   ├── RequirementAnalysis/           # Generated requirement analysis reports
-│   │   └── RequirementAnalysis.md
 │   ├── TestPlan/                      # Generated test plans
-│   │   ├── TestPlan.md
-│   │   └── TestPlan.pdf
 │   ├── TestCases/                     # Generated test cases (functional, UI, API, etc.)
-│   │   ├── FunctionalTestCases.md
-│   │   └── FunctionalTestCases.xlsx
 │   ├── GapAnalysis/                   # Gap analysis reports
-│   │   ├── GapAnalysis.md
-│   │   └── GapAnalysis.xlsx
-│   ├── ChangeImpact/                  # Change Impact Analysis reports (incremental runs)
-│   │   ├── ImpactAnalysis.md
-│   │   └── ImpactAnalysis.xlsx
-│   ├── RequirementTraceabilityMatrix/ # RTM — created once, updated incrementally thereafter
-│   │   ├── RTM.md
-│   │   └── RTM.xlsx
+│   ├── ChangeImpact/ / ImpactAnalysis/  # Change Impact Analysis reports (incremental runs)
+│   ├── RTM/ / RequirementTraceabilityMatrix/  # RTM — created once, updated incrementally thereafter
 │   ├── Reports/                       # Test reports and metrics
-│   └── Automation/                    # Automation recommendations and scripts
+│   ├── Automation/                    # Current-run automation output
+│   │   ├── Framework/                 # Scaffolded project (config, src/helper, src/support, .github/workflows)
+│   │   ├── PageObjects/
+│   │   ├── Scripts/                   # features/steps (BDD) or plain spec files
+│   │   └── docs/                      # Includes dom-snapshots/
+│   └── _archive/                      # Dated snapshots of prior automation runs, per framework
+│       ├── Automation-Appium-2026-08-20/
+│       ├── Automation-Cypress-2026-08-10/
+│       ├── Automation-Selenium-2026-08-10/
+│       ├── Automation-WebdriverIO-2026-08-20/
+│       ├── Automation-java-2026-08-05/
+│       ├── Automation-playwright-js-cucumber-2026-08-10/
+│       └── Automation-playwright-ts-cucumber-2026-08-14/
 │
 ├── 08-ui/                              # Next.js web UI for the framework (live orchestrator dashboard)
 │   ├── README.md / QUICKSTART.md / SETUP.md / ARCHITECTURE.md / INTEGRATION.md
 │   ├── UPLOAD-DOCS.md / UPLOAD-QUICK-START.md
 │   ├── .env.local                      # ANTHROPIC_API_KEY (git-ignored; required for live orchestrator runs)
 │   ├── src/
-│   │   ├── app/
-│   │   │   ├── page.tsx                # Dashboard: Orchestrator / Configuration / Execution / History / Upload tabs
-│   │   │   ├── layout.tsx
-│   │   │   └── api/
-│   │   │       ├── orchestrate/route.ts    # Streams the Functional Test Case / Test Plan orchestrator pipeline
-│   │   │       ├── clear-session/route.ts  # Deletes generated reports in 07-outputs without touching folder structure
-│   │   │       ├── upload/route.ts         # Uploads and auto-categorizes documents into 01-docs
-│   │   │       ├── config/route.ts
-│   │   │       └── execute/route.ts        # Legacy/mock execution endpoint (Configuration tab)
-│   │   ├── components/
-│   │   │   ├── MasterOrchestratorSection.tsx  # "Master QA Orchestrator" parent panel
-│   │   │   ├── OrchestratorPanel.tsx          # Reusable orchestrator run panel (used for both sub-orchestrators)
-│   │   │   ├── SelectionPanel.tsx / AdditionalOptions.tsx / ExecutionPanel.tsx / HistoryPanel.tsx / UploadPanel.tsx
-│   │   ├── lib/
-│   │   │   └── orchestrator.ts         # Server-side pipeline: loads CLAUDE.md + agents/prompts/templates, calls Claude, writes 07-outputs
+│   │   ├── app/                        # page.tsx, layout.tsx, api/ (orchestrate, clear-session, upload, config, execute)
+│   │   ├── components/                 # MasterOrchestratorSection, OrchestratorPanel, SelectionPanel, AdditionalOptions, ExecutionPanel, HistoryPanel, UploadPanel
+│   │   ├── lib/orchestrator.ts         # Server-side pipeline: loads CLAUDE.md + agents/prompts/templates, calls Claude, writes 07-outputs
 │   │   ├── store/agentStore.ts         # Zustand store (persisted execution history/config)
-│   │   ├── config/framework.ts         # Agent/Standard/Prompt catalog for the Configuration tab
-│   │   └── types/
+│   │   └── config/framework.ts         # Agent/Standard/Prompt catalog for the Configuration tab
 │   └── package.json                    # Includes @anthropic-ai/sdk, exceljs, mammoth
 │
-└── .venv/                             # Python virtual environment
+├── 09-evaluators/                      # Self-review / quality-gate layer
+│   ├── eval_agents/
+│   │   ├── testcase-evaluator-agent.md    # Scores/critiques generated Test Cases
+│   │   ├── testplan-evaluator-agent.md    # Scores/critiques generated Test Plans
+│   │   ├── rtm-evaluator-agent.md         # Scores/critiques the RTM
+│   │   ├── playwright-review-agent.md     # Reviews generated Playwright automation code
+│   │   └── selenium-review-agent.md       # Reviews generated Selenium automation code
+│   ├── eval_prompts/                   # One prompt per evaluator agent above
+│   ├── eval_standards/
+│   │   └── evaluation-standards.md     # Scoring rubric and approval-recommendation criteria
+│   ├── eval_outputs/                   # Generated evaluation reports (MissingScenarios, TestCoverageReport, PlaywrightReview, SeleniumReview, RTMEvaluation, TestPlanEvaluation)
+│   └── eval_templates/
+│
+├── LLMs/                                # Placeholder folders for LLM-specific setup/config docs
+│   ├── claude/                          # Empty
+│   ├── gemini/                          # Empty
+│   ├── github-copilot/                  # Empty
+│   ├── openai/                          # Empty
+│   └── other llms/                      # Empty
+│
+└── .venv/                              # Python virtual environment
 ```
 
 ### Major Folders
 
 | Folder | Purpose |
 |---|---|
+| 00-framework | Self-documentation of the framework's own architecture, component inventory, and dependency graph. |
 | 01-docs | Stores business and technical input documents including BRDs, PRDs, API specs, Figma designs, screenshots, and other requirement documentation. |
 | 02-templates | Contains reusable templates for all test artifacts (test cases, plans, gap analysis, RTM, automation scripts, etc.). |
-| 03-standards | Holds testing standards, QA guidelines, API standards, UI standards, automation guidelines, and naming conventions for consistent outputs. |
+| 03-standards | Holds testing standards, QA guidelines, per-stack automation standards, and naming conventions for consistent outputs. |
 | 04-prompts | Contains AI prompt definitions that guide agent behavior and reasoning for each testing discipline. |
-| 05-agents | Contains executable agent workflows that orchestrate test generation, analysis, and planning tasks. |
-| 06-integrations | Provides MCP (Model Context Protocol) integrations with external tools like Jira, Figma, GitHub, TestRail, Appium, and more. |
-| 07-outputs | Stores generated artifacts including test plans, test cases, gap analysis reports, and automation recommendations. |
+| 05-agents | Contains executable agent workflows that orchestrate test generation, analysis, planning, and automation-script generation tasks. |
+| 06-integrations | Provides adapters and providers for external tools (Jira, GitHub, TestLink) plus the MCP registry. |
+| 07-outputs | Stores generated artifacts including test plans, test cases, gap analysis reports, and automation frameworks/scripts. |
+| 09-evaluators | Stores the evaluator agents and reports that independently score already-generated artifacts. |
 
 ## Technology Stack
 The repository is primarily document- and workflow-oriented, with a live Next.js dashboard layered on top. Current elements observed in the repository include:
 - Markdown for documentation and generated reports
-- Python virtual environment for local execution, `.docx` parsing, and Excel/PDF export tasks
+- Python virtual environment for local execution, `.docx` parsing, TestLink export (`06-integrations/adapters/testlink_export.py`), and Excel/PDF export tasks
 - Next.js 14 + React 18 + TypeScript + Tailwind CSS for the 08-ui web dashboard
 - `@anthropic-ai/sdk` for live, server-side Claude API calls that drive the Orchestrator dashboard buttons
 - `mammoth` for extracting text from `.docx` requirement documents
 - `exceljs` for generating `.xlsx` outputs (Gap Analysis, Functional Test Cases) directly from the dashboard
 - Zustand for client-side dashboard state (persisted execution history/config)
+- A TestLink MCP server (Docker-based, stdio) configured in `.mcp.json`
 - Excel-compatible output generation for test case tables
 - VS Code workspace-based project structure
 
@@ -286,6 +344,7 @@ Before using the framework, ensure you have:
 - Python 3.x installed
 - A virtual environment (the repository already includes a local .venv folder)
 - Access to relevant input documents in the docs folders
+- Docker (only if you want to run the TestLink MCP server configured in `.mcp.json`)
 
 ## Installation
 
@@ -300,24 +359,24 @@ source .venv/bin/activate
 - Update or create prompt files in 04-prompts as needed for specialized workflows.
 - Configure agent behavior in 05-agents based on your project requirements.
 - Keep generated deliverables in 07-outputs organized by artifact type.
-- Set up MCP integrations in 06-integrations for external tool connectivity.
-- Follow the guidance in 03-standards/testing-standards.md for consistent test design.
+- Set up integrations in 06-integrations (adapters/providers) and the MCP registry for external tool connectivity.
+- Follow the guidance in 03-standards/testing-standards.md (and the relevant stack-specific standard) for consistent test/automation design.
 
 ## How to Use the Framework
 
 ### Quick Start (5 Steps)
 1. **Prepare Inputs** → Place requirement documents in 01-docs/BRD, 01-docs/PRD, 01-docs/Figma, 01-docs/API Docs folders
 2. **Run Requirement Analysis** → Use 05-agents/requirement-analysis-agent.md to correlate all inputs and identify business flows
-3. **Identify Gaps** → Use 04-prompts/gap-analysis-prompt.md to find missing requirements and coverage areas
-4. **Generate Test Plan** → Use 05-agents/testplan-gen-agent.md to create comprehensive test strategy
-5. **Generate Test Cases** → Use 05-agents/functional-agent.md, 05-agents/ui-agent.md, 05-agents/api-agent.md based on input type
+3. **Identify Gaps** → Use 05-agents/gap-analysis-agent.md + 04-prompts/gap-analysis-prompt.md to find missing requirements and coverage areas
+4. **Generate Test Plan** → Use MasterQAOrchestrator/TestPlanOrchestrator.md to create comprehensive test strategy
+5. **Generate Test Cases** → Use 05-agents/functional-agent.md, 05-agents/ui-agent.md based on input type (API/Security/Accessibility agents are currently empty placeholders)
 
 ### Extended Workflow
 1. **Requirement Analysis** (05-agents/requirement-analysis-agent.md)
    - Correlate BRD, PRD, Jira stories, acceptance criteria
    - Identify business rules, user journeys, and validations
-   
-2. **Gap Analysis** (04-prompts/gap-analysis-prompt.md)
+
+2. **Gap Analysis** (05-agents/gap-analysis-agent.md, 04-prompts/gap-analysis-prompt.md)
    - Identify missing requirements and business rules
    - Report missing validations, permissions, exception handling
    - Generate Requirement Gap Report
@@ -328,7 +387,7 @@ source .venv/bin/activate
    - Determine which downstream artifacts (Test Plan, Functional/API/UI Test Cases, RTM, Automation) need regeneration vs. update vs. no action
    - Generate ImpactAnalysis.md to drive incremental (append-only) regeneration instead of starting over
 
-3. **Test Planning** (05-agents/testplan-gen-agent.md)
+3. **Test Planning** (MasterQAOrchestrator/TestPlanOrchestrator.md)
    - Define test strategy and scope
    - Identify test types (functional, UI, API, security, performance, accessibility)
    - Create smoke and regression suites
@@ -336,17 +395,22 @@ source .venv/bin/activate
 4. **Test Case Generation**
    - **Functional Cases** → Use 05-agents/functional-agent.md for business logic validation
    - **UI Cases** → Use 05-agents/ui-agent.md for form validation, navigation, responsive design
-   - **API Cases** → Use 05-agents/api-agent.md for request/response, status codes, error handling
-   - **Security Cases** → Use 05-agents/security-agent.md for vulnerability and compliance testing
-   - **Accessibility Cases** → Use 05-agents/accessibility-agent.md for WCAG compliance and accessibility testing
-   - **Automation Cases** → Use 05-agents/automation-framework-agent.md (empty placeholder) with 04-prompts/automation-prompt.md (empty placeholder) for automation-ready test design
+   - **API/Security/Accessibility Cases** → 05-agents/api-agent.md, security-agent.md, accessibility-agent.md exist as empty placeholders today; their prompts (api-prompt.md, security-prompt.md) and standards (accessibility-standards.md) are populated
 
-5. **Traceability & Documentation**
-   - Generate RTM mapping test cases to requirements
+5. **Automation Script Generation**
+   - Use MasterQAOrchestrator/AutomationOrchestrator.md to route to the tool-specific orchestrator (Playwright, Cypress, Selenium, WebdriverIO, Appium)
+   - Generates Page Objects, spec/test files, test data/fixtures, and a CI/CD pipeline into `07-outputs/Automation/` (or a supplied `<target_path>`)
+
+6. **Traceability & Documentation**
+   - Generate RTM mapping test cases to requirements (05-agents/rtm-agent.md, MasterQAOrchestrator/RTMOrchestrator.md)
    - Create test documentation using 02-templates templates
    - Export test cases to Excel for wider distribution
 
-6. **Test Execution** (04-prompts/execution-prompt.md)
+7. **Self-Evaluation** (09-evaluators/)
+   - Run the relevant evaluator agent (testcase, testplan, RTM, Playwright review, Selenium review) against already-generated artifacts
+   - Review the scored report in `09-evaluators/eval_outputs/` before sign-off
+
+8. **Test Execution** (04-prompts/execution-prompt.md — empty placeholder; 05-agents/execution-agent.md — empty placeholder)
    - Track test execution and results
    - Report defects with evidence using 02-templates/DefectReport.md
    - Generate test reports and metrics
@@ -355,36 +419,84 @@ source .venv/bin/activate
 
 | Agent | Agent File | Prompt File | Responsibility |
 |---|---|---|---|
-| Functional Test Case Orchestrator | MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md (+ 04-prompts/master-prompt.md) | 04-prompts/master-prompt.md | Orchestrates the end-to-end Functional Test Case workflow, routing to the correct agent/prompt/template/standard combination. Also runnable as a one-click button from the 08-ui dashboard. |
-| Test Plan Orchestrator | MasterQAOrchestrator/TestPlanOrchestrator.md (+ 04-prompts/master-prompt.md) | 04-prompts/testplan-gen-prompt.md | Orchestrates the end-to-end Test Plan workflow (Requirement Analysis → Gap Analysis → Test Plan). Also runnable as a one-click button from the 08-ui dashboard; generates both `TestPlan.md` and `TestPlan.pdf`. |
-| RTM Orchestrator | MasterQAOrchestrator/RTMOrchestrator.md | 04-prompts/rtm-prompt.md | Generates the RTM once (first-time run) and thereafter only adds/updates/removes the specific rows affected by requirement or test-case changes, using Change Impact Analysis to detect what changed. Never regenerates or renumbers the RTM from scratch, and never touches other output folders without confirmation. |
-| Requirement Analysis Agent | 05-agents/requirement-analysis-agent.md | 04-prompts/requirement-analysis-prompt.md | Analyzes and correlates requirements across all input sources (BRD, PRD, Jira, Figma). |
-| Gap Analysis Agent | 05-agents/gap-analysis-agent.md | 04-prompts/gap-analysis-prompt.md | Identifies missing requirements, business rules, validations, and coverage gaps. |
-| Change Impact Analysis Agent | 05-agents/change-impact-agent.md | 04-prompts/change-impact-prompt.md | Compares the latest requirements against the previous baseline, classifies new/modified/deleted/clarified requirements, determines regeneration scope per artifact, and drives incremental (append-only) updates to Functional Test Cases, Test Plan sections, and the RTM. |
-| RTM Agent | 05-agents/rtm-agent.md | 04-prompts/rtm-prompt.md | Builds end-to-end requirement-to-defect traceability on first run; on later runs, only adds/updates/removes the RTM rows tied to changed requirements or test cases. |
-| Functional Test Case Agent | 05-agents/functional-agent.md | 04-prompts/functional-testcase-prompt.md | Generates comprehensive functional test cases including positive, negative, boundary, and exception scenarios. |
-| Test Plan Agent | 05-agents/testplan-gen-agent.md (empty placeholder) | 04-prompts/testplan-gen-prompt.md | Generates test strategy, comprehensive test planning, and test execution roadmap. |
-| UI Test Case Agent | 05-agents/ui-agent.md (empty placeholder) | 04-prompts/ui-testcase-prompt.md | Focuses on UI and user journey validation, form validations, and responsive behavior from Figma designs. |
-| API Agent | 05-agents/api-agent.md (empty placeholder) | 04-prompts/api-prompt.md | Covers API validation, request/response behavior, status codes, and integration testing. |
-| Security Agent | 05-agents/security-agent.md (empty placeholder) | 04-prompts/security-prompt.md | Supports security-focused test scenarios, vulnerability testing, and compliance validation. |
-| Accessibility Agent | 05-agents/accessibility-agent.md (empty placeholder) | 04-prompts/accessibility-prompt.md | Identifies missing accessibility requirements, WCAG compliance gaps, and accessibility test scenarios. |
+| Functional Test Case Orchestrator | MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md | 04-prompts/master-prompt.md | Orchestrates the end-to-end Functional Test Case workflow. Also runnable as a one-click button from the 08-ui dashboard. |
+| Test Plan Orchestrator | MasterQAOrchestrator/TestPlanOrchestrator.md | 04-prompts/testplan-gen-prompt.md | Orchestrates the end-to-end Test Plan workflow (Requirement Analysis → Gap Analysis → Test Plan). Also runnable as a one-click button from the 08-ui dashboard; generates both `TestPlan.md` and `TestPlan.pdf`. |
+| RTM Orchestrator | MasterQAOrchestrator/RTMOrchestrator.md | 04-prompts/rtm-prompt.md | Generates the RTM once, then only adds/updates/removes the specific rows affected by requirement or test-case changes. |
+| Automation Orchestrator (router) | MasterQAOrchestrator/AutomationOrchestrator.md | — | Determines web vs. mobile and which automation tool, then hands off entirely to the matching tool orchestrator below. |
+| Playwright Automation Orchestrator | MasterQAOrchestrator/PlaywrightAutomationOrchestrator.md | 04-prompts/playwright-script-prompt.md | Drives Playwright automation generation (TypeScript/JavaScript/Java). |
+| Cypress Automation Orchestrator | MasterQAOrchestrator/CypressAutomationOrchestrator.md | — | Drives Cypress (plain JavaScript) automation generation. |
+| Selenium Automation Orchestrator | MasterQAOrchestrator/SeleniumAutomationOrchestrator.md | 04-prompts/selenium-script-prompt.md | Drives Selenium (Java + TestNG, POM) automation generation. |
+| WebdriverIO Automation Orchestrator | MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md | — | Drives WebdriverIO (JavaScript) automation generation. |
+| Appium Automation Orchestrator | MasterQAOrchestrator/AppiumAutomationOrchestrator.md | — | Drives Appium (Java) mobile automation generation. |
+| Requirement Analysis Agent | 05-agents/requirement-analysis-agent.md (137 lines) | 04-prompts/requirement-analysis-prompt.md | Analyzes and correlates requirements across all input sources (BRD, PRD, Jira, Figma). |
+| Gap Analysis Agent | 05-agents/gap-analysis-agent.md (239 lines) | 04-prompts/gap-analysis-prompt.md | Identifies missing requirements, business rules, validations, and coverage gaps. |
+| Change Impact Analysis Agent | 05-agents/change-impact-agent.md (432 lines) | 04-prompts/change-impact-prompt.md | Compares latest requirements against the previous baseline and drives incremental updates to Test Cases, Test Plan, and RTM. |
+| RTM Agent | 05-agents/rtm-agent.md (301 lines) | 04-prompts/rtm-prompt.md | Builds end-to-end requirement-to-defect traceability on first run; incremental row-level updates thereafter. |
+| Functional Test Case Agent | 05-agents/functional-agent.md (156 lines) | 04-prompts/functional-testcase-prompt.md | Generates comprehensive functional test cases including positive, negative, boundary, and exception scenarios. |
+| UI Test Case Agent | 05-agents/ui-agent.md (172 lines) | 04-prompts/ui-testcase-prompt.md | UI and user-journey validation, form validations, and responsive behavior from Figma designs. |
+| Framework Detection Agent | 05-agents/framework-detection-agent.md (344 lines) | — | Reverse-engineers an existing automation project's conventions for "add to existing framework" mode. |
+| Playwright Agents | playwright-typescript-agent.md (239), playwright-javascript-agent.md (209), playwright-java-agent.md (220) | 04-prompts/playwright-script-prompt.md (218) | Generate Playwright Page Objects, feature files/step definitions or test classes, and spec/test files per stack. |
+| Cypress Agent | 05-agents/cypress-javascript-agent.md (207 lines) | — | Generates Cypress (plain JavaScript, ES Modules) selectors, constants, static-class Page Objects, fixtures, and spec files. |
+| Selenium Agent | 05-agents/selenium-agent.md (214 lines) | 04-prompts/selenium-script-prompt.md (71) | Generates Selenium Page Objects (`@FindBy`/`PageFactory.initElements()`) and TestNG test classes. |
+| WebdriverIO Agent | 05-agents/webdriverio-javascript-agent.md (219 lines) | — | Generates WebdriverIO (JavaScript) Page Objects and spec files. |
+| Appium Agent | 05-agents/appium-java-agent.md (242 lines) | — | Generates Appium (Java) mobile Page Objects and TestNG test classes for Android/iOS. |
+| Automation Framework Agents (6) | automation-framework-typescript-agent.md (215), -javascript-agent.md (183), -java-agent.md (141), -cypress-javascript-agent.md (151), -selenium-java-agent.md (145), -webdriverio-javascript-agent.md (199), -appium-java-agent.md (189) | — | Scaffold a brand-new automation framework per stack, using `02-templates/AutomationFramework.md` / `AppiumFramework.md` / `WebdriverIOFramework.md` and the matching stack standard. |
+| API Agent | 05-agents/api-agent.md — **empty placeholder** | 04-prompts/api-prompt.md — minimal (1 line) placeholder | Reserved for API validation, request/response behavior, status codes, integration testing. |
+| Security Agent | 05-agents/security-agent.md — **empty placeholder** | 04-prompts/security-prompt.md — minimal (1 line) placeholder | Reserved for security-focused test scenarios, vulnerability testing, compliance validation. |
+| Accessibility Agent | 05-agents/accessibility-agent.md — **empty placeholder** | 04-prompts/accessibility-prompt.md — **empty placeholder** | Reserved for WCAG compliance and accessibility test scenarios (03-standards/accessibility-standards.md, 552 lines, is fully populated). |
+| Test Plan Agent | 05-agents/testplan-gen-agent.md — **empty placeholder** | 04-prompts/testplan-gen-prompt.md (528 lines, populated) | Test strategy and planning logic currently lives in the TestPlanOrchestrator rather than in this agent file. |
+| Code Review Agent | 05-agents/code-review-agent.md — **empty placeholder** | 04-prompts/code-review-prompt.md — **empty placeholder** | Reserved for automated code review against 03-standards/code-review-standards.md (351 lines, populated). |
+| Execution Agent | 05-agents/execution-agent.md — **empty placeholder** | 04-prompts/execution-prompt.md — **empty placeholder** | Reserved for test execution, results tracking, and defect reporting. |
+| Jira / TestLink / TestRail Sync Agents | jira-sync-agent.md, testlink-sync-agent.md, testrail-sync-agent.md — all **empty placeholders** | jira-sync-prompt.md, testlink-sync-prompt.md, testrail-sync-prompt.md — all **empty placeholders** | Reserved for syncing generated artifacts to external test-management tools. |
 
-| Automation Agent | 05-agents/automation-agent.md (empty placeholder) | 04-prompts/automation-prompt.md | Designs automation-ready test cases and provides framework recommendations. |
-| Automation Framework Agent | 05-agents/automation-framework-typescript-agent.md, 05-agents/automation-framework-javascript-agent.md, 05-agents/automation-framework-java-agent.md, 05-agents/automation-framework-cypress-javascript-agent.md, 05-agents/automation-framework-selenium-java-agent.md | (none yet) | Scaffolds a brand-new automation framework (Playwright TS/JS/Java, Cypress JS, or Selenium Java) per `02-templates/AutomationFramework.md` and the matching stack standard. |
-| Code Review Agent | 05-agents/code-review-agent.md (empty placeholder) | 04-prompts/code-review-prompt.md (empty placeholder) | Reserved for automated code review against 03-standards/code-review-standards.md. |
-| Playwright Agents | 05-agents/playwright-typescript-agent.md, 05-agents/playwright-javascript-agent.md, 05-agents/playwright-java-agent.md | 04-prompts/playwright-script-prompt.md (empty placeholder) | Generate Playwright Page Objects, feature files/step definitions or test classes, and spec/test files per stack. |
-| Cypress Agent | 05-agents/cypress-javascript-agent.md | (none yet) | Generates Cypress (plain JavaScript, ES Modules) selectors, constants, static-class Page Objects, fixtures, and spec files per `03-standards/cypress-javascript-standards.md`. |
-| Selenium Agent | 05-agents/selenium-agent.md | 04-prompts/selenium-script-prompt.md | Generates Selenium Page Objects (`@FindBy`/`PageFactory.initElements()`) and TestNG test classes per `03-standards/selenium-standards.md`. |
-| Execution Agent | 05-agents/execution-agent.md (empty placeholder) | 04-prompts/execution-prompt.md (empty placeholder) | Drives test execution, results tracking, and defect reporting. |
+## 00-framework — Orchestration Contract Layer
+`00-framework/` is the framework's self-documentation layer, separate from the requirement/test artifacts it produces in `07-outputs/`:
+
+| File | Status | Purpose |
+|---|---|---|
+| `FrameworkManifest.md` | Populated (6.8 KB) | Authoritative definition of the framework's architecture, objectives, principles, execution lifecycle, and folder responsibilities. |
+| `ComponentCatalog.md` | Populated (10.8 KB) | Inventory of every component currently implemented — orchestrators, agents, prompts, standards, templates, evaluators, integrations, outputs, LLM components. |
+| `DependencyMap.md` | Populated (4.9 KB) | Documents Orchestrator → Agent → Prompt → Standard → Template → Output → Evaluator dependency chains. |
+| `WorkflowManifest.md` | **Empty placeholder** | Intended to list every root orchestrator workflow and its trigger conditions; not yet written. |
+| `README.md` | Populated | Explains the reading order and relationship between the three manifest files above. Note: this file's own "Status" note (calling all three manifests placeholders) is stale relative to `FrameworkManifest.md`/`ComponentCatalog.md`/`DependencyMap.md`, which are in fact populated; only `WorkflowManifest.md` remains empty. |
+
+## 09-evaluators — Self-Evaluation / Quality-Gate Layer
+`09-evaluators/` is a new, fully populated subsystem that independently scores and critiques artifacts already produced elsewhere in the framework — it never generates new test cases, plans, or code itself.
+
+| Evaluator Agent | Lines | Checks |
+|---|---|---|
+| `eval_agents/testcase-evaluator-agent.md` | 139 | Scores coverage, correctness, traceability, and standards compliance of generated Test Cases; detects missing, duplicate, orphan, or ambiguous cases and naming-convention violations. Produces a scored evaluation report with an approval recommendation. |
+| `eval_agents/testplan-evaluator-agent.md` | 137 | Scores generated Test Plans against `03-standards/testplan-standards.md` and `02-templates/TestPlan.md`. |
+| `eval_agents/rtm-evaluator-agent.md` | 141 | Scores the RTM for completeness and correctness of requirement-to-test-case-to-defect traceability. |
+| `eval_agents/playwright-review-agent.md` | 141 | Reviews generated Playwright automation code against `03-standards/playwright-*-standards.md`. |
+| `eval_agents/selenium-review-agent.md` | 141 | Reviews generated Selenium automation code against `03-standards/selenium-standards.md`. |
+
+Supporting folders: `eval_prompts/` (one populated prompt per evaluator agent, ~96–115 lines each), `eval_standards/evaluation-standards.md` (487 lines — the shared scoring rubric and approval criteria), `eval_outputs/` (generated reports: `TestCoverageReport.md/.xlsx`, `MissingScenarios.md/.xlsx`, `TestPlanEvaluation.md`, `RTMEvaluation.md`, `PlaywrightReview.md`, `SeleniumReview.md`), and an empty `eval_templates/` folder.
+
+## LLMs/
+A new top-level folder with subfolders for `claude/`, `gemini/`, `github-copilot/`, `openai/`, and `other llms/`, intended to hold LLM-specific setup/config notes. All five subfolders are currently empty — no content has been added yet.
 
 ## Folder Structure
 
 ```text
 QA-AI-Framework/
+├── 00-framework/
+│   ├── FrameworkManifest.md
+│   ├── ComponentCatalog.md
+│   ├── DependencyMap.md
+│   ├── WorkflowManifest.md
+│   └── README.md
+│
 ├── MasterQAOrchestrator/
 │   ├── FunctionalTestCaseOrchestrator.md
 │   ├── TestPlanOrchestrator.md
-│   └── RTMOrchestrator.md
+│   ├── RTMOrchestrator.md
+│   ├── AutomationOrchestrator.md
+│   ├── PlaywrightAutomationOrchestrator.md
+│   ├── CypressAutomationOrchestrator.md
+│   ├── SeleniumAutomationOrchestrator.md
+│   ├── WebdriverIOAutomationOrchestrator.md
+│   └── AppiumAutomationOrchestrator.md
 │
 ├── 01-docs/
 │   ├── BRD/
@@ -397,7 +509,7 @@ QA-AI-Framework/
 │   ├── ReleaseNotes/
 │   └── Other Requirement Docs/
 │
-├── 02-templates/
+├── 02-templates/                      # 17 files
 │   ├── TestPlan.md
 │   ├── TestCase.md
 │   ├── SecurityTestcase.md
@@ -409,99 +521,59 @@ QA-AI-Framework/
 │   ├── DefectReport.md
 │   ├── AutomationScript.md
 │   ├── AutomationFramework.md
+│   ├── AppiumFramework.md
+│   ├── WebdriverIOFramework.md
 │   ├── PageObject.md
 │   ├── TestData.md
 │   ├── FinalSummary.md
 │   └── _README_Template.md
 │
-├── 03-standards/                      # 17 files — several are empty placeholders (see Coding and Testing Standards)
-│   ├── testing-standards.md
-│   ├── testcase-standards.md
-│   ├── testplan-standards.md
-│   ├── rtm-standards.md
-│   ├── code-review-standards.md
-│   ├── naming-conventions-standards.md
-│   ├── readme-standards.md
-│   ├── automation-standards.md
-│   ├── api-standards.md
-│   ├── ui-standards.md
-│   ├── accessibility-standards.md
-│   ├── performance-standards.md
-│   ├── execution-standards.md
-│   ├── locator-standards.md
-│   ├── playwright-typescript-standards.md
-│   ├── selenium-standards.md
-│   └── reporting-standards.md
+├── 03-standards/                      # 21 files — see Coding and Testing Standards
 │
-├── 04-prompts/                        # 17 files — several are empty placeholders (see Available Agents)
-│   ├── master-prompt.md
-│   ├── requirement-analysis-prompt.md
-│   ├── functional-testcase-prompt.md
-│   ├── testplan-gen-prompt.md
-│   ├── gap-analysis-prompt.md
-│   ├── change-impact-prompt.md
-│   ├── rtm-prompt.md
-│   ├── ui-testcase-prompt.md
-│   ├── api-prompt.md
-│   ├── security-prompt.md
-│   ├── accessibility-prompt.md
-│   ├── automation-prompt.md
-│   ├── execution-prompt.md
-│   ├── code-review-prompt.md
-│   ├── playwright-script-prompt.md
-│   ├── selenium-script-prompt.md
-│   └── README_Prompt.md
+├── 04-prompts/                        # 19 files — see Available Agents
 │
-├── 05-agents/                          # 15 files — several are empty placeholders (see Available Agents)
-│   ├── requirement-analysis-agent.md
-│   ├── gap-analysis-agent.md
-│   ├── functional-agent.md
-│   ├── change-impact-agent.md
-│   ├── rtm-agent.md
-│   ├── testplan-gen-agent.md
-│   ├── ui-agent.md
-│   ├── api-agent.md
-│   ├── security-agent.md
-│   ├── accessibility-agent.md
-│   ├── automation-framework-agent.md
-│   ├── code-review-agent.md
-│   ├── execution-agent.md
-│   ├── playwright-agent.md
-│   └── selenium-agent.md
+├── 05-agents/                         # 29 files — see Available Agents
 │
 ├── 06-integrations/
 │   ├── README.md
-│   ├── mcp-registry.json
-│   └── mcp-integration/
-│       ├── jira-mcp.md
-│       ├── figma-mcp.md
-│       ├── github-mcp.md
-│       ├── appium.mcp.md
-│       ├── testlink-mcp.md
-│       └── testrail-mcp.md
+│   ├── adapters/
+│   │   ├── jira-adapter.md
+│   │   ├── github-adapter.md
+│   │   ├── testlink-adapter.md
+│   │   └── testlink_export.py
+│   ├── configs/
+│   │   └── mcp-registry.json
+│   └── providers/
+│       ├── jira.md
+│       ├── github.md
+│       └── testlink.md
 │
 ├── 07-outputs/
 │   ├── RequirementAnalysis/
-│   │   └── RequirementAnalysis.md
 │   ├── TestPlan/
-│   │   ├── TestPlan.md
-│   │   └── TestPlan.pdf
 │   ├── TestCases/
-│   │   ├── FunctionalTestCases.md
-│   │   └── FunctionalTestCases.xlsx
 │   ├── GapAnalysis/
-│   │   ├── GapAnalysis.md
-│   │   └── GapAnalysis.xlsx
-│   ├── ChangeImpact/
-│   │   ├── ImpactAnalysis.md
-│   │   └── ImpactAnalysis.xlsx
-│   ├── RequirementTraceabilityMatrix/
-│   │   ├── RTM.md
-│   │   └── RTM.xlsx
+│   ├── ChangeImpact/ / ImpactAnalysis/
+│   ├── RTM/ / RequirementTraceabilityMatrix/
 │   ├── Reports/
-│   └── Automation/
+│   ├── Automation/
+│   │   ├── Framework/
+│   │   ├── PageObjects/
+│   │   ├── Scripts/
+│   │   └── docs/
+│   └── _archive/                      # Dated per-framework snapshots
 │
 ├── 08-ui/                              # Live orchestrator dashboard (see Web UI section)
+│
+├── 09-evaluators/
+│   ├── eval_agents/
+│   ├── eval_prompts/
+│   ├── eval_standards/
+│   ├── eval_outputs/
+│   └── eval_templates/
+│
+├── LLMs/
+│   ├── claude/ / gemini/ / github-copilot/ / openai/ / other llms/
 │
 ├── CLAUDE.md
 ├── README.md
@@ -524,17 +596,16 @@ The framework consumes the following types of input documents:
 | Release notes and change logs | 01-docs/ReleaseNotes |
 | Other requirement documents | 01-docs/Other Requirement Docs |
 
-## MCP Integrations
-The framework includes Model Context Protocol (MCP) integrations for seamless connection with external tools:
+## Integrations
+`06-integrations/` was restructured from a single flat `mcp-integration/` folder into adapters, providers, and configs:
 
-| Integration | File | Purpose |
-|---|---|---|
-| Jira MCP | 06-integrations/mcp-integration/jira-mcp.md | Integrate with Jira for epic, story, and task management. |
-| Figma MCP | 06-integrations/mcp-integration/figma-mcp.md | Analyze Figma designs for UI test case generation. |
-| GitHub MCP | 06-integrations/mcp-integration/github-mcp.md | Track test cases and automation code in GitHub repositories. |
-| Appium MCP | 06-integrations/mcp-integration/appium-mcp.md | Mobile test automation integration with Appium. |
-| TestLink MCP | 06-integrations/mcp-integration/testlink-mcp.md | Manage test plans and cases with TestLink. |
-| TestRail MCP | 06-integrations/mcp-integration/testrail-mcp.md | Integration with TestRail for test management. |
+| Integration | Adapter | Provider Doc | Purpose |
+|---|---|---|---|
+| Jira | 06-integrations/adapters/jira-adapter.md | 06-integrations/providers/jira.md | Read epics/stories/acceptance criteria; map to test cases and traceability. |
+| GitHub | 06-integrations/adapters/github-adapter.md | 06-integrations/providers/github.md | Track test cases and automation code in GitHub repositories. |
+| TestLink | 06-integrations/adapters/testlink-adapter.md, adapters/testlink_export.py | 06-integrations/providers/testlink.md | Manage test plans/cases with TestLink; export helper script. |
+
+`06-integrations/configs/mcp-registry.json` holds the MCP registry configuration. The old `mcp-integration/` subfolder (with files like `jira-mcp.md`, `figma-mcp.md`, `appium.mcp.md`, `testrail-mcp.md`) no longer exists — Figma, Appium, and TestRail no longer have dedicated adapter/provider files, though a live TestLink MCP server is configured directly in the repo root's `.mcp.json` (Docker-based stdio server).
 
 For detailed integration setup instructions, see [06-integrations/README.md](06-integrations/README.md).
 
@@ -546,10 +617,12 @@ For detailed integration setup instructions, see [06-integrations/README.md](06-
 | Test plans | 07-outputs/TestPlan |
 | Test cases (functional, UI, API, security, accessibility) | 07-outputs/TestCases |
 | Gap analysis reports | 07-outputs/GapAnalysis |
-| Change Impact Analysis reports (incremental runs) | 07-outputs/ChangeImpact |
-| Requirement Traceability Matrix (created once, updated incrementally) | 07-outputs/RequirementTraceabilityMatrix |
+| Change Impact Analysis reports (incremental runs) | 07-outputs/ChangeImpact, 07-outputs/ImpactAnalysis |
+| Requirement Traceability Matrix (created once, updated incrementally) | 07-outputs/RTM, 07-outputs/RequirementTraceabilityMatrix |
 | Test reports and metrics | 07-outputs/Reports |
-| Automation assets and scripts | 07-outputs/Automation |
+| Automation framework, Page Objects, scripts, docs | 07-outputs/Automation (Framework/, PageObjects/, Scripts/, docs/) |
+| Archived automation runs (dated, per framework) | 07-outputs/_archive |
+| Evaluation reports (test case coverage, test plan, RTM, Playwright/Selenium review) | 09-evaluators/eval_outputs |
 
 ## Reusable Templates
 The framework includes ready-to-use templates for all testing artifacts:
@@ -569,7 +642,9 @@ The framework includes ready-to-use templates for all testing artifacts:
 | RTM | 02-templates/RTM.md | Requirement Traceability Matrix for coverage tracking. |
 | Defect Report | 02-templates/DefectReport.md | Bug/defect documentation and tracking template. |
 | Automation Script | 02-templates/AutomationScript.md | Template for automation test script design and structure. |
-| Automation Framework | 02-templates/AutomationFramework.md | Automation framework setup and best practices template. |
+| Automation Framework | 02-templates/AutomationFramework.md | Automation framework setup and best practices template (web: Playwright/Cypress/Selenium/WebdriverIO). |
+| Appium Framework | 02-templates/AppiumFramework.md | Mobile automation framework scaffold template. |
+| WebdriverIO Framework | 02-templates/WebdriverIOFramework.md | WebdriverIO framework scaffold template. |
 | Page Object | 02-templates/PageObject.md | Template for Page Object Model classes used by automation scripts. |
 | Test Data | 02-templates/TestData.md | Template for structuring reusable test data sets across test cases. |
 | Final Summary | 02-templates/FinalSummary.md | Test execution summary and project completion report template. |
@@ -589,18 +664,23 @@ ls 05-agents/
 # View available prompts
 ls 04-prompts/
 
+# View evaluators
+ls 09-evaluators/eval_agents/
+
 # Check output artifacts
 ls 07-outputs/TestCases 07-outputs/TestPlan 07-outputs/Reports 07-outputs/Automation 07-outputs/GapAnalysis
 ```
 
 Complete QA workflow:
 
-1. **Requirement Analysis** → Use 05-agents/master-agent.md or 05-agents/requirement-analysis-agent.md to correlate inputs
-2. **Gap Identification** → Use 04-prompts/gap-analysis-prompt.md to identify missing coverage
-3. **Test Planning** → Use 05-agents/testplan-gen-agent.md to create strategy and test plan
-4. **Test Case Generation** → Use appropriate agents (05-agents/functional-agent.md, 05-agents/ui-agent.md, 05-agents/api-agent.md, 05-agents/security-agent.md, 05-agents/accessibility-agent.md) based on input type
-5. **Traceability** → Generate RTM using 02-templates/RTM.md to map test cases to requirements
-6. **Test Execution** → Use 04-prompts/execution-prompt.md to drive testing and report results
+1. **Requirement Analysis** → Use 05-agents/requirement-analysis-agent.md to correlate inputs
+2. **Gap Identification** → Use 05-agents/gap-analysis-agent.md + 04-prompts/gap-analysis-prompt.md to identify missing coverage
+3. **Test Planning** → Use MasterQAOrchestrator/TestPlanOrchestrator.md to create strategy and test plan
+4. **Test Case Generation** → Use available agents (05-agents/functional-agent.md, 05-agents/ui-agent.md); API/Security/Accessibility agents are placeholders today
+5. **Automation Generation** → Use MasterQAOrchestrator/AutomationOrchestrator.md to route to Playwright/Cypress/Selenium/WebdriverIO/Appium
+6. **Traceability** → Generate RTM using MasterQAOrchestrator/RTMOrchestrator.md to map test cases to requirements
+7. **Self-Evaluation** → Run the relevant agent in 09-evaluators/eval_agents/ against already-generated artifacts
+8. **Test Execution** → 04-prompts/execution-prompt.md and 05-agents/execution-agent.md are reserved (currently empty placeholders) for driving testing and reporting results
 
 Example export workflow for generated test case tables:
 
@@ -625,22 +705,36 @@ The repository includes comprehensive standards guides:
 |---|---|---|
 | Testing Standards | 03-standards/testing-standards.md | Traceable and reusable test cases, positive/negative/alternate/exception coverage. |
 | Test Case Standards | 03-standards/testcase-standards.md | Test case design, structure, and quality criteria. |
-| API Standards | 03-standards/api-standards.md | API testing methodologies, request/response validation, and integration testing. |
-| UI Standards | 03-standards/ui-standards.md | UI testing, form validation, responsive behavior, and accessibility requirements. |
-| Automation Standards | 03-standards/automation-standards.md | Best practices for test automation, frameworks, and scripting. |
+| Test Plan Standards | 03-standards/testplan-standards.md | Test strategy and planning document structure. |
+| RTM Standards | 03-standards/rtm-standards.md | Traceability matrix structure and update rules. |
+| Code Review Standards | 03-standards/code-review-standards.md | Code review checklist and criteria for generated automation code. |
+| UI Standards | 03-standards/ui-standards.md | UI testing, form validation, responsive behavior. |
+| Automation Standards | 03-standards/automation-standards.md | Cross-cutting best practices for test automation, frameworks, and scripting. |
+| Locator Standards | 03-standards/locator-standards.md | Element locator strategy conventions used by automation agents. |
+| Selenium Standards | 03-standards/selenium-standards.md | Selenium/Java Page Object Model and TestNG conventions. |
+| Appium (Java) Standards | 03-standards/appium-java-standards.md | Mobile automation (Android/iOS) conventions for Appium + Java. |
+| Cypress (JavaScript) Standards | 03-standards/cypress-javascript-standards.md | Cypress plain-JavaScript/ES-Modules conventions. |
+| Playwright (Java) Standards | 03-standards/playwright-java-standards.md | Playwright Java/TestNG conventions. |
+| Playwright (JavaScript) Standards | 03-standards/playwright-javascript-standards.md | Playwright JavaScript conventions. |
+| Playwright (TypeScript) Standards | 03-standards/playwright-typescript-standards.md | Playwright TypeScript/Cucumber conventions. |
+| WebdriverIO (JavaScript) Standards | 03-standards/webdriverio-javascript-standards.md | WebdriverIO JavaScript conventions. |
 | Accessibility Standards | 03-standards/accessibility-standards.md | WCAG compliance and accessibility testing guidelines. |
-| Performance Standards | 03-standards/performance-standards.md | Load, stress, spike, soak, and scalability testing guidelines. |
 | Naming Conventions | 03-standards/naming-conventions-standards.md | Standardized naming for test cases, requirement IDs, files, folders, and artifacts (e.g., `TC_<Module>_<Feature>_<Sequence>`). |
 | Readme Standards | 03-standards/readme-standards.md | Documentation and readme formatting guidelines. |
+| API Standards | 03-standards/api-standards.md | **Empty placeholder.** |
+| Performance Standards | 03-standards/performance-standards.md | **Empty placeholder.** |
+| Execution Standards | 03-standards/execution-standards.md | **Empty placeholder.** |
+| Reporting Standards | 03-standards/reporting-standards.md | **Empty placeholder.** |
 
 Key emphasis areas:
 - Traceable and reusable test cases
 - Positive, negative, alternate, and exception coverage
 - Clear priority and severity classification
 - Boundary and edge-case testing
-- Automation readiness
+- Automation readiness across five automation stacks
 - Accessibility compliance
 - Security test coverage
+- Independent self-evaluation before sign-off (09-evaluators/)
 
 ## Best Practices
 - Keep prompts (04-prompts/) focused and reusable across multiple projects.
@@ -649,9 +743,10 @@ Key emphasis areas:
 - Use 02-templates templates for consistent output formatting across test artifacts.
 - Correlate requirements across multiple sources before generating test cases to minimize duplication.
 - Document assumptions and clearly identify gaps when requirements are incomplete.
-- Enable MCP integrations (06-integrations/) early for seamless tool connectivity.
-- Follow 03-standards guidelines for naming conventions and test design consistency.
+- Configure external integrations (06-integrations/) early for seamless tool connectivity.
+- Follow 03-standards guidelines (general and stack-specific) for naming conventions and test/automation design consistency.
 - Review and customize agent workflows (05-agents/) for your specific project context.
+- Run the relevant evaluator in 09-evaluators/ before treating generated artifacts as final.
 
 ## Extending the Framework
 To extend the framework:
@@ -659,39 +754,46 @@ To extend the framework:
 2. Create a corresponding agent file in 05-agents/ to execute the prompt logic.
 3. Add supporting templates in 02-templates/ for consistent output format.
 4. Define the expected output location under 07-outputs/ organized by artifact type.
-5. Add integration files in 06-integrations/mcp-integration/ if connecting external tools.
-6. Update relevant standards in 03-standards/ if introducing new testing methodologies.
-7. Update this README if the workflow or folder structure changes.
+5. Add adapter/provider files under 06-integrations/adapters and 06-integrations/providers if connecting an external tool, and register it in 06-integrations/configs/mcp-registry.json.
+6. Update relevant standards in 03-standards/ if introducing new testing methodologies or a new automation stack.
+7. Add a matching evaluator agent/prompt under 09-evaluators/ if the new artifact type should be independently reviewed.
+8. Update 00-framework/ComponentCatalog.md and DependencyMap.md to register the new component and its dependencies.
+9. Update this README if the workflow or folder structure changes.
 
 ## Troubleshooting
 - If a folder is missing, create it manually or re-run the repository scaffold steps.
 - If generated outputs are not visible, confirm the output path and file naming.
 - If Python dependencies are missing, activate the virtual environment and install them as needed.
+- If the TestLink MCP server in `.mcp.json` fails to start, confirm Docker is running and the `TESTLINK_URL` / `TESTLINK_API_KEY` values are current.
 
 ## Known Limitations
-- Prompt files (in 04-prompts/ folder) provide foundational instruction but may need customization for specific project domains
-- Agent workflows (in 05-agents/) are designed to be customized based on team-specific tooling and frameworks
-- No `05-agents/master-agent.md` file currently exists; orchestration is instead handled per-workflow via `MasterQAOrchestrator/*Orchestrator.md` files (`FunctionalTestCaseOrchestrator.md`, `TestPlanOrchestrator.md`, and `RTMOrchestrator.md` are defined — Gap Analysis, UI, API, Security, and Accessibility orchestrators are not yet wired in as separate orchestrator files)
-- Change Detection in all three orchestrators currently relies on presence/absence of prior output files and requirement-document changes under 01-docs; there is no automated diff/versioning mechanism, so change detection depends on the executing agent correctly comparing document state
-- The RTM Orchestrator's incremental, row-level update behavior depends on the rtm-agent correctly interpreting ImpactAnalysis.md's "Requirement Traceability Impact" and "RTM Impact" sections; there is no automated row-diffing mechanism enforcing this at the tooling level
-- Figma analysis includes MCP integration but may require additional design export processing
-- Example artifacts are primarily for Functional Test Cases with limited Figma Flow examples
-- MCP integrations require proper authentication setup before use
+- API, Security, Accessibility, Test Plan generation, Code Review, Execution, and all three sync agents (Jira/TestLink/TestRail) in 05-agents/ are currently empty placeholder files, even though several of their prompts/standards are populated
+- 04-prompts/accessibility-prompt.md, execution-prompt.md, code-review-prompt.md, README_Prompt.md, and the three sync prompts are empty placeholders; api-prompt.md and security-prompt.md are minimal 1-line placeholders
+- 03-standards/api-standards.md, performance-standards.md, execution-standards.md, and reporting-standards.md remain empty placeholders
+- 00-framework/WorkflowManifest.md is an empty placeholder (FrameworkManifest.md, ComponentCatalog.md, and DependencyMap.md are populated)
+- LLMs/ subfolders (claude, gemini, github-copilot, openai, other llms) exist but currently have no content
+- 09-evaluators/eval_templates/ exists but is currently empty
+- No `05-agents/master-agent.md` file currently exists; orchestration is instead handled per-workflow via `MasterQAOrchestrator/*Orchestrator.md` files — standalone Gap Analysis, UI, API, Security, and Accessibility request types are not yet wired in as separate orchestrator files
+- Change Detection in the orchestrators currently relies on presence/absence of prior output files and requirement-document changes under 01-docs; there is no automated diff/versioning mechanism, so change detection depends on the executing agent correctly comparing document state
+- The RTM Orchestrator's incremental, row-level update behavior depends on the rtm-agent correctly interpreting ImpactAnalysis.md's impact sections; there is no automated row-diffing mechanism enforcing this at the tooling level
+- Figma analysis has no dedicated adapter/provider file since the 06-integrations restructure (the old figma-mcp.md is gone); UI test case generation from Figma still relies on manual input under 01-docs/Figma
+- MCP integrations require proper authentication setup before use (the TestLink MCP server in `.mcp.json` needs valid `TESTLINK_URL`/`TESTLINK_API_KEY`)
 - No integrated test execution engine; execution tracking is currently manual or external tool-dependent
-- 07-outputs is not version-controlled by the framework itself; generated artifacts can be lost if removed outside of a session with no backing history
+- 07-outputs is not version-controlled by the framework itself; generated artifacts can be lost if removed outside of a session with no backing history (though 07-outputs/_archive retains dated snapshots of past automation runs)
 
 ## Future Enhancements
 Potential improvements include:
-- **Enhanced Prompt Engineering** → Refine and validate all agent prompts (04-prompts/) with real-world test data
-- **Automation Scripts** → Python/Node scripts for automated test case export, report generation, and Excel/PDF conversion
-- **Extended MCP Integrations** → Additional integrations with Azure DevOps, LinearApp, and other test management platforms
+- **Fill Remaining Placeholders** → Populate the API, Security, Accessibility, Test Plan generation, Code Review, Execution, and sync agents/prompts listed under Known Limitations
+- **WorkflowManifest.md** → Complete the empty 00-framework/WorkflowManifest.md with orchestrator trigger conditions
+- **Extended MCP Integrations** → Additional integrations with Figma, Azure DevOps, and other test management platforms
 - **Figma Automation** → Automated Figma design extraction and design-to-test-case mapping
-- **Performance Testing** → Dedicated performance testing agent and stress testing scenarios
-- **Mobile-Specific Testing** → Enhanced mobile testing agent with device farm integration via Appium
+- **Performance Testing** → Dedicated performance testing agent and stress testing scenarios (03-standards/performance-standards.md is currently empty)
+- **Mobile-Specific Testing** → Further mobile testing enhancements building on the new Appium agent/orchestrator
 - **CI/CD Integration** → GitHub Actions / GitLab CI workflows for automated test generation and result tracking
 - **Dashboard & Reporting** → HTML dashboard for test metrics, coverage trends, and RTM visualization
 - **Test Execution Engine** → Integrated test execution framework with cross-platform support
 - **Prompt versioning** → Version control and rollback for agent prompts and templates
+- **LLMs/ content** → Populate the currently-empty claude/gemini/github-copilot/openai/other-llms subfolders
 
 ## Contributing Guidelines
 Contributions are welcome. Suggested approach:
@@ -707,3 +809,4 @@ No license file was found in the repository. Please add a license before distrib
 - Add a formal license file.
 - Add example workflows or automation scripts.
 - Add more detailed contribution and release guidance.
+</content>

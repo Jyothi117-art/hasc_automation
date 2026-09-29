@@ -97,7 +97,10 @@ The framework aims to:
 - **Complete Quality Standards** → 21 standards documents in `03-standards/`, including five populated automation-stack standards (Appium Java, Cypress JavaScript, Playwright Java/JavaScript/TypeScript, WebdriverIO JavaScript); a handful of general standards (api, execution, performance, reporting) remain empty placeholders
 - **17 Reusable Templates** → Test Plans, Test Cases, Security/Accessibility Test Cases, Gap Analysis, RTM, Defect Reports, Automation Scripts, Automation/Appium/WebdriverIO Framework scaffolds, and more
 - **External Integrations** → Adapters and providers for Jira, GitHub, and TestLink under `06-integrations/`, plus a live TestLink MCP server wired up in `.mcp.json`
-- **Multiple Input Sources** → Support for BRD, PRD, Figma designs, API documentation, screenshots, and other requirement documents
+- **Generic Test Case Library** → Functional Test Case generation asks the user to choose between `FUNCTIONAL_ONLY` and `FUNCTIONAL_AND_GENERIC` modes; the latter evaluates the reusable, read-only `010-GenericTestCases/GenericTestCases.xlsx` library (e.g. Bluetooth, Network, Interrupts worksheets) against project requirements, classifying each Generic Test Case as `APPLICABLE`, `NOT_APPLICABLE`, or `INSUFFICIENT_INFORMATION` — only `APPLICABLE` cases are included in the executable suite, preserving their source worksheet/ID/reference for traceability. On incremental runs, Project Context changes can also trigger re-evaluation of previously-selected Generic Test Cases without regenerating the whole library
+- **Live Jira Requirement Source** → When the Atlassian MCP is connected, Requirement Analysis treats Jira as the source of truth for User Stories (Epics, Stories, Acceptance Criteria, linked issues, comments), retaining each requirement's Jira issue key for traceability instead of duplicating it locally; conflicts between Jira and other sources are reported, never silently resolved
+- **Project Context Analysis** → `04-prompts/requirement-analysis-prompt.md` now has the Requirement Analysis Agent review Project Context documents first (product/system background, domain, scope, modules, boundaries, terminology, tech/platform context, constraints, dependencies) to inform how it interprets BRD/PRD/FRD/Jira/Figma/API/Architecture sources; Project Context is treated as supporting context, never as a confirmed requirement, and conflicts with formal requirement sources are reported rather than silently resolved. **Note:** the prompt references `01-docs/ProjectContext/`, but the folder actually present in the repo is `01-docs/ProjectContextDoc/` — this naming mismatch should be reconciled in the prompt or the folder.
+- **Multiple Input Sources** → Support for BRD, PRD, Figma designs, API documentation, screenshots, project context documents, and other requirement documents, plus live Jira via Atlassian MCP
 - **Test Artifact Generation** → Markdown, Excel outputs for test cases, plans, gap analysis, and RTM
 - **Traceability Matrix** → RTM for mapping test cases to requirements and ensuring complete coverage
 - **Best Practices Guidance** → Comprehensive standards for consistent, automation-friendly, and industry-ready test design
@@ -113,6 +116,10 @@ QA-AI-Framework/
 ├── UI-GETTING-STARTED.md              # Getting-started guide for the 08-ui web app
 ├── UI-SUMMARY.md                      # Summary/overview of the 08-ui web app
 ├── .mcp.json                          # Configures the TestLink MCP server (docker-based stdio server)
+│
+├── .claude/skills/                    # Claude Code skills
+│   └── qa-framework/
+│       └── SKILL.md                   # /qa-framework — capability checklist + dependency-aware routing to orchestrators/agents
 │
 ├── 00-framework/                      # Orchestration contract / governance layer
 │   ├── README.md                      # Explains how the three manifest files relate
@@ -141,7 +148,11 @@ QA-AI-Framework/
 │   ├── PDFs/                          # Supporting PDF documents
 │   ├── Architecture/                  # Architecture and system design documents
 │   ├── ReleaseNotes/                  # Release notes and change logs
+│   ├── ProjectContextDoc/             # Supplementary project/system context documents
 │   └── Other Requirement Docs/        # Additional requirement documentation
+│
+├── 010-GenericTestCases/              # Reusable, read-only Generic Test Case library
+│   └── GenericTestCases.xlsx          # Multi-worksheet library (e.g. Bluetooth, Network, Interrupts)
 │
 ├── 02-templates/                      # Reusable Output Formats (17 templates)
 │   ├── TestPlan.md
@@ -364,11 +375,14 @@ source .venv/bin/activate
 
 ## How to Use the Framework
 
-### Quick Start (5 Steps)
+### Fastest Start — the `/qa-framework` skill
+Rather than picking orchestrator/agent files manually, run `/qa-framework` (see [.claude/skills/ — QA Framework Slash-Command Skill](#claudeskills--qa-framework-slash-command-skill) above). It presents the 18 available capabilities as a numbered checklist, resolves dependencies between whatever you select (e.g. picking Functional Test Cases automatically runs Requirement Analysis → Gap Analysis → Change Impact Analysis → Test Plan first if needed), and executes them in order.
+
+### Quick Start (5 Steps) — manual, file-by-file
 1. **Prepare Inputs** → Place requirement documents in 01-docs/BRD, 01-docs/PRD, 01-docs/Figma, 01-docs/API Docs folders
 2. **Run Requirement Analysis** → Use 05-agents/requirement-analysis-agent.md to correlate all inputs and identify business flows
 3. **Identify Gaps** → Use 05-agents/gap-analysis-agent.md + 04-prompts/gap-analysis-prompt.md to find missing requirements and coverage areas
-4. **Generate Test Plan** → Use MasterQAOrchestrator/TestPlanOrchestrator.md to create comprehensive test strategy
+4. **Generate Test Plan** → Use MasterQAOrchestrator/TestPlanOrchestrator.md (which invokes 05-agents/testplan-gen-agent.md) to create comprehensive test strategy
 5. **Generate Test Cases** → Use 05-agents/functional-agent.md, 05-agents/ui-agent.md based on input type (API/Security/Accessibility agents are currently empty placeholders)
 
 ### Extended Workflow
@@ -428,11 +442,11 @@ source .venv/bin/activate
 | Selenium Automation Orchestrator | MasterQAOrchestrator/SeleniumAutomationOrchestrator.md | 04-prompts/selenium-script-prompt.md | Drives Selenium (Java + TestNG, POM) automation generation. |
 | WebdriverIO Automation Orchestrator | MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md | — | Drives WebdriverIO (JavaScript) automation generation. |
 | Appium Automation Orchestrator | MasterQAOrchestrator/AppiumAutomationOrchestrator.md | — | Drives Appium (Java) mobile automation generation. |
-| Requirement Analysis Agent | 05-agents/requirement-analysis-agent.md (137 lines) | 04-prompts/requirement-analysis-prompt.md | Analyzes and correlates requirements across all input sources (BRD, PRD, Jira, Figma). |
+| Requirement Analysis Agent | 05-agents/requirement-analysis-agent.md (137 lines) | 04-prompts/requirement-analysis-prompt.md | Analyzes and correlates requirements across all input sources (BRD, PRD, Jira, Figma), first reviewing Project Context documents (`01-docs/ProjectContextDoc/`) as supporting background before interpreting formal requirement sources. |
 | Gap Analysis Agent | 05-agents/gap-analysis-agent.md (239 lines) | 04-prompts/gap-analysis-prompt.md | Identifies missing requirements, business rules, validations, and coverage gaps. |
 | Change Impact Analysis Agent | 05-agents/change-impact-agent.md (432 lines) | 04-prompts/change-impact-prompt.md | Compares latest requirements against the previous baseline and drives incremental updates to Test Cases, Test Plan, and RTM. |
 | RTM Agent | 05-agents/rtm-agent.md (301 lines) | 04-prompts/rtm-prompt.md | Builds end-to-end requirement-to-defect traceability on first run; incremental row-level updates thereafter. |
-| Functional Test Case Agent | 05-agents/functional-agent.md (156 lines) | 04-prompts/functional-testcase-prompt.md | Generates comprehensive functional test cases including positive, negative, boundary, and exception scenarios. |
+| Functional Test Case Agent | 05-agents/functional-agent.md (156 lines) | 04-prompts/functional-testcase-prompt.md | Generates comprehensive functional test cases including positive, negative, boundary, and exception scenarios. Also accepts a `test_case_generation_mode` (`FUNCTIONAL_ONLY` or `FUNCTIONAL_AND_GENERIC`) from the orchestrator; in the latter mode it also evaluates `010-GenericTestCases/GenericTestCases.xlsx` (read-only) against project evidence, classifies each entry `APPLICABLE`/`NOT_APPLICABLE`/`INSUFFICIENT_INFORMATION`, and includes only `APPLICABLE` cases, tagged with their source worksheet/ID/reference. |
 | UI Test Case Agent | 05-agents/ui-agent.md (172 lines) | 04-prompts/ui-testcase-prompt.md | UI and user-journey validation, form validations, and responsive behavior from Figma designs. |
 | Framework Detection Agent | 05-agents/framework-detection-agent.md (344 lines) | — | Reverse-engineers an existing automation project's conventions for "add to existing framework" mode. |
 | Playwright Agents | playwright-typescript-agent.md (239), playwright-javascript-agent.md (209), playwright-java-agent.md (220) | 04-prompts/playwright-script-prompt.md (218) | Generate Playwright Page Objects, feature files/step definitions or test classes, and spec/test files per stack. |
@@ -444,10 +458,23 @@ source .venv/bin/activate
 | API Agent | 05-agents/api-agent.md — **empty placeholder** | 04-prompts/api-prompt.md — minimal (1 line) placeholder | Reserved for API validation, request/response behavior, status codes, integration testing. |
 | Security Agent | 05-agents/security-agent.md — **empty placeholder** | 04-prompts/security-prompt.md — minimal (1 line) placeholder | Reserved for security-focused test scenarios, vulnerability testing, compliance validation. |
 | Accessibility Agent | 05-agents/accessibility-agent.md — **empty placeholder** | 04-prompts/accessibility-prompt.md — **empty placeholder** | Reserved for WCAG compliance and accessibility test scenarios (03-standards/accessibility-standards.md, 552 lines, is fully populated). |
-| Test Plan Agent | 05-agents/testplan-gen-agent.md — **empty placeholder** | 04-prompts/testplan-gen-prompt.md (528 lines, populated) | Test strategy and planning logic currently lives in the TestPlanOrchestrator rather than in this agent file. |
+| Test Plan Agent | 05-agents/testplan-gen-agent.md (149 lines, populated) | 04-prompts/testplan-gen-prompt.md (528 lines, populated) | Transforms `RequirementAnalysis.md` + the Requirement Gap Report into a Test Strategy and Test Plan (scope, approach, entry/exit criteria, smoke/regression suite composition, risks/assumptions), per `testplan-standards.md`/`testing-standards.md`/`naming-conventions-standards.md` and the `TestPlan.md` template. Explicitly out of scope: individual test cases, RTM, and automation scripts. Invoked by `MasterQAOrchestrator/TestPlanOrchestrator.md` rather than run standalone. |
 | Code Review Agent | 05-agents/code-review-agent.md — **empty placeholder** | 04-prompts/code-review-prompt.md — **empty placeholder** | Reserved for automated code review against 03-standards/code-review-standards.md (351 lines, populated). |
 | Execution Agent | 05-agents/execution-agent.md — **empty placeholder** | 04-prompts/execution-prompt.md — **empty placeholder** | Reserved for test execution, results tracking, and defect reporting. |
 | Jira / TestLink / TestRail Sync Agents | jira-sync-agent.md, testlink-sync-agent.md, testrail-sync-agent.md — all **empty placeholders** | jira-sync-prompt.md, testlink-sync-prompt.md, testrail-sync-prompt.md — all **empty placeholders** | Reserved for syncing generated artifacts to external test-management tools. |
+
+## .claude/skills/ — QA Framework Slash-Command Skill
+A new Claude Code skill, `.claude/skills/qa-framework/SKILL.md`, gives users a single entry point (`/qa-framework`) for choosing what to run, instead of naming an orchestrator/agent file directly:
+
+- **Capability checklist** — when invoked with no activity stated, it presents all 18 capabilities (Requirement Analysis, Gap Analysis, Change Impact Analysis, Test Plan, Functional Test Cases, RTM, five automation-stack generators, three evaluators, three publish-to-Jira/TestLink/TestRail actions, plus a "None" cancel option) as one numbered list, and the user replies with the numbers/names they want (e.g. `4, 5, 6`).
+- **Direct routing** — if the invocation already names the activity (e.g. `/qa-framework generate a test plan for the login PRD`), it skips the checklist and goes straight to execution.
+- **Capability → Orchestrator/Agent routing table** — maps each of the 18 items to its exact entry point (an `MasterQAOrchestrator/*.md` file where one exists, or the raw agent + prompt pair where it doesn't yet), and states plainly which capabilities have no orchestrator or evaluator wired up yet.
+- **Dependency resolution** — before running anything, it checks `07-outputs/` for reusable prior artifacts, and automatically inserts required prerequisite steps (e.g. selecting Functional Test Cases always runs Requirement Analysis → Gap Analysis → Change Impact Analysis → Test Plan first if their outputs don't already exist), showing the resulting execution plan before starting when multiple capabilities are selected.
+- **Guardrails** — never invents business functionality, always reports ambiguity instead of guessing, preserves Requirement/Test Case IDs across phases, and never overwrites existing `07-outputs/` artifacts without explicit confirmation.
+
+This is the recommended way to interact with the framework going forward — it removes the need to know which orchestrator or agent file corresponds to a given request.
+
+**Execution Trace Artifact** — every `/qa-framework` run (any of capabilities 1–17, not just test-case generation) now always finishes by publishing an HTML Artifact tracing what happened: one **Loaded → Consumed → Executed → Written** stage block per capability that ran (exact template/standard, input/prior-output, agent+prompt(+evaluator), and output file paths — pulled from what was actually read/run/saved, never fabricated), plus real narrative detail, full evaluator dimension-score tables where an evaluator ran, any conflicts/ambiguities/gaps flagged during the run, and a final table of every file written. A single-capability run still gets this artifact, just with one stage block instead of several.
 
 ## 00-framework — Orchestration Contract Layer
 `00-framework/` is the framework's self-documentation layer, separate from the requirement/test artifacts it produces in `07-outputs/`:
@@ -480,6 +507,9 @@ A new top-level folder with subfolders for `claude/`, `gemini/`, `github-copilot
 
 ```text
 QA-AI-Framework/
+├── .claude/skills/
+│   └── qa-framework/SKILL.md
+│
 ├── 00-framework/
 │   ├── FrameworkManifest.md
 │   ├── ComponentCatalog.md
@@ -507,7 +537,11 @@ QA-AI-Framework/
 │   ├── PDFs/
 │   ├── Architecture/
 │   ├── ReleaseNotes/
+│   ├── ProjectContextDoc/
 │   └── Other Requirement Docs/
+│
+├── 010-GenericTestCases/
+│   └── GenericTestCases.xlsx
 │
 ├── 02-templates/                      # 17 files
 │   ├── TestPlan.md
@@ -594,18 +628,26 @@ The framework consumes the following types of input documents:
 | Supporting PDF documents | 01-docs/PDFs |
 | Architecture and system design documents | 01-docs/Architecture |
 | Release notes and change logs | 01-docs/ReleaseNotes |
+| Project/system context documents | 01-docs/ProjectContextDoc |
 | Other requirement documents | 01-docs/Other Requirement Docs |
+| Generic Test Case library (reusable, read-only) | 010-GenericTestCases |
 
 ## Integrations
 `06-integrations/` was restructured from a single flat `mcp-integration/` folder into adapters, providers, and configs:
 
 | Integration | Adapter | Provider Doc | Purpose |
 |---|---|---|---|
-| Jira | 06-integrations/adapters/jira-adapter.md | 06-integrations/providers/jira.md | Read epics/stories/acceptance criteria; map to test cases and traceability. |
+| Jira | 06-integrations/adapters/jira-adapter.md | 06-integrations/providers/jira.md | Read epics/stories/acceptance criteria; map to test cases and traceability. Also usable live via the Atlassian MCP connector during Requirement Analysis (see below). |
 | GitHub | 06-integrations/adapters/github-adapter.md | 06-integrations/providers/github.md | Track test cases and automation code in GitHub repositories. |
 | TestLink | 06-integrations/adapters/testlink-adapter.md, adapters/testlink_export.py | 06-integrations/providers/testlink.md | Manage test plans/cases with TestLink; export helper script. |
 
 `06-integrations/configs/mcp-registry.json` holds the MCP registry configuration. The old `mcp-integration/` subfolder (with files like `jira-mcp.md`, `figma-mcp.md`, `appium.mcp.md`, `testrail-mcp.md`) no longer exists — Figma, Appium, and TestRail no longer have dedicated adapter/provider files, though a live TestLink MCP server is configured directly in the repo root's `.mcp.json` (Docker-based stdio server).
+
+### Live Jira via Atlassian MCP
+When an Atlassian MCP connector is authorized for the session, `05-agents/requirement-analysis-agent.md` pulls Epics, Stories, Acceptance Criteria, linked issues, and relevant comments directly from Jira as part of Requirement Analysis, instead of relying solely on exported/local copies:
+- Jira is treated as the source of truth for User Stories it maintains — the agent does not create or keep duplicate local copies.
+- Every requirement sourced from Jira retains its Jira issue key for traceability (e.g. `User login requirement — Source: JIRA: AUTH-123`).
+- Conflicts between Jira and other sources (PRD, Figma, etc.) are reported, not silently resolved.
 
 For detailed integration setup instructions, see [06-integrations/README.md](06-integrations/README.md).
 
@@ -616,6 +658,7 @@ For detailed integration setup instructions, see [06-integrations/README.md](06-
 | Requirement analysis reports | 07-outputs/RequirementAnalysis |
 | Test plans | 07-outputs/TestPlan |
 | Test cases (functional, UI, API, security, accessibility) | 07-outputs/TestCases |
+| Generic Test Case library (source, read-only) | 010-GenericTestCases |
 | Gap analysis reports | 07-outputs/GapAnalysis |
 | Change Impact Analysis reports (incremental runs) | 07-outputs/ChangeImpact, 07-outputs/ImpactAnalysis |
 | Requirement Traceability Matrix (created once, updated incrementally) | 07-outputs/RTM, 07-outputs/RequirementTraceabilityMatrix |
@@ -738,7 +781,8 @@ Key emphasis areas:
 
 ## Best Practices
 - Keep prompts (04-prompts/) focused and reusable across multiple projects.
-- Store input documents in the correct 01-docs subfolder (BRD, PRD, Figma, API Docs, Screenshots, PDFs, Architecture, ReleaseNotes, Other Requirement Docs).
+- Store input documents in the correct 01-docs subfolder (BRD, PRD, Figma, API Docs, Screenshots, PDFs, Architecture, ReleaseNotes, ProjectContextDoc, Other Requirement Docs).
+- Treat `010-GenericTestCases/GenericTestCases.xlsx` as a read-only reference library — never edit it directly; it is only consumed when `FUNCTIONAL_AND_GENERIC` mode is selected during Functional Test Case generation.
 - Organize generated outputs in the appropriate 07-outputs folders by artifact type.
 - Use 02-templates templates for consistent output formatting across test artifacts.
 - Correlate requirements across multiple sources before generating test cases to minimize duplication.
@@ -767,7 +811,8 @@ To extend the framework:
 - If the TestLink MCP server in `.mcp.json` fails to start, confirm Docker is running and the `TESTLINK_URL` / `TESTLINK_API_KEY` values are current.
 
 ## Known Limitations
-- API, Security, Accessibility, Test Plan generation, Code Review, Execution, and all three sync agents (Jira/TestLink/TestRail) in 05-agents/ are currently empty placeholder files, even though several of their prompts/standards are populated
+- `04-prompts/requirement-analysis-prompt.md` and `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` both reference Project Context documents at `01-docs/ProjectContext/`, but the actual folder in the repo is `01-docs/ProjectContextDoc/` — one of the two needs to be renamed/aligned for this step to reliably find its input.
+- API, Security, Accessibility, Code Review, Execution, and all three sync agents (Jira/TestLink/TestRail) in 05-agents/ are currently empty placeholder files, even though several of their prompts/standards are populated. (Test Plan generation is no longer on this list — `05-agents/testplan-gen-agent.md` is now populated.)
 - 04-prompts/accessibility-prompt.md, execution-prompt.md, code-review-prompt.md, README_Prompt.md, and the three sync prompts are empty placeholders; api-prompt.md and security-prompt.md are minimal 1-line placeholders
 - 03-standards/api-standards.md, performance-standards.md, execution-standards.md, and reporting-standards.md remain empty placeholders
 - 00-framework/WorkflowManifest.md is an empty placeholder (FrameworkManifest.md, ComponentCatalog.md, and DependencyMap.md are populated)
@@ -783,9 +828,9 @@ To extend the framework:
 
 ## Future Enhancements
 Potential improvements include:
-- **Fill Remaining Placeholders** → Populate the API, Security, Accessibility, Test Plan generation, Code Review, Execution, and sync agents/prompts listed under Known Limitations
+- **Fill Remaining Placeholders** → Populate the API, Security, Accessibility, Code Review, Execution, and sync agents/prompts listed under Known Limitations
 - **WorkflowManifest.md** → Complete the empty 00-framework/WorkflowManifest.md with orchestrator trigger conditions
-- **Extended MCP Integrations** → Additional integrations with Figma, Azure DevOps, and other test management platforms
+- **Extended MCP Integrations** → Additional integrations with Figma, Azure DevOps, and other test management platforms beyond the now-live Atlassian (Jira) MCP
 - **Figma Automation** → Automated Figma design extraction and design-to-test-case mapping
 - **Performance Testing** → Dedicated performance testing agent and stress testing scenarios (03-standards/performance-standards.md is currently empty)
 - **Mobile-Specific Testing** → Further mobile testing enhancements building on the new Appium agent/orchestrator

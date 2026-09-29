@@ -19,6 +19,32 @@ Every test case must be independent, easy to understand, and executable by both 
 - Sub Feature
 - Test Scenario
 - Test Objective
+- Test Case Type
+- Generic Test Case ID
+- Generic Test Case Source Worksheet
+- Generic Test Case Source Reference
+
+## Generic Test Case Traceability
+
+When the test case is a project-specific functional test case:
+
+- Test Case Type = `FUNCTIONAL`
+- Generic Test Case ID = `N/A`
+- Generic Test Case Source Worksheet = `N/A`
+- Generic Test Case Source Reference = `N/A`
+
+When the test case is selected from the Generic Test Case Library:
+
+- Test Case Type = `GENERIC`
+- Generic Test Case ID = Original Generic Test Case ID
+- Generic Test Case Source Worksheet = Original worksheet name
+- Generic Test Case Source Reference = Original source/reference, if available
+
+Generic Test Case information must be preserved from:
+
+`010-GenericTestCases/GenericTestCases.xlsx`
+
+The Generic Test Case Library must not be modified.
 
 ---
 

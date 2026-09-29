@@ -20,48 +20,210 @@ When the user requests Functional Test Cases:
  a
 ### 2. Validate Inputs
 
+Verify that the required project input sources are available.
+
+These may include:
+
+- Documents under `01-docs`
+  - BRD
+  - PRD
+  - FRD
+  - ProjectContext
+  - Figma
+  - Screenshots
+  - Architecture
+  - Release Notes
+  - Other requirement documents
+- JIRA through Atlassian MCP
+- Other configured external sources
+
+Project Context documents are located under:
+
+`01-docs/ProjectContext/`
+
+Project Context should be considered a supporting context source for understanding:
+
+- Product/system background
+- Business/domain context
+- Project scope
+- Major modules and capabilities
+- System boundaries
+- Relevant terminology
+- Technology/platform context
+- Constraints
+- Dependencies and integrations
+
+Do not require a local User Story document when User Stories are configured to be retrieved from JIRA.
+
+If a required input source is unavailable, report the missing input before proceeding.
+
+**### 3. Select Test Case Generation Mode**
+
+Before starting Functional Test Case Generation, ask the user to select one of the following options:
+
+**Option 1 — Functional Test Cases Only**
+
+Generate only project-specific Functional Test Cases based on the available project requirements.
+
+Do not use the Generic Test Case Library.
+
+Set:
+
+`test_case_generation_mode = FUNCTIONAL_ONLY`
+
+**Option 2 — Functional + Applicable Generic Test Cases**
+
+Generate:
+
+- Project-specific Functional Test Cases
+- Applicable Generic Test Cases from:
+
+`010-GenericTestCases/GenericTestCases.xlsx`
+
+The Generic Test Case Excel file is a reusable QA library and may contain multiple worksheets such as Bluetooth, Network, Interrupts, and other generic testing areas.
+
+Set:
+
+`test_case_generation_mode = FUNCTIONAL_AND_GENERIC`
+
+The selected mode must be passed to `05-agents/functional-agent.md`.
+
+The user selection must be preserved throughout the execution and must determine whether the Generic Test Case Library is used.
+
+Do not use the Generic Test Case Library when `FUNCTIONAL_ONLY` is selected.
+
 Verify that the required documents exist under **01-docs**.
 
-### 3. Change Detection Check
+### 4. Change Detection Check
 
-Check whether **07-outputs/FunctionalTestCases.md** (and its .xlsx) already exist from a prior run.
+Check whether the following outputs already exist from a prior run:
 
-- If they do **not** exist, this is a first-time run. Proceed directly to step 4 (full generation flow).
-- If they **do** exist, determine whether the requirement documents under **01-docs** have changed since the last run (new/updated/removed documents or content). If nothing has changed, skip regeneration entirely and reuse existing outputs as-is.
-- If requirement documents have changed, this is an **incremental run**. Execute:
-  - 05-agents/change-impact-agent.md
-  - 04-prompts/change-impact-prompt.md
+- `07-outputs/FunctionalTestCases.md`
+- `07-outputs/FunctionalTestCases.xlsx`
 
-  against the previous RequirementAnalysis.md, GapAnalysis.md, and Functional Test Cases versus the latest requirement documents, using **02-templates/ImpactAnalysis.md**, and generate ImpactAnalysis.md (+ .xlsx).
+If they do **not** exist, this is a first-time run. Proceed with the full generation flow.
 
-  Use the Impact Analysis's "Requirement Change Details" and "Functional Test Case Impact" sections to drive steps 4–7 below in incremental mode. Never treat an incremental run as a reason to regenerate everything from scratch.
+If they **do** exist, determine whether any relevant project input has changed since the last run.
 
-### 4. Requirement Analysis
+Check for:
 
-If **07-outputs/RequirementAnalysis.md** exists and this is not an incremental run, load it as-is.
+- New documents
+- Updated documents
+- Removed documents
+- Changed document content
 
-If this is an incremental run, update RequirementAnalysis.md by applying only the new/modified/deleted requirements identified in ImpactAnalysis.md — do not regenerate the full document.
+Relevant inputs include:
 
-Otherwise (no prior RequirementAnalysis.md exists) execute:
+- BRD
+- PRD
+- FRD
+- Project Context
+- Figma
+- Screenshots
+- Architecture
+- Release Notes
+- Other requirement documents
+- Relevant JIRA information retrieved through Atlassian MCP
+- Other configured external sources
 
-- requirement-analysis-agent.md
+In particular, check:
 
-and generate RequirementAnalysis.md.
+`01-docs/ProjectContext/`
 
-### 5. Gap Analysis
+for new, updated, or removed Project Context documents.
 
-If **07-outputs/GapAnalysis.md** exists and this is not an incremental run, load it as-is.
+If nothing has changed, skip regeneration entirely and reuse the existing outputs as-is.
 
-If this is an incremental run and ImpactAnalysis.md's Regeneration Decision Matrix marks Gap Analysis for update, update GapAnalysis.md incrementally for the changed requirements only; if it marks "No Action Required", reuse the existing GapAnalysis.md unchanged.
+If relevant project inputs have changed, this is an **incremental run**.
 
-Otherwise (no prior GapAnalysis.md exists) execute:
+Execute:
 
-- 05-agents/gap-analysis-agent.md
-- 04-prompts/gap-analysis-prompt.md
+- `05-agents/change-impact-agent.md`
+- `04-prompts/change-impact-prompt.md`
 
-against RequirementAnalysis.md (and supporting documents, if required) and generate GapAnalysis.md.
+against:
 
-### 6. Load Framework Resources
+- Previous `RequirementAnalysis.md`
+- Previous `GapAnalysis.md`
+- Existing Functional Test Cases
+- Latest project input sources
+
+using:
+
+`02-templates/ImpactAnalysis.md`
+
+Generate:
+
+- `ImpactAnalysis.md`
+- `ImpactAnalysis.xlsx`
+
+Use the Impact Analysis:
+
+- `Requirement Change Details`
+- `Functional Test Case Impact`
+- `Regeneration Decision Matrix`
+
+to drive the subsequent workflow.
+
+Never treat an incremental run as a reason to regenerate everything from scratch.
+
+
+### 5. Requirement Analysis
+
+If: `07-outputs/RequirementAnalysis.md` exists and this is not an incremental run, load it as-is.
+
+If this is an incremental run, update `RequirementAnalysis.md` by applying only the new, modified, or deleted requirements identified in `ImpactAnalysis.md`.
+
+Do not regenerate the complete Requirement Analysis unnecessarily.
+
+When generating or updating Requirement Analysis, execute:
+
+- `05-agents/requirement-analysis-agent.md`
+- `04-prompts/requirement-analysis-prompt.md`
+
+The Requirement Analysis must consume Project Context available under: `01-docs/ProjectContext/`
+
+When available:
+
+- Project Context should be used to establish overall product/system understanding and interpret requirements.
+- Project Context must not be treated as a confirmed requirement unless explicitly defined as one.
+
+If Project Context conflicts with a formal requirement source:
+
+- Preserve the conflict.
+- Identify the relevant sources.
+- Do not silently resolve the conflict.
+
+The resulting `RequirementAnalysis.md` must preserve source traceability.
+
+### 6. Gap Analysis
+
+If: `07-outputs/GapAnalysis.md` exists and this is not an incremental run, load it as-is.
+
+If this is an incremental run and `ImpactAnalysis.md`'s Regeneration Decision Matrix marks Gap Analysis for update:
+
+- Update `GapAnalysis.md` incrementally for the changed requirements only.
+
+If it marks:
+
+`No Action Required`
+
+reuse the existing `GapAnalysis.md` unchanged.
+
+Otherwise, if no prior `GapAnalysis.md` exists, execute:
+
+- `05-agents/gap-analysis-agent.md`
+- `04-prompts/gap-analysis-prompt.md`
+
+against:
+
+- `RequirementAnalysis.md`
+- Supporting documents, if required
+
+and generate:
+`GapAnalysis.md`
+
+### 7. Load Framework Resources
 
 Load:
 
@@ -73,45 +235,176 @@ Load:
 - 03-standards/naming-conventions-standards.md
 - 09-evaluators/eval_standards/evaluation-standards.md
 
-### 7. Execute Agent
+If `test_case_generation_mode = FUNCTIONAL_AND_GENERIC`, also load:
+
+- `010-GenericTestCases/GenericTestCases.xlsx`
+
+The Generic Test Case Library must be loaded as a read-only reference source.
+
+If `test_case_generation_mode = FUNCTIONAL_ONLY`, do not load the Generic Test Case Library.
+
+Project Context under:
+
+`01-docs/ProjectContext/`
+
+### 8. Execute Agent
+
+### 8. Execute Agent
 
 Execute:
 
-- 05-agents/functional-agent.md
-- 04-prompts/functional-testcase-prompt.md
-- 09-evaluators/eval_agents/testcase-evaluator-agent.md
-- 09-evaluators/eval_prompts/testcase-evaluator-prompt.md
+- `05-agents/functional-agent.md`
+- `04-prompts/functional-testcase-prompt.md`
+- `09-evaluators/eval_agents/testcase-evaluator-agent.md`
+- `09-evaluators/eval_prompts/testcase-evaluator-prompt.md`
 
-Consume both RequirementAnalysis.md and GapAnalysis.md as context so identified gaps are reflected (as clarifications, assumptions, or additional scenarios) in the generated test cases.
+Consume:
 
-**On an incremental run**, additionally consume:
+- `RequirementAnalysis.md`
+- `GapAnalysis.md`
 
-- The existing 07-outputs/FunctionalTestCases.md / .xlsx
-- ImpactAnalysis.md's "Functional Test Case Impact" section
+as context so identified gaps are reflected in the generated test cases through clarifications, assumptions, or additional scenarios.
 
-Instruct the agent to generate **only** the test cases needed for new or modified requirements (and flag test cases the impact analysis marked for update or removal). The agent must **not** regenerate or renumber the existing test case set — new test cases continue the existing ID sequence.
+---
 
-### 8. Save Output
+### Test Case Generation Mode Execution
 
-**First-time run:** Save generated Gap Analysis and Functional Test Cases into 07-outputs/, creating a new .md file and an excel file.
+Pass the selected:
 
+`test_case_generation_mode`
 
+to the Functional Test Case Agent.
 
-**Incremental run:** Append the newly generated test cases to the existing 07-outputs/FunctionalTestCases.md and .xlsx (preserving all existing rows and IDs) rather than overwriting them. Update GapAnalysis.md/.xlsx only if ImpactAnalysis.md marked it for update. Save ImpactAnalysis.md/.xlsx alongside the other outputs.
+#### If `test_case_generation_mode = FUNCTIONAL_ONLY`
 
-**Evaluation Results** Save Test case evaluation results into 
-09-evaluators/eval_outputs/TestCoverageReport.md and create .xlsx file too for evaluator output.
+Then:
 
-If you have any concerns, report it to me before doing it. 
+- Generate only project-specific Functional Test Cases.
+- Do not read or use `010-GenericTestCases/GenericTestCases.xlsx`.
+- Do not generate Generic Test Cases.
+- Do not include Generic Test Case fields unless required by the standard template.
+
+#### If `test_case_generation_mode = FUNCTIONAL_AND_GENERIC`
+
+Then:
+
+- Generate project-specific Functional Test Cases.
+- Read `010-GenericTestCases/GenericTestCases.xlsx`.
+- Identify Generic Test Case worksheets relevant to the project.
+- Evaluate individual Generic Test Cases within the relevant worksheets.
+- Use project requirements, Requirement Analysis, Gap Analysis, Project Context, and other approved project inputs as evidence.
+- Include only Generic Test Cases determined to be applicable.
+- Do not include Generic Test Cases that are not applicable.
+- Do not assume functionality that is not supported by project evidence.
+- Preserve the original Generic Test Case ID.
+- Preserve the Generic Test Case source worksheet.
+- Preserve the Generic Test Case source/reference where available.
+- Treat `010-GenericTestCases/GenericTestCases.xlsx` as read-only.
+
+Generic Test Case applicability must use:
+
+- `APPLICABLE`
+- `NOT_APPLICABLE`
+- `INSUFFICIENT_INFORMATION`
+
+Only:
+
+`APPLICABLE`
+
+Generic Test Cases may be included in the final executable test suite.
+
+`NOT_APPLICABLE` and `INSUFFICIENT_INFORMATION` Generic Test Cases must not be included in the executable test suite.
+
+---
+
+### Incremental Run Execution
+
+On an incremental run, additionally consume:
+
+- Existing `07-outputs/FunctionalTestCases.md`
+- Existing `07-outputs/FunctionalTestCases.xlsx`
+- `ImpactAnalysis.md` → `Functional Test Case Impact`
+- `ImpactAnalysis.md` → `Requirement Change Details`
+
+Instruct the Functional Test Case Agent to generate **only** the test cases required for:
+
+- New requirements
+- Modified requirements
+- Changed workflows
+- Changed functionality
+- Other impacted areas identified by Impact Analysis
+
+The agent must not regenerate or renumber the existing test case set.
+
+New Functional Test Cases must continue the existing Test Case ID sequence.
+
+For:
+
+`FUNCTIONAL_AND_GENERIC`
+
+also consider whether changes in Project Context affect the applicability of previously selected Generic Test Cases.
+
+If Project Context changes indicate that a previously evaluated Generic Test Case may have become applicable, no longer applicable, or requires re-evaluation, include that impact in the incremental analysis.
+
+Do not blindly regenerate the entire Generic Test Case Library.
+
+### 9. Save Output
+
+#### First-Time Run
+
+Save generated outputs into:
+
+`07-outputs/`
+
+Generate:
+
+- `RequirementAnalysis.md`
+- `GapAnalysis.md`
+- `FunctionalTestCases.md`
+- `FunctionalTestCases.xlsx`
+
+Save Impact Analysis only when applicable to the execution flow.
+
+#### Incremental Run
+
+Append newly generated Functional Test Cases to: `07-outputs/FunctionalTestCases.md`
+
+and: `07-outputs/FunctionalTestCases.xlsx`
+
+Preserve:
+- Existing test cases
+- Existing Test Case IDs
+- Existing test case content
+
+New Functional Test Cases must continue the existing ID sequence.
+Update: `GapAnalysis.md/.xlsx` only when `ImpactAnalysis.md` marks Gap Analysis for update.
+
+Save:
+- `ImpactAnalysis.md`
+- `ImpactAnalysis.xlsx`
+alongside the other applicable outputs.
+
+#### Evaluation Results
+
+Save Test Case evaluation results into: `09-evaluators/eval_outputs/TestCoverageReport.md` and:
+`09-evaluators/eval_outputs/TestCoverageReport.xlsx`
+
+If you have any concerns or encounter an execution blocker, report it before proceeding.
 
 ---
 
 ## Execution Principles
 
 - Always follow the framework execution sequence.
-- Reuse existing outputs whenever available.
+- Reuse existing outputs whenever possible.
 - Never regenerate artifacts unless required.
-- Before falling back to full regeneration, always run Change Detection / Change Impact Analysis to check for requirement changes.
-- For incremental requirement changes, append new Functional Test Cases to the existing outputs (continuing IDs) rather than regenerating the full set from the beginning.
+- Before falling back to full regeneration, run Change Detection / Change Impact Analysis.
+- Treat Project Context as a supporting context source, not automatically as a requirement source.
+- Preserve source traceability.
+- For incremental requirement changes, generate only impacted Functional Test Cases.
+- Continue existing Test Case ID sequencing during incremental generation.
+- When `FUNCTIONAL_AND_GENERIC` is selected, evaluate Generic Test Case applicability rather than including the entire Generic Test Case Library.
+- Never modify the Generic Test Case Library.
+- Preserve Generic Test Case source worksheet and ID.
 - Follow framework standards and templates.
-- Save all generated artifacts in the outputs folder.
+- Save all generated artifacts in the appropriate output folders.

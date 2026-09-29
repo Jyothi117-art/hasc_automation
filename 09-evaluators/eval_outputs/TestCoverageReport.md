@@ -1,96 +1,114 @@
-# Test Case Evaluation Report
+# Test Coverage / Test Case Evaluation Report — eNotify Live Incident Reporting
+
+**Evaluated Artifact:** `07-outputs/TestCases/FunctionalTestCases.md` / `.xlsx`
+**Evaluated Against:** RequirementAnalysis.md, GapAnalysis.md, TestPlan.md, `03-standards/testcase-standards.md`, `03-standards/naming-conventions-standards.md`, `09-evaluators/eval_standards/evaluation-standards.md`
+**Evaluation Date:** 2026-09-24
+**Evaluator:** AI Test Case Evaluator Agent (evaluation only — no test cases modified)
 
 ---
 
-# Document Information
+## Overall Quality Score
 
-| Field | Value |
+| Score | Grade |
 |---|---|
-| Project Name | SauceDemo (Swag Labs) |
-| Application | SauceDemo E-Commerce Test Automation Reference Web App |
-| Release | Current (May 2026 per source doc) |
-| Version | 1.0 |
-| Artifact Under Evaluation | 07-outputs/TestCases/FunctionalTestCases.md / .xlsx (47 test cases) |
-| Prepared By | Test Case Evaluator Agent |
-| Evaluation Date | 2026-08-10 |
+| **91 / 100** | **A** |
 
 ---
 
-# Overall Score
+## Score Breakdown by Dimension
 
-| Metric | Value |
-|---|---|
-| Overall Score (/100) | 91 |
-| Score Band | Minor Revisions Optional |
-| Approval Status | Approved with Comments |
-
----
-
-# Score Breakdown by Dimension
-
-| Dimension | Weight | Score | Comments |
-|---|---:|---:|---|
-| Requirement Coverage | 20% | 18/20 | All 11 business rules (BR-01–BR-11) and all 7 pages/screens have at least one mapped test case. Accessibility and security testing are explicitly out of scope this cycle (GAP-10, GAP-11). |
-| Correctness | 15% | 13/15 | Steps/expected results align with both source documents; 6 cases carry an explicit, flagged assumption where the source was silent. |
-| Traceability | 15% | 13/15 | Every test case references its module and, where applicable, a Business Rule or Gap ID inline. No dedicated RTM cross-reference column yet — resolved in the RTM step of this run. |
-| Boundary & Negative Coverage | 15% | 12/15 | Strong negative coverage on Login and Checkout. No boundary case for Postal Code format/length, since no format constraint is documented anywhere in the source material. |
-| Naming Convention Compliance | 10% | 10/10 | All 47 IDs follow `TC_<Module>_<Seq>` per `naming-conventions-standards.md`. |
-| Structural Compliance | 10% | 9.5/10 | All required template columns present per `02-templates/TestCase.md`. |
-| Clarity & Testability | 10% | 9/10 | Steps and expected results are concrete and independently executable. |
-| Duplication | 5% | 5/5 | No duplicate or near-duplicate test cases identified across the 47 cases. |
-
----
-
-# Findings
-
-| ID | Severity | Description | Reference | Recommendation |
-|---|---|---|---|---|
-| F-001 | Major | TC_INV_011 (`error_user`) is explicitly non-deterministic per BR-10/GAP-09 — cannot be automated as a strict pass/fail assertion. | GAP-09 | Documented as exploratory by design; not a defect in the test case itself, but flag in any automation backlog as "manual/observational only." |
-| F-002 | Minor | No boundary test case exists for Postal Code length/format, since no constraint is documented. | GAP-03 (related) | Add once product/business confirms a format rule. |
-| F-003 | Minor | TC_LOGIN_012 (10-minute session timeout) is automation-feasible only via clock manipulation or a genuine long wait. | — | Correctly flagged "Partial" automation candidate; consider a shortened timeout in a dedicated test environment if available. |
-| F-004 | Observation | 6 test cases (TC_LOGIN_005, TC_LOGIN_011, TC_CART_005, TC_CHK_005, TC_CHK_009, TC_MENU_005) rely on an explicit assumption rather than a confirmed requirement. | GAP-02, GAP-03, GAP-05, GAP-06, GAP-08 | Resolve the 4 Major gaps in GapAnalysis.md (GAP-01, GAP-05, GAP-06, GAP-09) before treating these as final for a production regression suite. |
-
----
-
-# Coverage Gap Summary
-
-| Gap | Description | Impact |
+| Dimension | Score | Notes |
 |---|---|---|
-| GAP-01 | Business PRD requires `data-test` locators; actual documented locators are id/class-based | No test case impact — tests validate actual selectors as documented |
-| GAP-05 | No documented behavior for empty-cart checkout | TC_CART_005 uses an assumed expected result |
-| GAP-06 | No documented behavior for direct URL access to protected pages | TC_LOGIN_011 uses an assumed expected result |
-| GAP-10 / GAP-11 | No accessibility or security requirements documented | No Accessibility/Security test cases generated this cycle — out of scope, consistent with framework's current unwired accessibility/security agents |
+| Requirement Coverage | 100% | All 24 REQ-ENOTIFY-### requirements have ≥1 mapped functional test case (see Coverage Matrix). |
+| Business Rule Coverage | 96% | All documented business rules (§9 of RequirementAnalysis.md) are covered; rules explicitly flagged as undocumented in GapAnalysis.md are correctly represented only as best-effort boundary cases (e.g., TC_TIMING_010, TC_NOTIFY_004), not asserted as confirmed rules. |
+| Positive Scenario Coverage | 100% | Every module has ≥1 happy-path composite test case (TC_INCIDENT_014, TC_TIMING_024, TC_IMPACT_020, TC_NOTIFY_021). |
+| Negative Scenario Coverage | 92% | Strong negative coverage for mandatory-field omission and invalid formats; negative coverage for API/backend failure paths is intentionally absent because no error-handling requirement exists (GAP-001–004), which is correctly reported rather than fabricated. |
+| Boundary Coverage | 90% | Description field boundary (0/1/1000/1001 chars) fully covered; Downwind Distance and Duration boundary partially covered (min/max presets covered, negative custom values covered) but decimal-precision boundaries are not, since no precision rule is documented. |
+| Workflow Coverage | 95% | Full 4-step happy path, all conditional-field alternate flows, and cancellation-at-multiple-steps are covered. Post-submission workflow (success state) is covered only generically (TC_NOTIFY_021) since it is undocumented. |
+| Exception Coverage | 55% | Weather feed failure, chemical DB failure, and dispatch failure exception flows are **not** covered, because GapAnalysis.md (GAP-002/003/004) confirms these flows are undocumented. This is a correct reflection of a genuine requirement gap, not a test design omission. |
+| Validation Coverage | 88% | Mandatory-field, length, and email-format validations covered; format rules for phone/ZIP/custom-distance precision are only partially covered pending clarification (GapAnalysis.md open questions). |
+| Naming Convention Compliance | 100% | Test Case IDs follow `TC_<Module>_<Sequence>` per `naming-conventions-standards.md`; Requirement IDs follow `REQ-ENOTIFY-###`. |
+| Structural Compliance | 100% | Every test case includes Test Case ID, Requirement ID, Module/Feature, Test Scenario, Preconditions, Test Data, Test Steps, Expected Result, Priority, Severity, Automation Candidate, Test Case Type. |
+| Clarity & Testability | 98% | All Test Scenario values follow the required "Verify that ..." self-describing sentence style; steps and expected results are unambiguous and independently executable. |
+| Duplication | 100% | No duplicate or near-duplicate test cases detected across the 102 test cases. |
+| Traceability | 100% | Every test case maps to ≥1 REQ-ENOTIFY-### ID; generic test cases additionally preserve Generic Test Case ID, Source Worksheet, and Source Reference. |
 
 ---
 
-# Duplicate / Redundant Test Case List
+## Requirement Coverage Matrix
 
-| Test Case ID | Duplicate Of | Recommendation |
+| Requirement ID | Mapped Test Case(s) | Covered |
 |---|---|---|
-| None identified | N/A | N/A |
+| REQ-ENOTIFY-001 | TC_INCIDENT_001–004, 014 | Yes |
+| REQ-ENOTIFY-002 | TC_INCIDENT_005–010, 014 | Yes |
+| REQ-ENOTIFY-003 | TC_INCIDENT_011–014 | Yes |
+| REQ-ENOTIFY-004 | TC_TIMING_001–003 | Yes |
+| REQ-ENOTIFY-005 | TC_TIMING_004–005 | Yes |
+| REQ-ENOTIFY-006 | TC_TIMING_006–007 | Yes |
+| REQ-ENOTIFY-007 | TC_TIMING_008–010 | Yes |
+| REQ-ENOTIFY-008 | TC_TIMING_011–014 | Yes |
+| REQ-ENOTIFY-009 | TC_TIMING_015–016 | Yes |
+| REQ-ENOTIFY-010 | TC_TIMING_017–018 | Yes |
+| REQ-ENOTIFY-011 | TC_TIMING_019–023 | Yes |
+| REQ-ENOTIFY-012 | TC_IMPACT_001–004 | Yes |
+| REQ-ENOTIFY-013 | TC_IMPACT_005–007 | Yes |
+| REQ-ENOTIFY-014 | TC_IMPACT_008–015 | Yes |
+| REQ-ENOTIFY-015 | TC_IMPACT_016–019 | Yes |
+| REQ-ENOTIFY-016 | TC_NOTIFY_001–004 | Yes |
+| REQ-ENOTIFY-017 | TC_NOTIFY_005–007 | Yes |
+| REQ-ENOTIFY-018 | TC_NOTIFY_008 | Yes |
+| REQ-ENOTIFY-019 | TC_NOTIFY_009–013 | Yes |
+| REQ-ENOTIFY-020 | TC_NOTIFY_014–015 | Yes |
+| REQ-ENOTIFY-021 | TC_NOTIFY_016–018 | Yes |
+| REQ-ENOTIFY-022 | TC_NOTIFY_019–020 | Yes |
+| REQ-ENOTIFY-023 | TC_NOTIFY_021–022 | Yes |
+| REQ-ENOTIFY-024 | TC_CANCEL_001–005 | Yes |
+
+**Requirement Coverage: 24/24 = 100%**
 
 ---
 
-# Recommendations
+## Findings
 
-- Confirm the 4 Major gaps (GAP-01, GAP-05, GAP-06, GAP-09) with the product/business owner before this suite is treated as a final regression baseline.
-- Add a Postal Code boundary/format test case once a format rule is confirmed.
-- Treat TC_INV_011 (`error_user`) as manual/exploratory in any automation backlog rather than attempting a deterministic script.
+| ID | Severity | Description | Requirement Reference |
+|---|---|---|---|
+| FIND-001 | Major | Exception-flow coverage (weather feed outage, chemical DB failure, notification dispatch failure) is absent. This is correctly attributable to a documented requirement gap (GAP-001–004 in GapAnalysis.md) rather than a test design defect, but it remains a coverage risk for a safety-critical system and should be revisited once those flows are defined. | GAP-001, GAP-002, GAP-003, GAP-004 |
+| FIND-002 | Minor | TC_NOTIFY_011 (Recipients Breakdown Total = sum of categories) and TC_NOTIFY_013 cannot be asserted against a fixed category count due to the unresolved 4-vs-7-category conflict; the test cases were written to remain valid under either model, which is the correct mitigation, but re-verification is required once the conflict is resolved. | REQ-ENOTIFY-019 (conflict) |
+| FIND-003 | Minor | Boundary coverage for the custom Downwind Notification Distance field does not include decimal-precision edge cases (e.g., 0.05 mi) because no precision rule is documented (GapAnalysis GAP-007). | REQ-ENOTIFY-016 |
+| FIND-004 | Observation | 3 Generic Test Case worksheets (Network Conditions - Throttling, Compatibility Testing, Notifications and Alerts) were correctly excluded as INSUFFICIENT_INFORMATION rather than being force-included or force-excluded without evidence — consistent with framework rules. | N/A |
+| FIND-005 | Observation | All Test Scenario values were verified to begin with "Verify that " and are self-describing sentences naming field/component, action, and expected behavior category, satisfying the updated Test Scenario style requirement across all 102 test cases (86 functional + 16 generic). | N/A |
+
+No Critical findings were identified.
 
 ---
 
-# Conclusion
+## Coverage Gap Summary
 
-The Functional Test Case set (47 test cases across 6 modules) provides complete mapping to all 11 identified business rules and all 7 documented screens, strong positive/negative coverage, and full compliance with naming and structural standards. The primary quality risk is the 6 assumption-based test cases stemming from genuine gaps in the source documentation, which is expected and explicitly tracked rather than hidden. The artifact is **Approved with Comments** — safe to proceed to Test Plan and RTM generation.
+| Gap | Reason | Recommendation |
+|---|---|---|
+| Exception/error-handling test cases (weather feed, chemical DB, dispatch failures) | Undocumented in PRD/Context (GapAnalysis GAP-002/003/004) | Add once BA/PO defines expected behavior |
+| Fixed-count Recipients Breakdown assertions | Cross-source conflict unresolved (4 vs. 7 categories) | Add precise assertions once resolved |
+| Deep Security/Accessibility/Performance test cases beyond generic-library baseline | No NFRs documented | Add once NFRs are defined |
 
 ---
 
-# Output Quality Standards
+## Duplicate/Redundant Test Case List
 
-This evaluation report shall be:
+None detected.
 
-- Evidence Based
-- Standards Referenced
-- Objective
-- Actionable
-- Review Ready
+---
+
+## Recommendations
+
+1. Escalate the Recipients Breakdown conflict and "Select Incident Mode" scope ambiguity for resolution before automating Step 4/Summary assertions (already logged in GapAnalysis.md Clarification Questions).
+2. Add exception-flow test cases for weather feed, chemical DB, and notification dispatch failures once their expected behavior is defined.
+3. Once NFRs are defined, expand Security/Accessibility/Performance coverage beyond the current generic-library baseline (16 generic test cases).
+4. Re-verify boundary test cases for custom Downwind Notification Distance and Incident Duration once precision/format rules are confirmed.
+
+---
+
+## Approval Status
+
+**Approved with Comments**
+
+Rationale: Requirement coverage is 100% and structural/naming/traceability compliance is fully met (91/100 overall, Grade A). The report does not withhold approval outright because the identified gaps in Exception Coverage (55%) are demonstrably caused by genuine, already-documented requirement gaps rather than test design omissions — consistent with the framework's "never invent business rules or requirements" quality rule. Approval is conditioned on revisiting exception-flow and NFR-driven test cases once the outstanding clarification questions in GapAnalysis.md are resolved.

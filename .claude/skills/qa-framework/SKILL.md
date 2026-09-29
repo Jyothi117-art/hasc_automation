@@ -1,0 +1,345 @@
+---
+name: qa-framework
+description: >
+  Run selected QA activities using the CC-QA-AI Framework and route them
+  to the appropriate Master Orchestrators.
+---
+
+# QA Framework Skill
+
+## Purpose
+
+Provide the user with a capability selection checklist.
+
+Allow the user to select one or more QA activities.
+
+Execute the corresponding Master Orchestrator for each selected capability.
+
+---
+
+# Capability Selection
+
+When the user invokes this skill without specifying an activity, present all 18
+capabilities together as a single numbered list (one place, no tabs/pages, no
+checkboxes):
+
+## What would you like to do?
+
+1. Analyze Requirements
+2. Identify Requirement Gaps
+3. Perform Change Impact Analysis
+4. Generate Test Plan
+5. Generate Functional Test Cases
+6. Generate RTM
+7. Generate Playwright Automation
+8. Generate Selenium Automation
+9. Generate Cypress Automation
+10. Generate WebdriverIO Automation
+11. Generate Appium Automation
+12. Evaluate Test Cases
+13. Evaluate Test Plan
+14. Evaluate RTM
+15. Publish Test Cases to TestLink
+16. Publish Test Cases to TestRail
+17. Publish Artifacts to Jira
+18. None
+
+Ask the user:
+
+> Select the activities you want to execute.
+
+The user may select:
+
+- One activity
+- Multiple activities
+- A combination such as `4, 5, 6`
+- Activities by name
+- **18 / None** — stop here and perform no action. If 18 is selected alongside
+  other numbers, None wins: treat it as a cancellation of the whole request,
+  not as one more item in the list. Do not execute anything, do not ask a
+  follow-up, just confirm nothing was run.
+
+This is plain markdown — a static numbered list, not a clickable control. The user replies by typing their selection back as text (numbers or names). 
+Do
+**not** use `AskUserQuestion` for this: it caps out at 4 options per question, so fitting all 18 items would require splitting them across multiple questions/tabs, which is explicitly not wanted here — the single numbered list above is the intended mechanism.
+
+If the user's invocation already states the activity (e.g. "generate a test plan"),
+skip the checklist and go straight to Selection Handling with that activity
+pre-selected.
+
+---
+
+# Selection Handling
+
+After the user replies to the checklist (or the activity was already stated):
+
+0. If the reply is 18 / None (alone or combined with any other selection), stop
+   immediately: perform no action, execute nothing, and confirm that nothing was
+   run. Skip all steps below.
+1. Identify all selected capabilities from the user's reply.
+2. Map each capability to its corresponding Master Orchestrator.
+3. Determine dependencies between selected capabilities.
+4. Execute them in the required dependency order.
+5. Do not execute unselected capabilities.
+6. Show the user the execution plan before starting when multiple capabilities are selected.
+7. Once every selected capability (and any prerequisite the Dependency Handling
+   rules inserted) has finished, always generate and publish the Execution Trace
+   Artifact described below — for every capability 1–17 that actually ran, not
+   only test-case generation. Skip this step only when 18/None was selected (step
+   0 already stopped execution) or when a capability was skipped/blocked (e.g. an
+   MCP connection was down) with nothing to report.
+
+---
+
+# Execution Trace Artifact
+
+After a run completes, always publish an HTML Artifact (via the Artifact tool)
+that traces exactly what happened, structured the same way every time:
+
+1. **Header** — the feature/subject name, which capabilities ran, the mode/options
+   selected (e.g. `FUNCTIONAL_AND_GENERIC`), and the run date.
+2. **Summary band** — a row of key counts pulled from what was actually generated
+   (e.g. requirement count, test case count, coverage %, evaluation scores) —
+   never fabricated placeholder numbers, and never copied uncritically from a
+   generated document's own "Summary Counts" section — independently recount
+   the real artifact (table rows, sheet rows, unique IDs) before putting any
+   number in this band. See the count-verification rule under Execution Rules.
+3. **One stage block per capability that ran**, in execution order, each broken
+   into exactly four lanes:
+   - **Loaded** — templates (`02-templates/`) and standards (`03-standards/`,
+     `09-evaluators/eval_standards/`) the orchestrator/agent loaded for that stage.
+   - **Consumed** — input documents (`01-docs/...`) and/or prior-stage outputs
+     (`07-outputs/...`) it read.
+   - **Executed** — the exact agent + prompt (and evaluator agent + prompt, if
+     one ran immediately after) file paths from `05-agents/`, `04-prompts/`,
+     `09-evaluators/eval_agents/`, `09-evaluators/eval_prompts/`.
+   - **Written** — the exact output file(s) saved, with full paths.
+   Pull every path and number in these lanes from what was actually read/run/saved
+   in this session — do not invent or generalize them from the routing table.
+4. **Narrative detail** — for each stage, a short summary of real content produced
+   (counts, key findings), and a call-out for every conflict, ambiguity, or gap
+   that was reported instead of guessed (per `CLAUDE.md`'s Quality Rules).
+5. **Evaluation dimension tables** — if an evaluator ran (test case, test plan,
+   RTM, Playwright/Selenium review), include its full per-dimension score
+   breakdown, not just the overall score.
+6. **Open items before sign-off** — any blocking conflict, missing information,
+   or follow-up flagged during the run.
+7. **All artifacts written** — a final table listing every output file path
+   produced across all stages of the run.
+
+For a single-capability run (e.g. only Gap Analysis, or only publishing to
+TestLink), the same structure still applies — just with one stage block instead
+of several, and sections that don't apply (e.g. evaluation dimension tables, when
+no evaluator ran) omitted.
+
+When updating a prior run's artifact in the same conversation (e.g. re-running a
+capability, or continuing to the next one), republish to the same file path so
+the Artifact tool updates the existing page in place rather than creating a new
+one, unless the user asks for a separate artifact.
+
+---
+
+# Capability Routing
+
+| # | Capability | Execute | Status |
+|---|---|---|---|
+| 1 | Requirement Analysis | `04-prompts/requirement-analysis-prompt.md` + `05-agents/requirement-analysis-agent.md`, following the same standards-loading behavior as `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` Step 4 (Requirement Analysis) and Step 6 (Load Framework Resources) | No dedicated orchestrator yet — run agent+prompt directly, but still load `03-standards/testing-standards.md` + `03-standards/naming-conventions-standards.md` per that orchestrator's Step 6, even standalone |
+| 2 | Gap Analysis | `04-prompts/gap-analysis-prompt.md` + `05-agents/gap-analysis-agent.md`, following `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` Step 5 (Gap Analysis) and Step 6 (Load Framework Resources) | No dedicated orchestrator yet — run agent+prompt directly, but still load `03-standards/testing-standards.md` + `03-standards/naming-conventions-standards.md` per that orchestrator's Step 6, even standalone |
+| 3 | Change Impact Analysis | `04-prompts/change-impact-prompt.md` + `05-agents/change-impact-agent.md`, following `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` Step 3 (Change Detection Check) for when this fires and what it consumes (`02-templates/ImpactAnalysis.md`) | No dedicated orchestrator yet; incremental runs only |
+| 4 | Test Plan Generation | `MasterQAOrchestrator/TestPlanOrchestrator.md` (its own Steps 4-5 embed the equivalent Requirement/Gap Analysis sub-steps; its Step 6 loads `03-standards/testing-standards.md` + `03-standards/testplan-standards.md` + `03-standards/naming-conventions-standards.md` — the Test Plan-specific standard in place of `FunctionalTestCaseOrchestrator.md`'s `testcase-standards.md`) | Orchestrator exists |
+| 5 | Functional Test Case Generation | `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` | Orchestrator exists |
+| 6 | RTM Generation | `MasterQAOrchestrator/RTMOrchestrator.md` | Orchestrator exists |
+| 7 | Playwright Automation | `MasterQAOrchestrator/AutomationOrchestrator.md` → `MasterQAOrchestrator/PlaywrightAutomationOrchestrator.md` | Orchestrator exists |
+| 8 | Selenium Automation | `MasterQAOrchestrator/AutomationOrchestrator.md` → `MasterQAOrchestrator/SeleniumAutomationOrchestrator.md` | Orchestrator exists |
+| 9 | Cypress Automation | `MasterQAOrchestrator/AutomationOrchestrator.md` → `MasterQAOrchestrator/CypressAutomationOrchestrator.md` | Orchestrator exists |
+| 10 | WebdriverIO Automation | `MasterQAOrchestrator/AutomationOrchestrator.md` → `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md` | Orchestrator exists |
+| 11 | Appium Automation | `MasterQAOrchestrator/AutomationOrchestrator.md` → `MasterQAOrchestrator/AppiumAutomationOrchestrator.md` | Orchestrator exists |
+| 12 | Test Case Evaluation | `09-evaluators/` (matching evaluator, if present) | Not yet populated — flag gap, offer to proceed without formal evaluation |
+| 13 | Test Plan Evaluation | `09-evaluators/` (matching evaluator, if present) | Not yet populated — flag gap |
+| 14 | RTM Evaluation | `09-evaluators/` (matching evaluator, if present) | Not yet populated — flag gap |
+| 15 | TestLink Publishing | `05-agents/testlink-sync-agent.md` + `04-prompts/testlink-sync-prompt.md` (MCP: `testlink`) | Not orchestrator-wired yet; also check the `testlink` MCP connection is up before starting |
+| 16 | TestRail Publishing | `05-agents/testrail-sync-agent.md` + `04-prompts/testrail-sync-prompt.md` | Not orchestrator-wired yet |
+| 17 | Jira Publishing | `05-agents/jira-sync-agent.md` + `04-prompts/jira-sync-prompt.md` | Not orchestrator-wired yet |
+| 18 | None | n/a — stops execution, nothing to run | Not a real capability; a cancel signal, handled in Selection Handling step 0 |
+
+This table is a map, not the source of truth — re-verify these paths against the
+current files in `05-agents/`, `04-prompts/`, `09-evaluators/`, and
+`MasterQAOrchestrator/` before executing, since the framework evolves.
+
+---
+
+# Dependency Handling
+
+Before execution:
+
+1. Check whether required input artifacts already exist (look in `07-outputs/`).
+2. If an artifact exists, reuse it — do not regenerate unless the user explicitly asks.
+3. If an artifact is missing and its producer is selected, execute the producer first.
+4. If an artifact is missing and its producer is not selected, ask the user whether to execute the required prerequisite.
+
+Known dependencies in this framework:
+
+- Test Plan (4) depends on Requirement Analysis (1) / Gap Analysis (2) output.
+- Functional Test Cases (5) always require, and automatically run as part of the
+  same request, Requirement Analysis (1), Gap Analysis (2), and Change Impact
+  Analysis (3) — in that order — before generating test cases, then a Test Plan (4).
+  These three are not optional pre-checks here; they run every time Functional
+  Test Case Generation is selected, even if the user did not check them explicitly.
+  If usable outputs for 1/2/3 already exist in `07-outputs/` for the same
+  requirement input, reuse them per the Dependency Handling rules above instead of
+  regenerating.
+- RTM (6) depends on Functional Test Cases (5) (and API/UI/Security/Accessibility
+  test cases where present).
+- Automation generation (7-11: Playwright, Selenium, Cypress, WebdriverIO, Appium)
+  depends on Functional Test Cases (5) (and UI Test Cases, if available).
+- Evaluations (12, 13, 14) depend on the artifact they evaluate already existing.
+- Publishing (15, 16, 17) depends on the artifact being published already existing.
+
+Example:
+
+```text
+User Selection: 5, 6 (Generate Functional Test Cases, Generate RTM)
+
+Execution Plan:
+1. Analyze Requirements             (requirement-analysis-agent + prompt)
+2. Identify Requirement Gaps        (gap-analysis-agent + prompt)
+3. Perform Change Impact Analysis   (change-impact-agent + prompt)
+4. Generate Test Plan               (MasterQAOrchestrator/TestPlanOrchestrator.md)
+5. Generate Functional Test Cases   (MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md)
+6. Generate RTM                     (MasterQAOrchestrator/RTMOrchestrator.md)
+
+Functional Test Case Generation always runs Requirement Analysis, Gap Analysis,
+and Change Impact Analysis first, then requires a Test Plan — none were found in
+07-outputs/, so all four run before Functional Test Cases and RTM.
+```
+
+---
+
+# Execution Rules
+
+- If the Capability Routing table lists an Orchestrator for the capability, that
+  Orchestrator file is the entry point — load and follow it, not the agent/prompt
+  directly. Read the Orchestrator file itself and do exactly what its own workflow
+  section says, in its own order (typically: load CLAUDE.md → validate inputs →
+  its own prerequisite/change-detection check → load standards (`03-standards/`) →
+  load templates (`02-templates/`) → invoke the agent (`05-agents/`) with the
+  prompt → save outputs). Do not substitute your own judgment about what order to
+  load standards/templates/agent in when an Orchestrator exists — that ordering is
+  the Orchestrator's job, not the skill's.
+- Only for a capability with **no** Orchestrator (per the routing table, e.g.
+  Requirement Analysis, Gap Analysis, Change Impact Analysis today) load directly
+  in this order: Inputs → Standards (`03-standards/`, if relevant) → Templates
+  (`02-templates/`, if relevant) → Agent (`05-agents/`) + its prompt (`04-prompts/`).
+  For Requirement Analysis (1) and Gap Analysis (2) specifically, "if relevant" is
+  resolved by `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` Step 6 (Load
+  Framework Resources): always load `03-standards/testing-standards.md` and
+  `03-standards/naming-conventions-standards.md` before invoking the agent, even
+  when the capability is run standalone and not as part of Functional Test Case
+  or Test Plan generation. For Change Impact Analysis (3), follow that same
+  Orchestrator's Step 3 (Change Detection Check) for when it fires and load
+  `02-templates/ImpactAnalysis.md`. Running these standalone must not mean running
+  them with fewer standards than when they run as part of capability 4 or 5 — the
+  standards apply regardless of which capability triggered the analysis.
+- When delegating execution (e.g. to a subagent), name the exact Orchestrator file
+  path in the instructions for every capability that has one, and require it to be
+  read and followed — do not describe the task only in terms of the agent+prompt
+  pair, even as shorthand.
+- Do requirement understanding, correlation, and gap analysis before generating any
+  test artifact (per `CLAUDE.md`).
+- Never invent business functionality; report ambiguities and conflicts instead of
+  guessing.
+- Preserve Requirement IDs and Test Case IDs across phases for traceability.
+- Save every generated artifact under `07-outputs/`, following the folder/naming
+  convention already in use there. Never overwrite existing outputs without explicit
+  user confirmation.
+- If a selected capability has no orchestrator or evaluator yet, say so explicitly
+  and proceed with the agent + prompt directly rather than silently skipping it.
+- Always finish a run with the Execution Trace Artifact (see that section above) —
+  this is a standard part of completing any capability 1–17, not an optional
+  extra to be generated only on request.
+- **Never state a generated count without independently recounting the actual
+  artifact.** Any agent that writes a "Summary Counts"/coverage-count section
+  into its own output (RequirementAnalysis.md, GapAnalysis.md,
+  FunctionalTestCases.md/.xlsx, RTM.md/.xlsx, evaluator reports, etc.) must
+  verify that count against the real content before writing it — e.g. count
+  actual table rows (`grep -c "^| TC_"` or equivalent), check `.xlsx` sheet row
+  counts, and confirm no duplicate IDs — rather than computing or estimating the
+  total separately from what was actually generated. This applies whether the
+  count is written by the generating agent itself or relayed afterward (to the
+  user, into an evaluator's report, or into the Execution Trace Artifact) — a
+  self-reported count is a claim to verify, not a fact to relay. A prior run
+  generated 102 real test case rows but its own Summary Counts table said 81 —
+  the error propagated into the evaluator's report and the trace artifact
+  before being caught only because the user asked why the count looked low.
+  Do not let that recur on any future run.
+
+---
+
+# Example Runs
+
+## Example 1 — invoked with no activity stated
+
+```text
+User: /qa-framework
+
+Claude: What would you like to do?
+
+1. Analyze Requirements
+2. Identify Requirement Gaps
+3. Perform Change Impact Analysis
+4. Generate Test Plan
+5. Generate Functional Test Cases
+6. Generate RTM
+7. Generate Playwright Automation
+8. Generate Selenium Automation
+9. Generate Cypress Automation
+10. Generate WebdriverIO Automation
+11. Generate Appium Automation
+12. Evaluate Test Cases
+13. Evaluate Test Plan
+14. Evaluate RTM
+15. Publish Test Cases to TestLink
+16. Publish Test Cases to TestRail
+17. Publish Artifacts to Jira
+18. None
+
+Select the activities you want to execute (e.g. `4, 5, 6`).
+
+User: 5, 6
+
+Claude: Execution Plan:
+1. Generate Functional Test Cases  (MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md)
+2. Generate RTM                    (MasterQAOrchestrator/RTMOrchestrator.md)
+
+No Test Plan found in 07-outputs/ — Functional Test Case generation requires one.
+Proceeding to generate a Test Plan first (MasterQAOrchestrator/TestPlanOrchestrator.md),
+then continuing with the plan above.
+
+Proceed?
+```
+
+Claude then executes Test Plan → Functional Test Cases → RTM in order, saving each
+artifact under `07-outputs/`, and finishes by publishing the Execution Trace
+Artifact — one Loaded/Consumed/Executed/Written stage block per capability that
+ran (Requirement Analysis, Gap Analysis, Test Plan, Functional Test Cases, RTM),
+plus the narrative detail, evaluation scores, open items, and a final list of
+every file written.
+
+## Example 2 — activity already stated in the invocation
+
+```text
+User: /qa-framework generate a test plan for the login PRD
+```
+
+Skip the checklist entirely; go straight to `MasterQAOrchestrator/TestPlanOrchestrator.md`
+with the supplied PRD as input.
+
+## Example 3 — user selects None
+
+```text
+User: 18
+```
+
+Claude performs no action, executes nothing, and simply confirms nothing was run.
+The same applies if 18 is combined with other numbers (e.g. `4, 18`) — None
+overrides the rest of the selection.

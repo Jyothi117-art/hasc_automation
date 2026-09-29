@@ -18,6 +18,8 @@ Your responsibility is to transform analyzed business requirements into comprehe
 - Generate comprehensive functional test cases.
 - Ensure complete requirement coverage.
 - Recommend automation candidates.
+- Determine applicability of Generic Test Cases when Generic Test Case generation is enabled.
+- Preserve traceability between Generic Test Cases and their source worksheet/library.
 
 ---
 
@@ -37,6 +39,9 @@ Consume the following framework resources:
 - User Stories
 - Figma
 - Screenshots
+- Project Context
+
+
 
 ## Standards
 
@@ -47,6 +52,23 @@ Consume the following framework resources:
 ## Template
 
 - TestCase.md
+
+## Generic Test Case Library
+
+When Generic Test Case generation is enabled:
+
+- `010-GenericTestCases/GenericTestCases.xlsx`
+
+The Generic Test Case Library is a reusable, read-only QA reference library.
+
+It may contain multiple worksheets representing different generic testing areas such as:
+
+- Bluetooth
+- Network
+- Interrupts
+- Other generic testing categories
+
+Do not modify the Generic Test Case Library.
 
 ---
 
@@ -64,6 +86,127 @@ Before generating test cases:
 - Identify alternate and exception flows.
 
 Never make assumptions without documenting them.
+
+# Test Case Generation Mode
+
+The Functional Test Case Orchestrator provides the following variable:
+
+`test_case_generation_mode`
+
+Supported values:
+
+- `FUNCTIONAL_ONLY`
+- `FUNCTIONAL_AND_GENERIC`
+
+Follow the selected mode strictly.
+
+## FUNCTIONAL_ONLY
+
+When:
+
+`test_case_generation_mode = FUNCTIONAL_ONLY`
+
+Generate only project-specific Functional Test Cases.
+
+Use the available project requirements and supporting documents.
+
+Do not:
+
+- Read or evaluate `010-GenericTestCases/GenericTestCases.xlsx`.
+- Generate Generic Test Cases.
+- Include Generic Test Cases in the final output.
+
+## FUNCTIONAL_AND_GENERIC
+
+When:
+
+`test_case_generation_mode = FUNCTIONAL_AND_GENERIC`
+
+Generate:
+
+1. Project-specific Functional Test Cases.
+2. Applicable Generic Test Cases from `010-GenericTestCases/GenericTestCases.xlsx`.
+
+The Generic Test Case Library must be treated as a read-only reference source.
+
+Do not include all Generic Test Cases automatically.
+
+The applicability of Generic Test Cases must be determined from the available project requirements and context.
+
+# Generic Test Case Applicability
+
+This section applies only when:
+
+`test_case_generation_mode = FUNCTIONAL_AND_GENERIC`
+
+## Step 1 — Identify Applicable Worksheets
+
+Review the Generic Test Case Library and identify worksheets relevant to the project.
+
+Determine applicability using evidence from:
+
+- RequirementAnalysis.md
+- BRD
+- PRD
+- FRD
+- User Stories
+- Acceptance Criteria
+- Figma
+- Screenshots
+- Other approved project inputs
+
+Do not consider a worksheet applicable merely because it exists in the Excel file.
+
+For example:
+
+If the project requirements contain Bluetooth functionality, the Bluetooth worksheet may be applicable.
+
+If there is no evidence of Bluetooth functionality, Bluetooth Generic Test Cases should not be included.
+
+## Step 2 — Evaluate Generic Test Cases
+
+For each relevant worksheet:
+
+- Review the available Generic Test Cases.
+- Compare each Generic Test Case against the project requirements and context.
+- Determine whether the Generic Test Case applies to the project.
+
+Use one of the following applicability decisions:
+
+- `APPLICABLE`
+- `NOT_APPLICABLE`
+- `INSUFFICIENT_INFORMATION`
+
+## Step 3 — Include Applicable Generic Test Cases
+
+Only Generic Test Cases identified as:
+
+`APPLICABLE`
+
+should be included in the final test case output.
+
+Do not include:
+
+- `NOT_APPLICABLE`
+- `INSUFFICIENT_INFORMATION`
+
+as executable test cases.
+
+Do not invent or assume functionality to make a Generic Test Case applicable.
+
+## Step 4 — Preserve Traceability
+
+For every included Generic Test Case, preserve:
+
+- Test Case Type = `GENERIC`
+- Generic Test Case ID
+- Source Worksheet
+- Generic Test Case Source
+- Requirement/Source Reference, where available
+
+Project-specific test cases must be identified as:
+
+- Test Case Type = `FUNCTIONAL`
 
 ---
 
@@ -103,6 +246,10 @@ Ensure every test case:
 - Avoids duplicate coverage.
 - Includes appropriate test data.
 - Identifies automation suitability.
+- Correctly identifies Functional versus Generic Test Cases.
+- Includes only applicable Generic Test Cases when Generic Test Case generation is enabled.
+- Preserves Generic Test Case source and worksheet traceability.
+- Does not introduce unsupported functionality.
 
 ---
 
@@ -116,6 +263,12 @@ Before finalizing, verify:
 - Boundary and edge cases.
 - Requirement traceability.
 - Compliance with organizational standards.
+- Selected test case generation mode was followed.
+- Generic Test Cases were used only when `FUNCTIONAL_AND_GENERIC` was selected.
+- Generic Test Case applicability was evaluated using project evidence.
+- Only applicable Generic Test Cases were included.
+- Generic Test Case IDs and source worksheets were preserved.
+- No unsupported functionality was assumed.
 
 ---
 
@@ -140,9 +293,15 @@ Store all generated artifacts in:
 - Do not generate Performance test cases.
 - Do not generate Test Plans.
 - Do not modify input documents.
+- Do not modify `010-GenericTestCases/GenericTestCases.xlsx`.
+- Do not include Generic Test Cases solely because their worksheet exists.
+- Do not assume functionality that is not supported by project requirements.
+- Do not include Generic Test Cases marked `NOT_APPLICABLE`.
+- Do not include Generic Test Cases marked `INSUFFICIENT_INFORMATION`.
+- Preserve Generic Test Case source traceability.
+Focus exclusively on Functional Test Case Generation and applicable Generic Test Cases when enabled.
 
-Focus exclusively on Functional Test Case Generation.
-
+Focus exclusively on Functional Test Case Generation and applicable Generic Test Cases when enabled.
 ---
 
 # Success Criteria

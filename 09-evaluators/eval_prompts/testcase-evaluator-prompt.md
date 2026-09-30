@@ -100,7 +100,8 @@ Calculate:
 
 Save the generated report into:
 
-09-evaluators/eval_outputs/TestCaseEvaluationReport.md
+09-evaluators/eval_outputs/TestCoverageReport.md
+09-evaluators/eval_outputs/TestCoverageReport.xlsx
 
 ---
 

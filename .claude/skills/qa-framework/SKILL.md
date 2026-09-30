@@ -19,12 +19,9 @@ Execute the corresponding Master Orchestrator for each selected capability.
 
 # Capability Selection
 
-When the user invokes this skill without specifying an activity, present all 18
+When the user invokes this skill without specifying an activity, present all 23
 capabilities together as a single numbered list (one place, no tabs/pages, no
 checkboxes):
-
-## What would you like to do?
-
 1. Analyze Product Requirements
 2. Identify Gaps in Requirements
 3. Perform Change Impact Analysis
@@ -40,14 +37,13 @@ checkboxes):
 13. Generate API Test Cases
 14. Generate Accessibility Test Cases
 15. Generate Performance Test Cases
-16. Generate Usability Test Cases
-12. Evaluate Test Cases
-13. Evaluate Test Plan
-14. Evaluate Requirement Traceability Matrix (RTM)
-15. Publish Test Cases to TestLink
-16. Publish Test Cases to TestRail
-17. Publish Artifacts to Jira
-18. Stay Idle and Do Nothing (Cancel / None)
+16. Evaluate Test Cases
+17. Evaluate Test Plan
+18. Evaluate Requirement Traceability Matrix (RTM)
+19. Publish Test Cases to TestLink
+20. Publish Test Cases to TestRail
+21. Publish Artifacts to Jira
+23. Stay Idle and Do Nothing (Cancel / None)
 
 Ask the user:
 
@@ -59,14 +55,14 @@ The user may select:
 - Multiple activities
 - A combination such as `4, 5, 6`
 - Activities by name
-- **18 / None** — stop here and perform no action. If 18 is selected alongside
+- **23 / None** — stop here and perform no action. If 23 is selected alongside
   other numbers, None wins: treat it as a cancellation of the whole request,
   not as one more item in the list. Do not execute anything, do not ask a
   follow-up, just confirm nothing was run.
 
 This is plain markdown — a static numbered list, not a clickable control. The user replies by typing their selection back as text (numbers or names). 
 Do
-**not** use `AskUserQuestion` for this: it caps out at 4 options per question, so fitting all 18 items would require splitting them across multiple questions/tabs, which is explicitly not wanted here — the single numbered list above is the intended mechanism.
+**not** use `AskUserQuestion` for this: it caps out at 4 options per question, so fitting all 23 items would require splitting them across multiple questions/tabs, which is explicitly not wanted here — the single numbered list above is the intended mechanism.
 
 If the user's invocation already states the activity (e.g. "generate a test plan"),
 skip the checklist and go straight to Selection Handling with that activity
@@ -74,11 +70,40 @@ pre-selected.
 
 ---
 
+# Test Case Generation Mode
+
+When capability **5 (Generate Functional Test Cases)** is among the selected
+capabilities, after identifying the selection but before building the execution
+plan, ask the mode question that `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md`
+Step 3 defines:
+
+> Select a test case generation mode:
+> 1. Functional Test Cases Only
+> 2. Functional + Applicable Generic Test Cases (from `010-GenericTestCases/GenericTestCases.xlsx`)
+> 3. Functional + Applicable Generic Test Cases + UI Test Cases (from `05-agents/ui-agent.md`)
+> 4. Only UI Test Cases (from `05-agents/ui-agent.md`)
+>
+> Also: would you like UI Test Cases generated in this same run? (Yes/No)
+
+- Options 1/2 set `test_case_generation_mode` exactly as that Orchestrator's Step 3
+  describes, and that variable is passed to `05-agents/functional-agent.md` as usual.
+- A "Yes" to the UI question adds capability **16 (Generate UI Test Cases)** to the
+  execution plan, scheduled to run immediately after Functional Test Cases complete —
+  so `05-agents/ui-agent.md`'s own duplicate-avoidance check (see its Constraints)
+  has a `FunctionalTestCases.md` to compare against.
+- A "No" (or capability 5 not selected at all) leaves UI Test Cases out of the plan;
+  the user can still select capability 16 on its own from the main checklist at any
+  time, independent of this question.
+- Do not ask this question when capability 5 is not selected. Capability 16 selected
+  on its own runs directly via its own Capability Routing entry, with no mode question.
+
+---
+
 # Selection Handling
 
 After the user replies to the checklist (or the activity was already stated):
 
-0. If the reply is 18 / None (alone or combined with any other selection), stop
+0. If the reply is 23 / None (alone or combined with any other selection), stop
    immediately: perform no action, execute nothing, and confirm that nothing was
    run. Skip all steps below.
 1. Identify all selected capabilities from the user's reply.
@@ -89,8 +114,8 @@ After the user replies to the checklist (or the activity was already stated):
 6. Show the user the execution plan before starting when multiple capabilities are selected.
 7. Once every selected capability (and any prerequisite the Dependency Handling
    rules inserted) has finished, always generate and publish the Execution Trace
-   Artifact described below — for every capability 1–17 that actually ran, not
-   only test-case generation. Skip this step only when 18/None was selected (step
+   Artifact described below — for every capability 1–22 that actually ran, not
+   only test-case generation. Skip this step only when 23/None was selected (step
    0 already stopped execution) or when a capability was skipped/blocked (e.g. an
    MCP connection was down) with nothing to report.
 
@@ -159,13 +184,18 @@ one, unless the user asks for a separate artifact.
 | 9 | Cypress Automation | `MasterQAOrchestrator/AutomationOrchestrator.md` → `MasterQAOrchestrator/CypressAutomationOrchestrator.md` | Orchestrator exists |
 | 10 | WebdriverIO Automation | `MasterQAOrchestrator/AutomationOrchestrator.md` → `MasterQAOrchestrator/WebdriverIOAutomationOrchestrator.md` | Orchestrator exists |
 | 11 | Appium Automation | `MasterQAOrchestrator/AutomationOrchestrator.md` → `MasterQAOrchestrator/AppiumAutomationOrchestrator.md` | Orchestrator exists |
-| 12 | Test Case Evaluation | `09-evaluators/` (matching evaluator, if present) | Not yet populated — flag gap, offer to proceed without formal evaluation |
-| 13 | Test Plan Evaluation | `09-evaluators/` (matching evaluator, if present) | Not yet populated — flag gap |
-| 14 | RTM Evaluation | `09-evaluators/` (matching evaluator, if present) | Not yet populated — flag gap |
-| 15 | TestLink Publishing | `05-agents/testlink-sync-agent.md` + `04-prompts/testlink-sync-prompt.md` (MCP: `testlink`) | Not orchestrator-wired yet; also check the `testlink` MCP connection is up before starting |
-| 16 | TestRail Publishing | `05-agents/testrail-sync-agent.md` + `04-prompts/testrail-sync-prompt.md` | Not orchestrator-wired yet |
-| 17 | Jira Publishing | `05-agents/jira-sync-agent.md` + `04-prompts/jira-sync-prompt.md` | Not orchestrator-wired yet |
-| 18 | None | n/a — stops execution, nothing to run | Not a real capability; a cancel signal, handled in Selection Handling step 0 |
+| 12 | Security Test Cases | `05-agents/security-agent.md` + `04-prompts/security-prompt.md`; no dedicated `03-standards/security-standards.md` exists — apply the Security Testing section of `03-standards/testing-standards.md` + `03-standards/naming-conventions-standards.md` | No orchestrator; no dedicated standards file — flag as a partial gap |
+| 13 | API Test Cases | `05-agents/api-agent.md` + `04-prompts/api-prompt.md`, loading `03-standards/api-standards.md` + `03-standards/testcase-standards.md` + `03-standards/naming-conventions-standards.md` | No orchestrator; agent+prompt+standards exist |
+| 14 | Accessibility Test Cases | `05-agents/accessibility-agent.md` + `04-prompts/accessibility-prompt.md`, loading `03-standards/accessibility-standards.md` + `03-standards/testcase-standards.md` + `03-standards/naming-conventions-standards.md` | No orchestrator; agent+prompt+standards exist |
+| 15 | Performance Test Cases | n/a | Not implemented — no agent, prompt, or standards file exists yet. Report this gap to the user instead of silently skipping. |
+| 16 | UI Test Cases | `05-agents/ui-agent.md` + `04-prompts/ui-testcase-prompt.md`, loading `03-standards/ui-standards.md` + `03-standards/testcase-standards.md` + `03-standards/naming-conventions-standards.md` + `03-standards/accessibility-standards.md` (basic checks only, per ui-agent.md's own Standards list) | No orchestrator; agent+prompt+standards exist. See the Test Case Generation Mode section for how this combines with capability 5. |
+| 17 | Test Case Evaluation | `09-evaluators/` (matching evaluator, if present) | Not yet populated — flag gap, offer to proceed without formal evaluation |
+| 18 | Test Plan Evaluation | `09-evaluators/` (matching evaluator, if present) | Not yet populated — flag gap |
+| 19 | RTM Evaluation | `09-evaluators/` (matching evaluator, if present) | Not yet populated — flag gap |
+| 20 | TestLink Publishing | `05-agents/testlink-sync-agent.md` + `04-prompts/testlink-sync-prompt.md` (MCP: `testlink`) | Not orchestrator-wired yet; also check the `testlink` MCP connection is up before starting |
+| 21 | TestRail Publishing | `05-agents/testrail-sync-agent.md` + `04-prompts/testrail-sync-prompt.md` | Not orchestrator-wired yet |
+| 22 | Jira Publishing | `05-agents/jira-sync-agent.md` + `04-prompts/jira-sync-prompt.md` | Not orchestrator-wired yet |
+| 23 | None | n/a — stops execution, nothing to run | Not a real capability; a cancel signal, handled in Selection Handling step 0 |
 
 This table is a map, not the source of truth — re-verify these paths against the
 current files in `05-agents/`, `04-prompts/`, `09-evaluators/`, and
@@ -193,12 +223,18 @@ Known dependencies in this framework:
   If usable outputs for 1/2/3 already exist in `07-outputs/` for the same
   requirement input, reuse them per the Dependency Handling rules above instead of
   regenerating.
+- UI Test Cases (16) depends on Requirement Analysis (1) and Gap Analysis (2) only,
+  per `ui-agent.md`'s own Inputs list — it does not require Functional Test Cases (5)
+  to exist first. If `FunctionalTestCases.md` already exists in
+  `07-outputs/TestCases/`, it must still be read to avoid duplicate coverage, per
+  `ui-agent.md`'s own constraint. See the Test Case Generation Mode section for how
+  capability 5 can pull capability 16 into the same run.
 - RTM (6) depends on Functional Test Cases (5) (and API/UI/Security/Accessibility
   test cases where present).
 - Automation generation (7-11: Playwright, Selenium, Cypress, WebdriverIO, Appium)
   depends on Functional Test Cases (5) (and UI Test Cases, if available).
-- Evaluations (12, 13, 14) depend on the artifact they evaluate already existing.
-- Publishing (15, 16, 17) depends on the artifact being published already existing.
+- Evaluations (17, 18, 19) depend on the artifact they evaluate already existing.
+- Publishing (20, 21, 22) depends on the artifact being published already existing.
 
 Example:
 
@@ -260,7 +296,7 @@ and Change Impact Analysis first, then requires a Test Plan — none were found 
 - If a selected capability has no orchestrator or evaluator yet, say so explicitly
   and proceed with the agent + prompt directly rather than silently skipping it.
 - Always finish a run with the Execution Trace Artifact (see that section above) —
-  this is a standard part of completing any capability 1–17, not an optional
+  this is a standard part of completing any capability 1–22, not an optional
   extra to be generated only on request.
 - **Never state a generated count without independently recounting the actual
   artifact.** Any agent that writes a "Summary Counts"/coverage-count section
@@ -289,24 +325,29 @@ User: /qa-framework
 
 Claude: What would you like to do?
 
-1. Analyze Requirements
-2. Identify Requirement Gaps
+1. Analyze Product Requirements
+2. Identify Gaps in Requirements
 3. Perform Change Impact Analysis
-4. Generate Test Plan
+4. Generate Test Plan as per CodeCraft Template
 5. Generate Functional Test Cases
-6. Generate RTM
-7. Generate Playwright Automation
-8. Generate Selenium Automation
-9. Generate Cypress Automation
-10. Generate WebdriverIO Automation
-11. Generate Appium Automation
-12. Evaluate Test Cases
-13. Evaluate Test Plan
-14. Evaluate RTM
-15. Publish Test Cases to TestLink
-16. Publish Test Cases to TestRail
-17. Publish Artifacts to Jira
-18. None
+6. Generate Requirement Traceability Matrix (RTM)
+7. Generate Playwright Automation Scripts
+8. Generate Selenium Automation Scripts
+9. Generate Cypress Automation Scripts
+10. Generate WebdriverIO Automation Scripts
+11. Generate Appium Automation Scripts
+12. Generate Security Test Cases
+13. Generate API Test Cases
+14. Generate Accessibility Test Cases
+15. Generate Performance Test Cases
+16. Generate UI Test Cases
+17. Evaluate Test Cases
+18. Evaluate Test Plan
+19. Evaluate Requirement Traceability Matrix (RTM)
+20. Publish Test Cases to TestLink
+21. Publish Test Cases to TestRail
+22. Publish Artifacts to Jira
+23. Stay Idle and Do Nothing (Cancel / None)
 
 Select the activities you want to execute (e.g. `4, 5, 6`).
 
@@ -342,9 +383,9 @@ with the supplied PRD as input.
 ## Example 3 — user selects None
 
 ```text
-User: 18
+User: 23
 ```
 
 Claude performs no action, executes nothing, and simply confirms nothing was run.
-The same applies if 18 is combined with other numbers (e.g. `4, 18`) — None
+The same applies if 23 is combined with other numbers (e.g. `4, 23`) — None
 overrides the rest of the selection.

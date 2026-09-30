@@ -87,7 +87,8 @@ Generate a Playwright Review Report containing:
 
 Save the generated report into:
 
-09-evaluators/eval_outputs/PlaywrightReviewReport.md
+09-evaluators/eval_outputs/PlaywrightReview.md
+09-evaluators/eval_outputs/PlaywrightReview.xlsx
 
 ---
 

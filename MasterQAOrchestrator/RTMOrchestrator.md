@@ -110,7 +110,7 @@ The agent must **never renumber, reorder, or regenerate the full RTM** on an inc
 
 **Incremental run:** Update the existing files in place at **07-outputs/RequirementTraceabilityMatrix/RTM.md** and **RTM.xlsx** — append/update/remove only the rows identified in step 5. Do not touch any other output folder, template, standard, prompt, or agent file.
 
-**Evaluation Results:** Save the RTM evaluation report into 09-evaluators/eval_outputs/RTMEvaluation.md (overwrite on each run — it always reflects the latest RTM state). This is the one standing exception to the "no other folder" rule below, since it is part of the standard RTM workflow, not a side effect.
+**Evaluation Results:** Save the RTM evaluation report into 09-evaluators/eval_outputs/RTMEvaluation.md and 09-evaluators/eval_outputs/RTMEvaluation.xlsx (overwrite both on each run — they always reflect the latest RTM state). This is the one standing exception to the "no other folder" rule below, since it is part of the standard RTM workflow, not a side effect.
 
 If any mandatory information required to produce an accurate RTM is missing, ambiguous, or contradictory, report it and ask before generating or updating the output.
 
@@ -125,7 +125,7 @@ If any mandatory information required to produce an accurate RTM is missing, amb
 - Create the RTM only once; every subsequent run must update it incrementally, never regenerate it from scratch.
 - If no requirement or test artifact change is detected, make no changes to the RTM at all.
 - Before regenerating or updating, always check Change Impact Analysis (reuse ImpactAnalysis.md from a same-cycle Functional Test Case or Test Plan Orchestrator run if already available).
-- Only touch 07-outputs/RequirementTraceabilityMatrix/RTM.md and RTM.xlsx (plus 09-evaluators/eval_outputs/RTMEvaluation.md for the evaluation report) — never modify any other folder or file without explicit user confirmation first.
+- Only touch 07-outputs/RequirementTraceabilityMatrix/RTM.md and RTM.xlsx (plus 09-evaluators/eval_outputs/RTMEvaluation.md and RTMEvaluation.xlsx for the evaluation report) — never modify any other folder or file without explicit user confirmation first.
 - Always run the RTM Evaluator immediately after generating or updating the RTM, to assess whether traceability and coverage are proper before reporting completion.
 - Follow all framework standards and templates.
 - Maintain complete requirement-to-defect traceability.

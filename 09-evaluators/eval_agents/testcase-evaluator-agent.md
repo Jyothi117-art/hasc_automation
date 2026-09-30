@@ -119,7 +119,8 @@ Only evaluate and report.
 
 Generate:
 
-- TestCaseEvaluationReport.md
+- TestCoverageReport.md
+- TestCoverageReport.xlsx
 
 Store the output in:
 

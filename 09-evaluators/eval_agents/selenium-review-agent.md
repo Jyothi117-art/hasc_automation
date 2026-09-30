@@ -121,7 +121,8 @@ Only review and report.
 
 Generate:
 
-- SeleniumReviewReport.md
+- SeleniumReview.md
+- SeleniumReview.xlsx
 
 Store the output in:
 

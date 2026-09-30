@@ -164,7 +164,7 @@ Instruct the agent to **update only the sections flagged as impacted** in Impact
 
 **Incremental run:** Update the existing 07-outputs/TestPlan.md in place, revising only the impacted sections, and bump its Version / Last Updated metadata. Regenerate TestPlan.pdf from the updated TestPlan.md.
 
-**Evaluation Results:** Save the Test Plan evaluation report into 09-evaluators/eval_outputs/TestPlanEvaluation.md (overwrite on each run — it always reflects the latest Test Plan version).
+**Evaluation Results:** Save the Test Plan evaluation report into 09-evaluators/eval_outputs/TestPlanEvaluation.md and 09-evaluators/eval_outputs/TestPlanEvaluation.xlsx (overwrite both on each run — they always reflect the latest Test Plan version).
 
 If any mandatory information required to produce an enterprise-quality Test Plan is missing, ambiguous, or contradictory, report it before generating the final output.
 

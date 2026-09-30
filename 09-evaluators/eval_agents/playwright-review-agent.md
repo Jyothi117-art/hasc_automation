@@ -121,7 +121,8 @@ Only review and report.
 
 Generate:
 
-- PlaywrightReviewReport.md
+- PlaywrightReview.md
+- PlaywrightReview.xlsx
 
 Store the output in:
 

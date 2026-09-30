@@ -43,6 +43,7 @@ The evaluator shall consume:
 Generate:
 
 - TestCoverageReport.md
+- TestCoverageReport.xlsx
 - MissingScenarios.md
 - MissingScenarios.xlsx
 

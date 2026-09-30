@@ -117,7 +117,8 @@ Only evaluate and report.
 
 Generate:
 
-- TestPlanEvaluationReport.md
+- TestPlanEvaluation.md
+- TestPlanEvaluation.xlsx
 
 Store the output in:
 

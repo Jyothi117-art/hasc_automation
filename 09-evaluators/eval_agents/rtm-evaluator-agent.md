@@ -121,7 +121,8 @@ Only evaluate and report.
 
 Generate:
 
-- RTMEvaluationReport.md
+- RTMEvaluation.md
+- RTMEvaluation.xlsx
 
 Store the output in:
 

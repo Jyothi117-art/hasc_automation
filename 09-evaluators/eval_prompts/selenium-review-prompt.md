@@ -87,7 +87,8 @@ Generate a Selenium Review Report containing:
 
 Save the generated report into:
 
-09-evaluators/eval_outputs/SeleniumReviewReport.md
+09-evaluators/eval_outputs/SeleniumReview.md
+09-evaluators/eval_outputs/SeleniumReview.xlsx
 
 ---
 

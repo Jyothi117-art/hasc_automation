@@ -81,7 +81,8 @@ Generate a Test Plan Evaluation Report containing:
 
 Save the generated report into:
 
-09-evaluators/eval_outputs/TestPlanEvaluationReport.md
+09-evaluators/eval_outputs/TestPlanEvaluation.md
+09-evaluators/eval_outputs/TestPlanEvaluation.xlsx
 
 ---
 

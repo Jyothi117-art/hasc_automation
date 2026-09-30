@@ -25,24 +25,29 @@ checkboxes):
 
 ## What would you like to do?
 
-1. Analyze Requirements
-2. Identify Requirement Gaps
+1. Analyze Product Requirements
+2. Identify Gaps in Requirements
 3. Perform Change Impact Analysis
-4. Generate Test Plan
+4. Generate Test Plan as per CodeCraft Template
 5. Generate Functional Test Cases
-6. Generate RTM
-7. Generate Playwright Automation
-8. Generate Selenium Automation
-9. Generate Cypress Automation
-10. Generate WebdriverIO Automation
-11. Generate Appium Automation
+6. Generate Requirement Traceability Matrix (RTM)
+7. Generate Playwright Automation Scripts
+8. Generate Selenium Automation Scripts
+9. Generate Cypress Automation Scripts
+10. Generate WebdriverIO Automation Scripts
+11. Generate Appium Automation Scripts
+12. Generate Security Test Cases
+13. Generate API Test Cases
+14. Generate Accessibility Test Cases
+15. Generate Performance Test Cases
+16. Generate Usability Test Cases
 12. Evaluate Test Cases
 13. Evaluate Test Plan
-14. Evaluate RTM
+14. Evaluate Requirement Traceability Matrix (RTM)
 15. Publish Test Cases to TestLink
 16. Publish Test Cases to TestRail
 17. Publish Artifacts to Jira
-18. None
+18. Stay Idle and Do Nothing (Cancel / None)
 
 Ask the user:
 

@@ -19,9 +19,8 @@ Execute the corresponding Master Orchestrator for each selected capability.
 
 # Capability Selection
 
-When the user invokes this skill without specifying an activity, present all 23
-capabilities together as a single numbered list (one place, no tabs/pages, no
-checkboxes):
+When the user invokes this skill without specifying an activity, present all capabilities together as a single numbered list (one place, no tabs/pages, no checkboxes):
+
 1. Analyze Product Requirements
 2. Identify Gaps in Requirements
 3. Perform Change Impact Analysis
@@ -42,7 +41,7 @@ checkboxes):
 18. Evaluate Requirement Traceability Matrix (RTM)
 19. Publish Test Cases to TestLink
 20. Publish Test Cases to TestRail
-21. Publish Artifacts to Jira
+22. Publish Artifacts to Jira
 23. Stay Idle and Do Nothing (Cancel / None)
 
 Ask the user:
@@ -64,10 +63,8 @@ This is plain markdown — a static numbered list, not a clickable control. The 
 Do
 **not** use `AskUserQuestion` for this: it caps out at 4 options per question, so fitting all 23 items would require splitting them across multiple questions/tabs, which is explicitly not wanted here — the single numbered list above is the intended mechanism.
 
-If the user's invocation already states the activity (e.g. "generate a test plan"),
-skip the checklist and go straight to Selection Handling with that activity
+If the user's invocation already states the activity (e.g. "generate a test plan"), skip the checklist and go straight to Selection Handling with that activity
 pre-selected.
-
 ---
 
 # Test Case Generation Mode
@@ -87,15 +84,10 @@ Step 3 defines:
 
 - Options 1/2 set `test_case_generation_mode` exactly as that Orchestrator's Step 3
   describes, and that variable is passed to `05-agents/functional-agent.md` as usual.
-- A "Yes" to the UI question adds capability **16 (Generate UI Test Cases)** to the
-  execution plan, scheduled to run immediately after Functional Test Cases complete —
-  so `05-agents/ui-agent.md`'s own duplicate-avoidance check (see its Constraints)
-  has a `FunctionalTestCases.md` to compare against.
-- A "No" (or capability 5 not selected at all) leaves UI Test Cases out of the plan;
-  the user can still select capability 16 on its own from the main checklist at any
-  time, independent of this question.
-- Do not ask this question when capability 5 is not selected. Capability 16 selected
-  on its own runs directly via its own Capability Routing entry, with no mode question.
+- A "Yes" to the UI question adds capability **16 (Generate UI Test Cases)** to the execution plan, scheduled to run immediately after Functional Test Cases complete —
+  so `05-agents/ui-agent.md`'s own duplicate-avoidance check (see its Constraints) has a `FunctionalTestCases.md` to compare against.
+- A "No" (or capability 5 not selected at all) leaves UI Test Cases out of the plan; the user can still select capability 16 on its own from the main checklist at any time, independent of this question.
+- Do not ask this question when capability 5 is not selected. Capability 16 selected on its own runs directly via its own Capability Routing entry, with no mode question.
 
 ---
 
@@ -144,16 +136,11 @@ that traces exactly what happened, structured the same way every time:
      one ran immediately after) file paths from `05-agents/`, `04-prompts/`,
      `09-evaluators/eval_agents/`, `09-evaluators/eval_prompts/`.
    - **Written** — the exact output file(s) saved, with full paths.
-   Pull every path and number in these lanes from what was actually read/run/saved
-   in this session — do not invent or generalize them from the routing table.
-4. **Narrative detail** — for each stage, a short summary of real content produced
-   (counts, key findings), and a call-out for every conflict, ambiguity, or gap
-   that was reported instead of guessed (per `CLAUDE.md`'s Quality Rules).
-5. **Evaluation dimension tables** — if an evaluator ran (test case, test plan,
-   RTM, Playwright/Selenium review), include its full per-dimension score
+   Pull every path and number in these lanes from what was actually read/run/saved in this session — do not invent or generalize them from the routing table.
+4. **Narrative detail** — for each stage, a short summary of real content produced (counts, key findings), and a call-out for every conflict, ambiguity, or gap that was reported instead of guessed (per `CLAUDE.md`'s Quality Rules).
+5. **Evaluation dimension tables** — if an evaluator ran (test case, test plan, RTM, Playwright/Selenium review), include its full per-dimension score
    breakdown, not just the overall score.
-6. **Open items before sign-off** — any blocking conflict, missing information,
-   or follow-up flagged during the run.
+6. **Open items before sign-off** — any blocking conflict, missing information, or follow-up flagged during the run.
 7. **All artifacts written** — a final table listing every output file path
    produced across all stages of the run.
 

@@ -208,9 +208,7 @@ Provide numbered steps.
 
 Example:
 
-1.
-2.
-3.
+1. 2. 3.
 
 ---
 

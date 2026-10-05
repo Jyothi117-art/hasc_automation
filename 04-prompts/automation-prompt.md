@@ -48,18 +48,13 @@ Generate every file listed below. Do not skip any.
 
 ### Root Level
 
-**`playwright.config.ts`**
-Full config per `playwright-typescript-standards.md`: testDir, timeout, retries, workers, reporter, baseURL (env var), trace, screenshot, video, multi-browser projects (chromium, firefox, webkit).
+**`playwright.config.ts`** Full config per `playwright-typescript-standards.md`: testDir, timeout, retries, workers, reporter, baseURL (env var), trace, screenshot, video, multi-browser projects (chromium, firefox, webkit).
 
-**`package.json`**
-Include: `@playwright/test`, `typescript`, `ts-node`, `@faker-js/faker`, `axios`, `allure-playwright`, `dotenv`.
-Scripts: `test`, `test:smoke`, `test:regression`, `test:p1`, `test:headed`, `test:debug`, `report`, `allure:generate`, `allure:open`.
+**`package.json`** Include: `@playwright/test`, `typescript`, `ts-node`, `@faker-js/faker`, `axios`, `allure-playwright`, `dotenv`. Scripts: `test`, `test:smoke`, `test:regression`, `test:p1`, `test:headed`, `test:debug`, `report`, `allure:generate`, `allure:open`.
 
-**`tsconfig.json`**
-TypeScript strict mode, `ESNext` target, `commonjs` module, paths alias for `@pages`, `@utils`, `@fixtures`, `@config`.
+**`tsconfig.json`** TypeScript strict mode, `ESNext` target, `commonjs` module, paths alias for `@pages`, `@utils`, `@fixtures`, `@config`.
 
-**`.env.example`**
-Template with all required variables and placeholder values:
+**`.env.example`** Template with all required variables and placeholder values:
 ```
 BASE_URL=https://your-app.com
 VALID_EMAIL=testuser@example.com
@@ -69,59 +64,45 @@ ADMIN_PASSWORD=AdminPassword123!
 API_BASE_URL=https://api.your-app.com
 ```
 
-**`.gitignore`**
-Exclude: `.env`, `node_modules/`, `reports/`, `test-results/`, `*.js` (compiled), `tsconfig.tsbuildinfo`.
+**`.gitignore`** Exclude: `.env`, `node_modules/`, `reports/`, `test-results/`, `*.js` (compiled), `tsconfig.tsbuildinfo`.
 
-**`README.md`**
-Include: prerequisites, setup steps, environment config, all npm scripts explained, folder structure table, how to add a Page Object, how to add a test spec.
+**`README.md`** Include: prerequisites, setup steps, environment config, all npm scripts explained, folder structure table, how to add a Page Object, how to add a test spec.
 
 ### fixtures/
 
-**`base.fixture.ts`**
-Extended Playwright test fixture. Import all Page Objects (one per module from `FunctionalTestCases.md` module list). Inject via `base.extend<Pages>({...})`. Export `test` and `expect`.
+**`base.fixture.ts`** Extended Playwright test fixture. Import all Page Objects (one per module from `FunctionalTestCases.md` module list). Inject via `base.extend<Pages>({...})`. Export `test` and `expect`.
 
-**`test-data.fixture.ts`**
-Fixture that loads `test-data/users.json` and `test-data/products.json` and injects as `testData`.
+**`test-data.fixture.ts`** Fixture that loads `test-data/users.json` and `test-data/products.json` and injects as `testData`.
 
 ### config/
 
-**`environments.ts`**
-Map ENV string (`dev`, `qa`, `uat`, `prod`) to `{ baseUrl, apiUrl }`. Read from `process.env.ENV ?? 'qa'`.
+**`environments.ts`** Map ENV string (`dev`, `qa`, `uat`, `prod`) to `{ baseUrl, apiUrl }`. Read from `process.env.ENV ?? 'qa'`.
 
-**`urls.ts`**
-Page path constants — one const per page. Examples: `LOGIN_PATH = '/login'`, `REGISTER_PATH = '/register'`, `HOME_PATH = '/'`, `CART_PATH = '/cart'`.
+**`urls.ts`** Page path constants — one const per page. Examples: `LOGIN_PATH = '/login'`, `REGISTER_PATH = '/register'`, `HOME_PATH = '/'`, `CART_PATH = '/cart'`.
 
 ### pages/
 
-**`BasePage.ts`**
-Abstract base class with: constructor receiving `Page`, `waitForPageLoad()`, `takeScreenshot(name)`, `navigateTo(path)`.
+**`BasePage.ts`** Abstract base class with: constructor receiving `Page`, `waitForPageLoad()`, `takeScreenshot(name)`, `navigateTo(path)`.
 
 ### utils/
 
-**`api-helper.ts`**
-Axios-based utility with: `get(path)`, `post(path, body)`, `put(path, body)`, `delete(path)`. Reads base URL from config. Used for test data seeding in `beforeAll`.
+**`api-helper.ts`** Axios-based utility with: `get(path)`, `post(path, body)`, `put(path, body)`, `delete(path)`. Reads base URL from config. Used for test data seeding in `beforeAll`.
 
-**`random-data.ts`**
-`@faker-js/faker` wrapper with: `generateEmail()`, `generateName()`, `generatePhone()`, `generatePassword()`, `generateProductName()`.
+**`random-data.ts`** `@faker-js/faker` wrapper with: `generateEmail()`, `generateName()`, `generatePhone()`, `generatePassword()`, `generateProductName()`.
 
-**`date-helper.ts`**
-Utilities: `today()`, `futureDate(days)`, `pastDate(days)`, `formatDate(date, format)`.
+**`date-helper.ts`** Utilities: `today()`, `futureDate(days)`, `pastDate(days)`, `formatDate(date, format)`.
 
 ### test-data/
 
-**`users.json`**
-Structured test data with roles: `{ "validUser": {...}, "adminUser": {...}, "lockedUser": {...} }`.
+**`users.json`** Structured test data with roles: `{ "validUser": {...}, "adminUser": {...}, "lockedUser": {...} }`.
 
-**`products.json`**
-Structured product test data: `{ "availableProduct": {...}, "outOfStockProduct": {...} }`.
+**`products.json`** Structured product test data: `{ "availableProduct": {...}, "outOfStockProduct": {...} }`.
 
 ### CI/CD
 
-**`.github/workflows/playwright.yml`**
-GitHub Actions: trigger on push/PR, Node 20, `npm ci`, `npx playwright install --with-deps`, `npx playwright test` with CI env, upload `reports/` artifact on failure.
+**`.github/workflows/playwright.yml`** GitHub Actions: trigger on push/PR, Node 20, `npm ci`, `npx playwright install --with-deps`, `npx playwright test` with CI env, upload `reports/` artifact on failure.
 
-**`Jenkinsfile`**
-Declarative Jenkins pipeline: stages for Checkout, Install, Install Playwright Browsers, Run Tests, Publish Report. Environment variables from Jenkins credentials.
+**`Jenkinsfile`** Declarative Jenkins pipeline: stages for Checkout, Install, Install Playwright Browsers, Run Tests, Publish Report. Environment variables from Jenkins credentials.
 
 ---
 

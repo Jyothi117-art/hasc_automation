@@ -17,6 +17,73 @@ Execute the corresponding Master Orchestrator for each selected capability.
 
 ---
 
+# Requirement Source Selection
+
+Every time this skill is invoked, ask this question first — before the capability checklist, and before building any execution plan. This runs even when the user's invocation already states a capability (e.g. "generate a test plan"), unless the invocation also already states the source (see Skip Condition below).
+
+Present this as a single numbered list, same style as the capability checklist (plain markdown, not `AskUserQuestion` — 9 options exceed its 4-option cap):
+
+1. Requirements are in PRD
+2. Requirements are in BRD
+3. Requirements are in Figma Flow
+4. Requirements in Jira Stories
+5. Create a Product Requirement Document from the Jira Stories
+6. Requirements in Release Notes
+7. Requirements in Screenshots
+8. API Requirements and API Documentation
+9. Requirements in Project Architecture
+10. None
+
+Ask the user:
+
+> Where are the requirements for this run coming from? You can Select one or more.
+
+The user may select one option, several (e.g. `1, 4, 6` — a PRD plus Jira stories plus screenshots), or name them directly. Multiple sources are expected and encouraged: `CLAUDE.md`'s Requirement Correlation principle ("Never rely on a single document if multiple sources are available") applies here, so do not force a single choice.
+
+**10 / None** behaves like capability 23 in the Capability Selection checklist: if selected alone, or combined with any other option, None wins — treat it as a cancellation of the whole request, perform no action, do not proceed to the Capability Selection checklist, and simply confirm nothing was run.
+
+## Source → Location Mapping
+
+| # | Source | Location |
+|---|---|---|
+| 1 | PRD | `01-docs/PRD/` |
+| 2 | BRD | `01-docs/BRD/` |
+| 3 | Figma Flow | `01-docs/Figma/` (`figma-links.md`) + live Figma MCP for the linked file(s), per the `figma-use` / `figma-design-to-code` skills |
+| 4 | Jira Stories | Atlassian MCP (JIRA) — a live query, not a local folder. Requires the `atlassian` MCP connection to be up; if it is down, report this instead of silently skipping, per `CLAUDE.md`'s Jira Analysis section |
+| 5 | Create a PRD from Jira Stories | Driven entirely by `MasterQAOrchestrator/JiraToPRDOrchestrator.md` — load and follow that file rather than invoking `05-agents/jira-story-ingestion-agent.md`, `05-agents/duplicate-detection-agent(JIRA).md`, or `05-agents/prd-generation-agent(JIRA).md` directly. It resolves the Jira scope, ingests stories, runs duplicate detection, generates a PRD (format chosen by the user: PDF/.xlsx/.doc/.md, PDF by default) with blocking human-review gates at every stage, and saves the approved PRD under `07-outputs/GeneratedPRD(JIRA)/` — never `01-docs/PRD/`. That generated PRD then becomes this run's requirement source, as if option 1 had been selected. See "PRD-from-Jira" below. |
+| 6 | Release Notes | `01-docs/ReleaseNotes/` |
+| 7 | Requirements in Screenshots | `01-docs/Screenshots/`, treated as a Design Document input per `05-agents/requirement-analysis-agent.md` |
+| 8 | API Requirements and API Documentation | `01-docs/API Docs/` (Swagger/OpenAPI, if present) |
+| 9 | Requirements in Project Architecture | `01-docs/Architecture/` |
+
+`01-docs/ProjectContext/` and `01-docs/Other Requirement Docs/` sit outside this list. Always consult `01-docs/ProjectContext/` regardless of the selected source(s), per `requirement-analysis-agent.md`'s existing Project Context rule (background/context only, never a requirement source on its own). If the user names a source not covered by 1–9 (e.g. "Other Requirement Docs"), accept it by name and route it to its real folder — the 9 options are the common cases, not an exhaustive restriction.
+
+## PRD-from-Jira (Option 5)
+
+When option 5 is selected, the entry point is `MasterQAOrchestrator/JiraToPRDOrchestrator.md` — read and follow it, not this summary. Its workflow, in order:
+
+1. Confirm the Atlassian MCP connection, list accessible projects, and let the user pick a project/epic/JQL filter (same resolution flow as option 4).
+2. **JIRA Story Ingestion** — `05-agents/jira-story-ingestion-agent.md` + `04-prompts/jira-story-ingestion-prompt.md` retrieve and normalize the stories into `07-outputs/JiraAnalysis/JiraStoryInventory.md`, with a blocking human-review gate (numbered options, never open-ended) for any ambiguous scope, incomplete/ambiguous/conflicting story, or unresolvable relationship.
+3. **Duplicate Detection** — `05-agents/duplicate-detection-agent(JIRA).md` + `04-prompts/duplicate-detection-prompt(JIRA).md` classify story overlap into `07-outputs/JiraAnalysis/DuplicateStoryReport.md`, with a blocking human-review gate for every duplicate/near-duplicate/overlapping/insufficient-information/low-confidence finding. Never auto-consolidated.
+4. **PRD Generation** — first asks the user which format to generate (PDF/.xlsx/.doc/.md, PDF by default), then `05-agents/prd-generation-agent(JIRA).md` + `04-prompts/prd-generation-prompt(JIRA).md` author the PRD from the approved inventory and resolved duplicates, preserving every requirement's Jira key. A blocking human-review gate applies to any ambiguity, conflict, material assumption, or risk the PRD itself surfaces.
+5. **Human PRD Approval** — the finalized draft is presented for explicit approve / request-changes / discard before anything is saved.
+6. **Save** — the approved PRD is saved under `07-outputs/GeneratedPRD(JIRA)/` — never `01-docs/PRD/` — following the existing `07-outputs/` naming convention, confirming before overwriting an existing file there.
+7. **Handoff** — `requirement_source_selection` is set to this newly saved PRD (i.e., proceed exactly as option 1 would from this point forward) for the rest of the run, referencing its actual location (`07-outputs/GeneratedPRD(JIRA)/`), not `01-docs/PRD/`.
+
+## What the Selection Does
+
+- Record the selection as `requirement_source_selection` for this run.
+- Pass it to every capability that consumes requirements — Requirement Analysis (1), Gap Analysis (2), Change Impact Analysis (3), Test Plan (4), Functional Test Cases (5), UI Test Cases (16), API Test Cases (13), Security Test Cases (12), Accessibility Test Cases (14), RTM (6) — so each agent reads only the mapped location(s) above instead of scanning all of `01-docs/` blindly.
+- If a mapped folder is empty or missing for a selected source, say so before proceeding — do not silently continue as if that source were absent, and do not substitute a different source without asking.
+- If Jira Stories (4) is selected, confirm the Atlassian MCP connection is live before proceeding; if it is down, report it and ask whether to continue with the remaining selected sources or stop entirely. If it is live, call `getAccessibleAtlassianResources` (if the cloudId is not already cached for this session) and then list every accessible Jira project (name + key) back to the user — do not ask an open-ended "which project?" question first. Let the user pick from that listed set (by key, name, or number), or name a project/epic/JQL filter outside the list if theirs isn't shown. Only after a project (or explicit JQL/epic) is chosen, proceed to query stories from it.
+- This selection does not replace `05-agents/requirement-analysis-agent.md`'s own Input Sources list — it scopes which of those sources are actually in play for this run, it does not narrow what that agent is capable of reading.
+
+## Skip Condition
+
+If the user's invocation already states the source (e.g. "generate a test plan from the PRD", "use the Jira stories for the AUTH project"), skip this question and infer the source directly from the wording.
+
+---
+
 # Capability Selection
 
 When the user invokes this skill without specifying an activity, present all capabilities together as a single numbered list (one place, no tabs/pages, no checkboxes):
@@ -54,25 +121,17 @@ The user may select:
 - Multiple activities
 - A combination such as `4, 5, 6`
 - Activities by name
-- **23 / None** — stop here and perform no action. If 23 is selected alongside
-  other numbers, None wins: treat it as a cancellation of the whole request,
-  not as one more item in the list. Do not execute anything, do not ask a
-  follow-up, just confirm nothing was run.
+- **23 / None** — stop here and perform no action. If 23 is selected alongside other numbers, None wins: treat it as a cancellation of the whole request, not as one more item in the list. Do not execute anything, do not ask a follow-up, just confirm nothing was run.
 
-This is plain markdown — a static numbered list, not a clickable control. The user replies by typing their selection back as text (numbers or names). 
-Do
-**not** use `AskUserQuestion` for this: it caps out at 4 options per question, so fitting all 23 items would require splitting them across multiple questions/tabs, which is explicitly not wanted here — the single numbered list above is the intended mechanism.
+This is plain markdown — a static numbered list, not a clickable control. The user replies by typing their selection back as text (numbers or names). Do **not** use `AskUserQuestion` for this: it caps out at 4 options per question, so fitting all 23 items would require splitting them across multiple questions/tabs, which is explicitly not wanted here — the single numbered list above is the intended mechanism.
 
-If the user's invocation already states the activity (e.g. "generate a test plan"), skip the checklist and go straight to Selection Handling with that activity
-pre-selected.
+If the user's invocation already states the activity (e.g. "generate a test plan"), skip the checklist and go straight to Selection Handling with that activity pre-selected.
+
 ---
 
 # Test Case Generation Mode
 
-When capability **5 (Generate Functional Test Cases)** is among the selected
-capabilities, after identifying the selection but before building the execution
-plan, ask the mode question that `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md`
-Step 3 defines:
+When capability **5 (Generate Functional Test Cases)** is among the selected capabilities, after identifying the selection but before building the execution plan, ask the mode question that `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` Step 3 defines:
 
 > Select a test case generation mode:
 > 1. Functional Test Cases Only
@@ -82,10 +141,8 @@ Step 3 defines:
 >
 > Also: would you like UI Test Cases generated in this same run? (Yes/No)
 
-- Options 1/2 set `test_case_generation_mode` exactly as that Orchestrator's Step 3
-  describes, and that variable is passed to `05-agents/functional-agent.md` as usual.
-- A "Yes" to the UI question adds capability **16 (Generate UI Test Cases)** to the execution plan, scheduled to run immediately after Functional Test Cases complete —
-  so `05-agents/ui-agent.md`'s own duplicate-avoidance check (see its Constraints) has a `FunctionalTestCases.md` to compare against.
+- Options 1/2 set `test_case_generation_mode` exactly as that Orchestrator's Step 3 describes, and that variable is passed to `05-agents/functional-agent.md` as usual.
+- A "Yes" to the UI question adds capability **16 (Generate UI Test Cases)** to the execution plan, scheduled to run immediately after Functional Test Cases complete — so `05-agents/ui-agent.md`'s own duplicate-avoidance check (see its Constraints) has a `FunctionalTestCases.md` to compare against.
 - A "No" (or capability 5 not selected at all) leaves UI Test Cases out of the plan; the user can still select capability 16 on its own from the main checklist at any time, independent of this question.
 - Do not ask this question when capability 5 is not selected. Capability 16 selected on its own runs directly via its own Capability Routing entry, with no mode question.
 
@@ -95,64 +152,38 @@ Step 3 defines:
 
 After the user replies to the checklist (or the activity was already stated):
 
-0. If the reply is 23 / None (alone or combined with any other selection), stop
-   immediately: perform no action, execute nothing, and confirm that nothing was
-   run. Skip all steps below.
+0. If the reply is 23 / None (alone or combined with any other selection), stop immediately: perform no action, execute nothing, and confirm that nothing was run. Skip all steps below.
 1. Identify all selected capabilities from the user's reply.
 2. Map each capability to its corresponding Master Orchestrator.
 3. Determine dependencies between selected capabilities.
 4. Execute them in the required dependency order.
 5. Do not execute unselected capabilities.
 6. Show the user the execution plan before starting when multiple capabilities are selected.
-7. Once every selected capability (and any prerequisite the Dependency Handling
-   rules inserted) has finished, always generate and publish the Execution Trace
-   Artifact described below — for every capability 1–22 that actually ran, not
-   only test-case generation. Skip this step only when 23/None was selected (step
-   0 already stopped execution) or when a capability was skipped/blocked (e.g. an
-   MCP connection was down) with nothing to report.
+7. Once every selected capability (and any prerequisite the Dependency Handling rules inserted) has finished, always generate and publish the Execution Trace Artifact described below — for every capability 1–22 that actually ran, not only test-case generation. Skip this step only when 23/None was selected (step 0 already stopped execution) or when a capability was skipped/blocked (e.g. an MCP connection was down) with nothing to report.
 
 ---
 
 # Execution Trace Artifact
 
-After a run completes, always publish an HTML Artifact (via the Artifact tool)
-that traces exactly what happened, structured the same way every time:
+After a run completes, always publish an HTML Artifact (via the Artifact tool) that traces exactly what happened, structured the same way every time:
 
-1. **Header** — the feature/subject name, which capabilities ran, the mode/options
-   selected (e.g. `FUNCTIONAL_AND_GENERIC`), and the run date.
-2. **Summary band** — a row of key counts pulled from what was actually generated
-   (e.g. requirement count, test case count, coverage %, evaluation scores) —
-   never fabricated placeholder numbers, and never copied uncritically from a
-   generated document's own "Summary Counts" section — independently recount
-   the real artifact (table rows, sheet rows, unique IDs) before putting any
-   number in this band. See the count-verification rule under Execution Rules.
-3. **One stage block per capability that ran**, in execution order, each broken
-   into exactly four lanes:
-   - **Loaded** — templates (`02-templates/`) and standards (`03-standards/`,
-     `09-evaluators/eval_standards/`) the orchestrator/agent loaded for that stage.
-   - **Consumed** — input documents (`01-docs/...`) and/or prior-stage outputs
-     (`07-outputs/...`) it read.
-   - **Executed** — the exact agent + prompt (and evaluator agent + prompt, if
-     one ran immediately after) file paths from `05-agents/`, `04-prompts/`,
-     `09-evaluators/eval_agents/`, `09-evaluators/eval_prompts/`.
+1. **Header** — the feature/subject name, which capabilities ran, the mode/options selected (e.g. `FUNCTIONAL_AND_GENERIC`), and the run date.
+2. **Summary band** — a row of key counts pulled from what was actually generated (e.g. requirement count, test case count, coverage %, evaluation scores) — never fabricated placeholder numbers, and never copied uncritically from a generated document's own "Summary Counts" section — independently recount the real artifact (table rows, sheet rows, unique IDs) before putting any number in this band. See the count-verification rule under Execution Rules.
+3. **One stage block per capability that ran**, in execution order, each broken into exactly four lanes:
+   - **Loaded** — templates (`02-templates/`) and standards (`03-standards/`, `09-evaluators/eval_standards/`) the orchestrator/agent loaded for that stage.
+   - **Consumed** — input documents (`01-docs/...`) and/or prior-stage outputs (`07-outputs/...`) it read.
+   - **Executed** — the exact agent + prompt (and evaluator agent + prompt, if one ran immediately after) file paths from `05-agents/`, `04-prompts/`, `09-evaluators/eval_agents/`, `09-evaluators/eval_prompts/`.
    - **Written** — the exact output file(s) saved, with full paths.
+
    Pull every path and number in these lanes from what was actually read/run/saved in this session — do not invent or generalize them from the routing table.
 4. **Narrative detail** — for each stage, a short summary of real content produced (counts, key findings), and a call-out for every conflict, ambiguity, or gap that was reported instead of guessed (per `CLAUDE.md`'s Quality Rules).
-5. **Evaluation dimension tables** — if an evaluator ran (test case, test plan, RTM, Playwright/Selenium review), include its full per-dimension score
-   breakdown, not just the overall score.
+5. **Evaluation dimension tables** — if an evaluator ran (test case, test plan, RTM, Playwright/Selenium review), include its full per-dimension score breakdown, not just the overall score.
 6. **Open items before sign-off** — any blocking conflict, missing information, or follow-up flagged during the run.
-7. **All artifacts written** — a final table listing every output file path
-   produced across all stages of the run.
+7. **All artifacts written** — a final table listing every output file path produced across all stages of the run.
 
-For a single-capability run (e.g. only Gap Analysis, or only publishing to
-TestLink), the same structure still applies — just with one stage block instead
-of several, and sections that don't apply (e.g. evaluation dimension tables, when
-no evaluator ran) omitted.
+For a single-capability run (e.g. only Gap Analysis, or only publishing to TestLink), the same structure still applies — just with one stage block instead of several, and sections that don't apply (e.g. evaluation dimension tables, when no evaluator ran) omitted.
 
-When updating a prior run's artifact in the same conversation (e.g. re-running a
-capability, or continuing to the next one), republish to the same file path so
-the Artifact tool updates the existing page in place rather than creating a new
-one, unless the user asks for a separate artifact.
+When updating a prior run's artifact in the same conversation (e.g. re-running a capability, or continuing to the next one), republish to the same file path so the Artifact tool updates the existing page in place rather than creating a new one, unless the user asks for a separate artifact.
 
 ---
 
@@ -184,9 +215,7 @@ one, unless the user asks for a separate artifact.
 | 22 | Jira Publishing | `05-agents/jira-sync-agent.md` + `04-prompts/jira-sync-prompt.md` | Not orchestrator-wired yet |
 | 23 | None | n/a — stops execution, nothing to run | Not a real capability; a cancel signal, handled in Selection Handling step 0 |
 
-This table is a map, not the source of truth — re-verify these paths against the
-current files in `05-agents/`, `04-prompts/`, `09-evaluators/`, and
-`MasterQAOrchestrator/` before executing, since the framework evolves.
+This table is a map, not the source of truth — re-verify these paths against the current files in `05-agents/`, `04-prompts/`, `09-evaluators/`, and `MasterQAOrchestrator/` before executing, since the framework evolves.
 
 ---
 
@@ -202,24 +231,10 @@ Before execution:
 Known dependencies in this framework:
 
 - Test Plan (4) depends on Requirement Analysis (1) / Gap Analysis (2) output.
-- Functional Test Cases (5) always require, and automatically run as part of the
-  same request, Requirement Analysis (1), Gap Analysis (2), and Change Impact
-  Analysis (3) — in that order — before generating test cases, then a Test Plan (4).
-  These three are not optional pre-checks here; they run every time Functional
-  Test Case Generation is selected, even if the user did not check them explicitly.
-  If usable outputs for 1/2/3 already exist in `07-outputs/` for the same
-  requirement input, reuse them per the Dependency Handling rules above instead of
-  regenerating.
-- UI Test Cases (16) depends on Requirement Analysis (1) and Gap Analysis (2) only,
-  per `ui-agent.md`'s own Inputs list — it does not require Functional Test Cases (5)
-  to exist first. If `FunctionalTestCases.md` already exists in
-  `07-outputs/TestCases/`, it must still be read to avoid duplicate coverage, per
-  `ui-agent.md`'s own constraint. See the Test Case Generation Mode section for how
-  capability 5 can pull capability 16 into the same run.
-- RTM (6) depends on Functional Test Cases (5) (and API/UI/Security/Accessibility
-  test cases where present).
-- Automation generation (7-11: Playwright, Selenium, Cypress, WebdriverIO, Appium)
-  depends on Functional Test Cases (5) (and UI Test Cases, if available).
+- Functional Test Cases (5) always require, and automatically run as part of the same request, Requirement Analysis (1), Gap Analysis (2), and Change Impact Analysis (3) — in that order — before generating test cases, then a Test Plan (4). These three are not optional pre-checks here; they run every time Functional Test Case Generation is selected, even if the user did not check them explicitly. If usable outputs for 1/2/3 already exist in `07-outputs/` for the same requirement input, reuse them per the Dependency Handling rules above instead of regenerating.
+- UI Test Cases (16) depends on Requirement Analysis (1) and Gap Analysis (2) only, per `ui-agent.md`'s own Inputs list — it does not require Functional Test Cases (5) to exist first. If `FunctionalTestCases.md` already exists in `07-outputs/TestCases/`, it must still be read to avoid duplicate coverage, per `ui-agent.md`'s own constraint. See the Test Case Generation Mode section for how capability 5 can pull capability 16 into the same run.
+- RTM (6) depends on Functional Test Cases (5) (and API/UI/Security/Accessibility test cases where present).
+- Automation generation (7-11: Playwright, Selenium, Cypress, WebdriverIO, Appium) depends on Functional Test Cases (5) (and UI Test Cases, if available).
 - Evaluations (17, 18, 19) depend on the artifact they evaluate already existing.
 - Publishing (20, 21, 22) depends on the artifact being published already existing.
 
@@ -245,61 +260,16 @@ and Change Impact Analysis first, then requires a Test Plan — none were found 
 
 # Execution Rules
 
-- If the Capability Routing table lists an Orchestrator for the capability, that
-  Orchestrator file is the entry point — load and follow it, not the agent/prompt
-  directly. Read the Orchestrator file itself and do exactly what its own workflow
-  section says, in its own order (typically: load CLAUDE.md → validate inputs →
-  its own prerequisite/change-detection check → load standards (`03-standards/`) →
-  load templates (`02-templates/`) → invoke the agent (`05-agents/`) with the
-  prompt → save outputs). Do not substitute your own judgment about what order to
-  load standards/templates/agent in when an Orchestrator exists — that ordering is
-  the Orchestrator's job, not the skill's.
-- Only for a capability with **no** Orchestrator (per the routing table, e.g.
-  Requirement Analysis, Gap Analysis, Change Impact Analysis today) load directly
-  in this order: Inputs → Standards (`03-standards/`, if relevant) → Templates
-  (`02-templates/`, if relevant) → Agent (`05-agents/`) + its prompt (`04-prompts/`).
-  For Requirement Analysis (1) and Gap Analysis (2) specifically, "if relevant" is
-  resolved by `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` Step 6 (Load
-  Framework Resources): always load `03-standards/testing-standards.md` and
-  `03-standards/naming-conventions-standards.md` before invoking the agent, even
-  when the capability is run standalone and not as part of Functional Test Case
-  or Test Plan generation. For Change Impact Analysis (3), follow that same
-  Orchestrator's Step 3 (Change Detection Check) for when it fires and load
-  `02-templates/ImpactAnalysis.md`. Running these standalone must not mean running
-  them with fewer standards than when they run as part of capability 4 or 5 — the
-  standards apply regardless of which capability triggered the analysis.
-- When delegating execution (e.g. to a subagent), name the exact Orchestrator file
-  path in the instructions for every capability that has one, and require it to be
-  read and followed — do not describe the task only in terms of the agent+prompt
-  pair, even as shorthand.
-- Do requirement understanding, correlation, and gap analysis before generating any
-  test artifact (per `CLAUDE.md`).
-- Never invent business functionality; report ambiguities and conflicts instead of
-  guessing.
+- If the Capability Routing table lists an Orchestrator for the capability, that Orchestrator file is the entry point — load and follow it, not the agent/prompt directly. Read the Orchestrator file itself and do exactly what its own workflow section says, in its own order (typically: load CLAUDE.md → validate inputs → its own prerequisite/change-detection check → load standards (`03-standards/`) → load templates (`02-templates/`) → invoke the agent (`05-agents/`) with the prompt → save outputs). Do not substitute your own judgment about what order to load standards/templates/agent in when an Orchestrator exists — that ordering is the Orchestrator's job, not the skill's.
+- Only for a capability with **no** Orchestrator (per the routing table, e.g. Requirement Analysis, Gap Analysis, Change Impact Analysis today) load directly in this order: Inputs → Standards (`03-standards/`, if relevant) → Templates (`02-templates/`, if relevant) → Agent (`05-agents/`) + its prompt (`04-prompts/`). For Requirement Analysis (1) and Gap Analysis (2) specifically, "if relevant" is resolved by `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` Step 6 (Load Framework Resources): always load `03-standards/testing-standards.md` and `03-standards/naming-conventions-standards.md` before invoking the agent, even when the capability is run standalone and not as part of Functional Test Case or Test Plan generation. For Change Impact Analysis (3), follow that same Orchestrator's Step 3 (Change Detection Check) for when it fires and load `02-templates/ImpactAnalysis.md`. Running these standalone must not mean running them with fewer standards than when they run as part of capability 4 or 5 — the standards apply regardless of which capability triggered the analysis.
+- When delegating execution (e.g. to a subagent), name the exact Orchestrator file path in the instructions for every capability that has one, and require it to be read and followed — do not describe the task only in terms of the agent+prompt pair, even as shorthand.
+- Do requirement understanding, correlation, and gap analysis before generating any test artifact (per `CLAUDE.md`).
+- Never invent business functionality; report ambiguities and conflicts instead of guessing.
 - Preserve Requirement IDs and Test Case IDs across phases for traceability.
-- Save every generated artifact under `07-outputs/`, following the folder/naming
-  convention already in use there. Never overwrite existing outputs without explicit
-  user confirmation.
-- If a selected capability has no orchestrator or evaluator yet, say so explicitly
-  and proceed with the agent + prompt directly rather than silently skipping it.
-- Always finish a run with the Execution Trace Artifact (see that section above) —
-  this is a standard part of completing any capability 1–22, not an optional
-  extra to be generated only on request.
-- **Never state a generated count without independently recounting the actual
-  artifact.** Any agent that writes a "Summary Counts"/coverage-count section
-  into its own output (RequirementAnalysis.md, GapAnalysis.md,
-  FunctionalTestCases.md/.xlsx, RTM.md/.xlsx, evaluator reports, etc.) must
-  verify that count against the real content before writing it — e.g. count
-  actual table rows (`grep -c "^| TC_"` or equivalent), check `.xlsx` sheet row
-  counts, and confirm no duplicate IDs — rather than computing or estimating the
-  total separately from what was actually generated. This applies whether the
-  count is written by the generating agent itself or relayed afterward (to the
-  user, into an evaluator's report, or into the Execution Trace Artifact) — a
-  self-reported count is a claim to verify, not a fact to relay. A prior run
-  generated 102 real test case rows but its own Summary Counts table said 81 —
-  the error propagated into the evaluator's report and the trace artifact
-  before being caught only because the user asked why the count looked low.
-  Do not let that recur on any future run.
+- Save every generated artifact under `07-outputs/`, following the folder/naming convention already in use there. Never overwrite existing outputs without explicit user confirmation.
+- If a selected capability has no orchestrator or evaluator yet, say so explicitly and proceed with the agent + prompt directly rather than silently skipping it.
+- Always finish a run with the Execution Trace Artifact (see that section above) — this is a standard part of completing any capability 1–22, not an optional extra to be generated only on request.
+- **Never state a generated count without independently recounting the actual artifact.** Any agent that writes a "Summary Counts"/coverage-count section into its own output (RequirementAnalysis.md, GapAnalysis.md, FunctionalTestCases.md/.xlsx, RTM.md/.xlsx, evaluator reports, etc.) must verify that count against the real content before writing it — e.g. count actual table rows (`grep -c "^| TC_"` or equivalent), check `.xlsx` sheet row counts, and confirm no duplicate IDs — rather than computing or estimating the total separately from what was actually generated. This applies whether the count is written by the generating agent itself or relayed afterward (to the user, into an evaluator's report, or into the Execution Trace Artifact) — a self-reported count is a claim to verify, not a fact to relay. A prior run generated 102 real test case rows but its own Summary Counts table said 81 — the error propagated into the evaluator's report and the trace artifact before being caught only because the user asked why the count looked low. Do not let that recur on any future run.
 
 ---
 
@@ -309,6 +279,21 @@ and Change Impact Analysis first, then requires a Test Plan — none were found 
 
 ```text
 User: /qa-framework
+
+Claude: Where are the requirements for this run coming from? Select one or more.
+
+1. Requirements are in PRD
+2. Requirements are in BRD
+3. Requirements are in Figma Flow
+4. Requirements in Jira Stories
+5. Create a Product Requirement Document from the Jira Stories
+6. Requirements in Release Notes
+7. Requirements in Screenshots
+8. API Requirements and API Documentation
+9. Requirements in Project Architecture
+10. None
+
+User: 1
 
 Claude: What would you like to do?
 
@@ -351,12 +336,7 @@ then continuing with the plan above.
 Proceed?
 ```
 
-Claude then executes Test Plan → Functional Test Cases → RTM in order, saving each
-artifact under `07-outputs/`, and finishes by publishing the Execution Trace
-Artifact — one Loaded/Consumed/Executed/Written stage block per capability that
-ran (Requirement Analysis, Gap Analysis, Test Plan, Functional Test Cases, RTM),
-plus the narrative detail, evaluation scores, open items, and a final list of
-every file written.
+Claude then executes Test Plan → Functional Test Cases → RTM in order, saving each artifact under `07-outputs/`, and finishes by publishing the Execution Trace Artifact — one Loaded/Consumed/Executed/Written stage block per capability that ran (Requirement Analysis, Gap Analysis, Test Plan, Functional Test Cases, RTM), plus the narrative detail, evaluation scores, open items, and a final list of every file written.
 
 ## Example 2 — activity already stated in the invocation
 
@@ -364,8 +344,7 @@ every file written.
 User: /qa-framework generate a test plan for the login PRD
 ```
 
-Skip the checklist entirely; go straight to `MasterQAOrchestrator/TestPlanOrchestrator.md`
-with the supplied PRD as input.
+Skip the checklist entirely; go straight to `MasterQAOrchestrator/TestPlanOrchestrator.md` with the supplied PRD as input.
 
 ## Example 3 — user selects None
 
@@ -373,6 +352,4 @@ with the supplied PRD as input.
 User: 23
 ```
 
-Claude performs no action, executes nothing, and simply confirms nothing was run.
-The same applies if 23 is combined with other numbers (e.g. `4, 23`) — None
-overrides the rest of the selection.
+Claude performs no action, executes nothing, and simply confirms nothing was run. The same applies if 23 is combined with other numbers (e.g. `4, 23`) — None overrides the rest of the selection.

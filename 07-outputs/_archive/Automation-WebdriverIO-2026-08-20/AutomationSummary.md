@@ -1,11 +1,6 @@
 # WebdriverIO Automation Generation Complete — WebdriverIO Native Demo App
 
-**Mode:** A — New Framework
-**Platform:** Android (emulator: Pixel_6_API_33) — full suite (`@smoke`+`@regression`) verified green. **iOS** (simulator: iPhone 15, iOS 17.2) — supported and verified green at `@smoke` only; full iOS regression not yet run (see Known Limitations).
-**Context:** NATIVE
-**Output Location:** `07-outputs/Automation-WebdriverIO/Framework/`
-**Source test cases:** `07-outputs/TestCases/WdioNativeDemoApp-FunctionalUITestCases.md`
-**Sibling framework:** `07-outputs/Automation-Appium/Framework/` — an Appium + Java + TestNG + Maven stack for the same app, generated and verified independently (see its own `AutomationSummary.md`). The two frameworks share no files, config, or dependencies.
+**Mode:** A — New Framework **Platform:** Android (emulator: Pixel_6_API_33) — full suite (`@smoke`+`@regression`) verified green. **iOS** (simulator: iPhone 15, iOS 17.2) — supported and verified green at `@smoke` only; full iOS regression not yet run (see Known Limitations). **Context:** NATIVE **Output Location:** `07-outputs/Automation-WebdriverIO/Framework/` **Source test cases:** `07-outputs/TestCases/WdioNativeDemoApp-FunctionalUITestCases.md` **Sibling framework:** `07-outputs/Automation-Appium/Framework/` — an Appium + Java + TestNG + Maven stack for the same app, generated and verified independently (see its own `AutomationSummary.md`). The two frameworks share no files, config, or dependencies.
 
 ---
 

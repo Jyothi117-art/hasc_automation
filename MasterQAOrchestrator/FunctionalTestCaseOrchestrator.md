@@ -14,6 +14,14 @@ You do not perform requirement analysis, test planning, or test case generation 
 
 When the user requests Functional Test Cases:
 
+### 0. JIRA-to-PRD Prerequisite (if selected)
+
+If the Requirement Source Selection for this run (per `.claude/skills/qa-framework/SKILL.md`) is option **5 — "Create a Product Requirement Document from the Jira Stories"**, do not start Step 1 yet. First execute `MasterQAOrchestrator/JiraToPRDOrchestrator.md` in full: JIRA scope resolution → Story Ingestion → Duplicate Detection → PRD Generation → Human PRD Approval → Save.
+
+Once that orchestrator saves the approved PRD under `07-outputs/GeneratedPRD(JIRA)/`, treat that file as this run's PRD input for every step below — wherever this workflow says "PRD" or looks under `01-docs/PRD/`, also check `07-outputs/GeneratedPRD(JIRA)/` when this prerequisite applies. Do not re-run `JiraToPRDOrchestrator.md` if an approved PRD from the current session already exists and the user has not asked to regenerate it.
+
+If the Requirement Source Selection is anything else (PRD, BRD, Figma Flow, Jira Stories directly, Release Notes, Screenshots, API Docs, Project Architecture), skip this step and proceed directly to Step 1.
+
 ### 1. Load Global Instructions
 
 - CLAUDE.md
@@ -35,6 +43,7 @@ These may include:
   - Release Notes
   - Other requirement documents
 - JIRA through Atlassian MCP
+- A PRD generated from JIRA Stories under `07-outputs/GeneratedPRD(JIRA)/` (per Step 0, when that prerequisite applies) — treat it exactly as a PRD input for the rest of this workflow
 - Other configured external sources
 
 Project Context documents are located under:
@@ -124,6 +133,7 @@ Relevant inputs include:
 - Release Notes
 - Other requirement documents
 - Relevant JIRA information retrieved through Atlassian MCP
+- The generated PRD under `07-outputs/GeneratedPRD(JIRA)/`, when Step 0 applies — a newer approved regeneration of it (e.g. the user re-ran `JiraToPRDOrchestrator.md` with updated JIRA stories) counts as a changed PRD input, same as an edited `01-docs/PRD/` file
 - Other configured external sources
 
 In particular, check:
@@ -181,6 +191,8 @@ When generating or updating Requirement Analysis, execute:
 - `05-agents/requirement-analysis-agent.md`
 - `04-prompts/requirement-analysis-prompt.md`
 
+If Step 0's JIRA-to-PRD prerequisite applied, Requirement Analysis must consume the approved PRD from `07-outputs/GeneratedPRD(JIRA)/` as its PRD input, in place of (or alongside, if the user also selected other sources) `01-docs/PRD/`. Preserve any JIRA Issue Key references that PRD carries, so traceability survives into `RequirementAnalysis.md`.
+
 The Requirement Analysis must consume Project Context available under: `01-docs/ProjectContext/`
 
 When available:
@@ -220,8 +232,7 @@ against:
 - `RequirementAnalysis.md`
 - Supporting documents, if required
 
-and generate:
-`GapAnalysis.md`
+and generate: `GapAnalysis.md`
 
 ### 7. Load Framework Resources
 
@@ -376,8 +387,7 @@ Preserve:
 - Existing Test Case IDs
 - Existing test case content
 
-New Functional Test Cases must continue the existing ID sequence.
-Update: `GapAnalysis.md/.xlsx` only when `ImpactAnalysis.md` marks Gap Analysis for update.
+New Functional Test Cases must continue the existing ID sequence. Update: `GapAnalysis.md/.xlsx` only when `ImpactAnalysis.md` marks Gap Analysis for update.
 
 Save:
 - `ImpactAnalysis.md`
@@ -386,8 +396,7 @@ alongside the other applicable outputs.
 
 #### Evaluation Results
 
-Save Test Case evaluation results into: `09-evaluators/eval_outputs/TestCoverageReport.md` and:
-`09-evaluators/eval_outputs/TestCoverageReport.xlsx`
+Save Test Case evaluation results into: `09-evaluators/eval_outputs/TestCoverageReport.md` and: `09-evaluators/eval_outputs/TestCoverageReport.xlsx`
 
 If you have any concerns or encounter an execution blocker, report it before proceeding.
 
@@ -396,6 +405,7 @@ If you have any concerns or encounter an execution blocker, report it before pro
 ## Execution Principles
 
 - Always follow the framework execution sequence.
+- When the Requirement Source Selection is "Create a Product Requirement Document from the Jira Stories," always run `MasterQAOrchestrator/JiraToPRDOrchestrator.md` to completion first (Step 0), and treat its approved output under `07-outputs/GeneratedPRD(JIRA)/` as this workflow's PRD input end-to-end.
 - Reuse existing outputs whenever possible.
 - Never regenerate artifacts unless required.
 - Before falling back to full regeneration, run Change Detection / Change Impact Analysis.

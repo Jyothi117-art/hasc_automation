@@ -84,8 +84,7 @@ Generate an RTM Evaluation Report containing:
 
 Save the generated report into:
 
-09-evaluators/eval_outputs/RTMEvaluation.md
-09-evaluators/eval_outputs/RTMEvaluation.xlsx
+09-evaluators/eval_outputs/RTMEvaluation.md 09-evaluators/eval_outputs/RTMEvaluation.xlsx
 
 ---
 

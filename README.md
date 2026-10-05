@@ -30,8 +30,9 @@ Every agent follows this exact structure:
 - Completion Criteria
 
 ## Master QA Orchestrator - Orchestration Hub
-Orchestration is driven by files under **MasterQAOrchestrator/** at the repository root. Nine orchestrator files are currently defined:
+Orchestration is driven by files under **MasterQAOrchestrator/** at the repository root. Ten orchestrator files are currently defined:
 
+- `MasterQAOrchestrator/JiraToPRDOrchestrator.md` — drives the end-to-end JIRA-to-PRD workflow: scope resolution → story ingestion → duplicate detection → PRD generation, with a blocking human-in-the-loop review gate after every step that can flag issues, before handing the approved PRD to the rest of the QA lifecycle as its requirement source
 - `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` — drives Functional Test Case generation
 - `MasterQAOrchestrator/TestPlanOrchestrator.md` — drives Test Plan generation
 - `MasterQAOrchestrator/RTMOrchestrator.md` — drives Requirements Traceability Matrix (RTM) generation and maintenance
@@ -58,6 +59,8 @@ The **RTM Orchestrator** follows a stricter create-once / update-only rule:
 - If `07-outputs/RequirementTraceabilityMatrix/RTM.md` does not exist yet, it is generated in full (first-time run).
 - If it already exists, the orchestrator checks for requirement/test-artifact changes (reusing a same-cycle `ImpactAnalysis.md` if available, or running the change-impact agent otherwise). If nothing changed, the RTM is left untouched entirely.
 - If something changed, only the rows tied to new/modified/deleted requirements or test cases are added, updated, or removed — the RTM is **never regenerated or renumbered from scratch**, and no other folder or file is modified without explicit user confirmation first.
+
+The **JIRA-to-PRD Orchestrator** coordinates three new agents in strict sequence — `05-agents/jira-story-ingestion-agent.md`, `05-agents/duplicate-detection-agent(JIRA).md`, and `05-agents/prd-generation-agent(JIRA).md` — never invoked directly outside of it. It never auto-consolidates stories or silently resolves ambiguities/conflicts: every flagged finding (provisional story inventory, duplicate/near-duplicate/overlapping stories, unresolved PRD ambiguities/conflicts/assumptions/risks) stops the workflow and presents numbered options to the user. The resulting PRD is saved only on explicit approval, always to `07-outputs/GeneratedPRD(JIRA)/` (never `01-docs/PRD/`), in the user's chosen format (PDF by default, or `.xlsx`/`.doc`/`.md`), and then becomes the requirement source for the rest of the QA lifecycle exactly as if a PRD had been selected directly.
 
 The **Automation Orchestrator** is a pure router: it asks (or infers) web vs. mobile and which tool, then delegates entirely to `PlaywrightAutomationOrchestrator.md`, `CypressAutomationOrchestrator.md`, `SeleniumAutomationOrchestrator.md`, `WebdriverIOAutomationOrchestrator.md`, or `AppiumAutomationOrchestrator.md`. Each of those five automation orchestrators supports two mutually exclusive modes: **(A) Generate New Framework** — full scaffold in `07-outputs/Automation/` — or **(B) Add To Existing Framework** — automate directly into a user-supplied `<target_path>` following that project's own detected conventions (via `05-agents/framework-detection-agent.md`, 344 lines). Artifacts from different tools/stacks are never mixed within the same generation run or target project.
 
@@ -89,13 +92,14 @@ The framework aims to:
 - **Comprehensive Requirement Analysis** → Requirement Analysis Agent correlates requirements across BRD, PRD, Figma, APIs, Jira, and screenshots
 - **Change Impact Analysis** → A dedicated Change Impact Agent (`05-agents/change-impact-agent.md`, 432 lines) compares the latest requirements against the previous baseline, classifies new/modified/deleted/clarified requirements, and drives incremental (append-only) regeneration of Functional Test Cases and targeted updates to the Test Plan instead of full regeneration
 - **Multi-dimensional Testing** → Dedicated, populated agents for Functional and UI testing; Gap Analysis and RTM agents are fully built out; API, Security, and Accessibility agent files exist but are currently empty placeholders (their prompts/standards are populated)
-- **Nine Orchestrators** → Functional Test Case, Test Plan, RTM, plus an Automation router and five per-tool automation orchestrators (Playwright, Cypress, Selenium, WebdriverIO, Appium)
+- **Ten Orchestrators** → JIRA-to-PRD, Functional Test Case, Test Plan, RTM, plus an Automation router and five per-tool automation orchestrators (Playwright, Cypress, Selenium, WebdriverIO, Appium)
+- **JIRA-to-PRD Workflow** → A dedicated orchestrator (`MasterQAOrchestrator/JiraToPRDOrchestrator.md`) turns a chosen set of JIRA stories into an approved PRD via story ingestion, duplicate detection, and PRD generation agents, with blocking human-in-the-loop review gates at every stage that can flag an issue, before handing the result off as the requirement source for the rest of the lifecycle
 - **Multi-Framework Automation Generation** → Populated automation agents for Playwright (TS/JS/Java), Cypress (JS), Selenium (Java), WebdriverIO (JS), and Appium (Java), each with a matching framework-scaffolding agent and stack-specific standards document
 - **Framework Detection** → `05-agents/framework-detection-agent.md` (344 lines) reverse-engineers an existing automation project's conventions so new automation can be added indistinguishably from hand-written code
 - **Self-Evaluation Layer** → `09-evaluators/` scores and critiques already-generated Test Cases, Test Plans, RTM, and Playwright/Selenium code against the framework's own standards, independent of the generation agents
 - **Orchestration Contract Layer** → `00-framework/` documents what components exist (`ComponentCatalog.md`), how they depend on each other (`DependencyMap.md`), and the overall framework architecture (`FrameworkManifest.md`); `WorkflowManifest.md` is currently an empty placeholder
 - **Complete Quality Standards** → 21 standards documents in `03-standards/`, including five populated automation-stack standards (Appium Java, Cypress JavaScript, Playwright Java/JavaScript/TypeScript, WebdriverIO JavaScript); a handful of general standards (api, execution, performance, reporting) remain empty placeholders
-- **17 Reusable Templates** → Test Plans, Test Cases, Security/Accessibility Test Cases, Gap Analysis, RTM, Defect Reports, Automation Scripts, Automation/Appium/WebdriverIO Framework scaffolds, and more
+- **18 Reusable Templates** → Test Plans, Test Cases, Security/Accessibility Test Cases, Gap Analysis, RTM, Defect Reports, Automation Scripts, Automation/Appium/WebdriverIO Framework scaffolds, a JIRA PRD Word template, and more
 - **External Integrations** → Adapters and providers for Jira, GitHub, and TestLink under `06-integrations/`, plus a live TestLink MCP server wired up in `.mcp.json`
 - **Generic Test Case Library** → Functional Test Case generation asks the user to choose between `FUNCTIONAL_ONLY` and `FUNCTIONAL_AND_GENERIC` modes; the latter evaluates the reusable, read-only `010-GenericTestCases/GenericTestCases.xlsx` library (e.g. Bluetooth, Network, Interrupts worksheets) against project requirements, classifying each Generic Test Case as `APPLICABLE`, `NOT_APPLICABLE`, or `INSUFFICIENT_INFORMATION` — only `APPLICABLE` cases are included in the executable suite, preserving their source worksheet/ID/reference for traceability. On incremental runs, Project Context changes can also trigger re-evaluation of previously-selected Generic Test Cases without regenerating the whole library
 - **Live Jira Requirement Source** → When the Atlassian MCP is connected, Requirement Analysis treats Jira as the source of truth for User Stories (Epics, Stories, Acceptance Criteria, linked issues, comments), retaining each requirement's Jira issue key for traceability instead of duplicating it locally; conflicts between Jira and other sources are reported, never silently resolved
@@ -129,6 +133,7 @@ QA-AI-Framework/
 │   └── WorkflowManifest.md            # Empty placeholder — intended to list orchestrator trigger conditions
 │
 ├── MasterQAOrchestrator/              # Root-level orchestrator definitions
+│   ├── JiraToPRDOrchestrator.md            # Drives the JIRA-to-PRD workflow (ingestion → duplicate detection → PRD generation) with human review gates
 │   ├── FunctionalTestCaseOrchestrator.md  # Drives the Functional Test Case workflow end-to-end
 │   ├── TestPlanOrchestrator.md            # Drives the Test Plan workflow end-to-end
 │   ├── RTMOrchestrator.md                 # Drives RTM creation (once) and incremental, row-level updates thereafter
@@ -171,7 +176,9 @@ QA-AI-Framework/
 │   ├── PageObject.md
 │   ├── TestData.md
 │   ├── FinalSummary.md
-│   └── _README_Template.md
+│   ├── _README_Template.md
+│   └── JiraPRDTemplate/
+│       └── PRD_Template.docx          # Word template used as the structural/terminology reference for JIRA-sourced PRDs
 │
 ├── 03-standards/                      # QA & Coding Standards (21 documents)
 │   ├── testing-standards.md
@@ -197,7 +204,10 @@ QA-AI-Framework/
 │   ├── execution-standards.md         # Empty placeholder
 │   └── reporting-standards.md         # Empty placeholder
 │
-├── 04-prompts/                        # AI Behavior Definitions (19 files)
+├── 04-prompts/                        # AI Behavior Definitions (22 files)
+│   ├── jira-story-ingestion-prompt.md
+│   ├── duplicate-detection-prompt(JIRA).md
+│   ├── prd-generation-prompt(JIRA).md
 │   ├── master-prompt.md
 │   ├── requirement-analysis-prompt.md
 │   ├── functional-testcase-prompt.md
@@ -219,7 +229,10 @@ QA-AI-Framework/
 │   ├── testlink-sync-prompt.md        # Empty placeholder
 │   └── testrail-sync-prompt.md        # Empty placeholder
 │
-├── 05-agents/                         # Execution Logic (29 agents)
+├── 05-agents/                         # Execution Logic (32 agents)
+│   ├── jira-story-ingestion-agent.md
+│   ├── duplicate-detection-agent(JIRA).md
+│   ├── prd-generation-agent(JIRA).md
 │   ├── requirement-analysis-agent.md
 │   ├── gap-analysis-agent.md
 │   ├── functional-agent.md
@@ -272,6 +285,7 @@ QA-AI-Framework/
 │   ├── GapAnalysis/                   # Gap analysis reports
 │   ├── ChangeImpact/ / ImpactAnalysis/  # Change Impact Analysis reports (incremental runs)
 │   ├── RTM/ / RequirementTraceabilityMatrix/  # RTM — created once, updated incrementally thereafter
+│   ├── GeneratedPRD(JIRA)/            # PRDs authored from Jira Stories (Requirement Source Selection option 5) — PDF/.xlsx/.doc/.md, PDF by default
 │   ├── Reports/                       # Test reports and metrics
 │   ├── Automation/                    # Current-run automation output
 │   │   ├── Framework/                 # Scaffolded project (config, src/helper, src/support, .github/workflows)
@@ -376,7 +390,7 @@ source .venv/bin/activate
 ## How to Use the Framework
 
 ### Fastest Start — the `/qa-framework` skill
-Rather than picking orchestrator/agent files manually, run `/qa-framework` (see [.claude/skills/ — QA Framework Slash-Command Skill](#claudeskills--qa-framework-slash-command-skill) above). It presents the 23 available capabilities as a numbered checklist, resolves dependencies between whatever you select (e.g. picking Functional Test Cases automatically runs Requirement Analysis → Gap Analysis → Change Impact Analysis → Test Plan first if needed), and executes them in order.
+Rather than picking orchestrator/agent files manually, run `/qa-framework` (see [.claude/skills/ — QA Framework Slash-Command Skill](#claudeskills--qa-framework-slash-command-skill) above). It first asks where this run's requirements come from (PRD, BRD, Figma Flow, Jira Stories, generate a PRD from Jira Stories, Release Notes, Screenshots, API Docs, Project Architecture, or None), then presents the 23 available capabilities as a numbered checklist, resolves dependencies between whatever you select (e.g. picking Functional Test Cases automatically runs Requirement Analysis → Gap Analysis → Change Impact Analysis → Test Plan first if needed), and executes them in order.
 
 ### Quick Start (5 Steps) — manual, file-by-file
 1. **Prepare Inputs** → Place requirement documents in 01-docs/BRD, 01-docs/PRD, 01-docs/Figma, 01-docs/API Docs folders
@@ -433,6 +447,10 @@ Rather than picking orchestrator/agent files manually, run `/qa-framework` (see 
 
 | Agent | Agent File | Prompt File | Responsibility |
 |---|---|---|---|
+| JIRA-to-PRD Orchestrator | MasterQAOrchestrator/JiraToPRDOrchestrator.md | 04-prompts/jira-story-ingestion-prompt.md, duplicate-detection-prompt(JIRA).md, prd-generation-prompt(JIRA).md | Orchestrates JIRA scope resolution → story ingestion → duplicate detection → PRD generation, with a blocking human review gate after each step, then hands the approved PRD off as the requirement source for the rest of the lifecycle. |
+| JIRA Story Ingestion Agent | 05-agents/jira-story-ingestion-agent.md (302 lines) | 04-prompts/jira-story-ingestion-prompt.md (206) | Pulls stories/epics/acceptance criteria for a resolved JIRA scope and produces `JiraStoryInventory.md`, flagging incomplete/ambiguous/conflicting stories for human review. |
+| Duplicate Detection Agent (JIRA) | 05-agents/duplicate-detection-agent(JIRA).md (147 lines) | 04-prompts/duplicate-detection-prompt(JIRA).md (108) | Classifies stories in the inventory as DUPLICATE/NEAR_DUPLICATE/OVERLAPPING/INSUFFICIENT_INFORMATION and produces `DuplicateStoryReport.md`; never auto-consolidates. |
+| PRD Generation Agent (JIRA) | 05-agents/prd-generation-agent(JIRA).md (170 lines) | 04-prompts/prd-generation-prompt(JIRA).md (203) | Drafts a PRD from the approved story inventory and duplicate report, preserving JIRA issue keys; flags ambiguities/conflicts/assumptions/risks for human review before save. |
 | Functional Test Case Orchestrator | MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md | 04-prompts/master-prompt.md | Orchestrates the end-to-end Functional Test Case workflow. Also runnable as a one-click button from the 08-ui dashboard. |
 | Test Plan Orchestrator | MasterQAOrchestrator/TestPlanOrchestrator.md | 04-prompts/testplan-gen-prompt.md | Orchestrates the end-to-end Test Plan workflow (Requirement Analysis → Gap Analysis → Test Plan). Also runnable as a one-click button from the 08-ui dashboard; generates both `TestPlan.md` and `TestPlan.pdf`. |
 | RTM Orchestrator | MasterQAOrchestrator/RTMOrchestrator.md | 04-prompts/rtm-prompt.md | Generates the RTM once, then only adds/updates/removes the specific rows affected by requirement or test-case changes. |
@@ -466,6 +484,7 @@ Rather than picking orchestrator/agent files manually, run `/qa-framework` (see 
 ## .claude/skills/ — QA Framework Slash-Command Skill
 A new Claude Code skill, `.claude/skills/qa-framework/SKILL.md`, gives users a single entry point (`/qa-framework`) for choosing what to run, instead of naming an orchestrator/agent file directly:
 
+- **Requirement Source Selection (asked first, every run)** — before the capability checklist, the skill always asks where this run's requirements come from, as a 10-item numbered list: PRD, BRD, Figma Flow, Jira Stories, **Create a Product Requirement Document from the Jira Stories**, Release Notes, Requirements in Screenshots, API Requirements and API Documentation, Project Architecture, and None (cancel). Each option maps to a real `01-docs/` subfolder or a live source, and multiple sources can be selected together (e.g. `1, 4, 7`). Selecting Jira Stories (or the PRD-from-Jira option) first confirms the Atlassian MCP connection is live, then lists every accessible Jira project (name + key) for the user to pick from — it never asks an open-ended "which project?" question first. The PRD-from-Jira option additionally asks which file format to generate the PRD in (**PDF, .xlsx, .doc, or .md** — PDF by default) and always saves the result to `07-outputs/GeneratedPRD(JIRA)/`, never into `01-docs/PRD/`; that generated file then becomes the run's requirement source, as if PRD had been selected directly. If the user's invocation already states the source, this question is skipped.
 - **Capability checklist** — when invoked with no activity stated, it presents all 23 capabilities (Requirement Analysis, Gap Analysis, Change Impact Analysis, Test Plan, Functional Test Cases, RTM, five automation-stack generators, Security/API/Accessibility/Performance/UI Test Case generation, three evaluators, three publish-to-Jira/TestLink/TestRail actions, plus a "None" cancel option) as one numbered list, and the user replies with the numbers/names they want (e.g. `4, 5, 6`).
 - **Test Case Generation Mode** — selecting Functional Test Cases (5) first asks Functional-Only vs. Functional + Generic (from `010-GenericTestCases/GenericTestCases.xlsx`), plus whether to also generate UI Test Cases (16) in the same run. UI Test Cases can also be selected on its own from the main checklist; it only requires Requirement Analysis and Gap Analysis to exist, not Functional Test Cases.
 - **Direct routing** — if the invocation already names the activity (e.g. `/qa-framework generate a test plan for the login PRD`), it skips the checklist and goes straight to execution.
@@ -519,6 +538,7 @@ QA-AI-Framework/
 │   └── README.md
 │
 ├── MasterQAOrchestrator/
+│   ├── JiraToPRDOrchestrator.md
 │   ├── FunctionalTestCaseOrchestrator.md
 │   ├── TestPlanOrchestrator.md
 │   ├── RTMOrchestrator.md
@@ -544,7 +564,7 @@ QA-AI-Framework/
 ├── 010-GenericTestCases/
 │   └── GenericTestCases.xlsx
 │
-├── 02-templates/                      # 17 files
+├── 02-templates/                      # 18 files
 │   ├── TestPlan.md
 │   ├── TestCase.md
 │   ├── SecurityTestcase.md
@@ -561,13 +581,14 @@ QA-AI-Framework/
 │   ├── PageObject.md
 │   ├── TestData.md
 │   ├── FinalSummary.md
-│   └── _README_Template.md
+│   ├── _README_Template.md
+│   └── JiraPRDTemplate/PRD_Template.docx
 │
 ├── 03-standards/                      # 21 files — see Coding and Testing Standards
 │
-├── 04-prompts/                        # 19 files — see Available Agents
+├── 04-prompts/                        # 22 files — see Available Agents
 │
-├── 05-agents/                         # 29 files — see Available Agents
+├── 05-agents/                         # 32 files — see Available Agents
 │
 ├── 06-integrations/
 │   ├── README.md
@@ -590,6 +611,7 @@ QA-AI-Framework/
 │   ├── GapAnalysis/
 │   ├── ChangeImpact/ / ImpactAnalysis/
 │   ├── RTM/ / RequirementTraceabilityMatrix/
+│   ├── GeneratedPRD(JIRA)/
 │   ├── Reports/
 │   ├── Automation/
 │   │   ├── Framework/
@@ -663,6 +685,7 @@ For detailed integration setup instructions, see [06-integrations/README.md](06-
 | Gap analysis reports | 07-outputs/GapAnalysis |
 | Change Impact Analysis reports (incremental runs) | 07-outputs/ChangeImpact, 07-outputs/ImpactAnalysis |
 | Requirement Traceability Matrix (created once, updated incrementally) | 07-outputs/RTM, 07-outputs/RequirementTraceabilityMatrix |
+| Generated PRD from Jira Stories (PDF/.xlsx/.doc/.md, PDF by default) | 07-outputs/GeneratedPRD(JIRA) |
 | Test reports and metrics | 07-outputs/Reports |
 | Automation framework, Page Objects, scripts, docs | 07-outputs/Automation (Framework/, PageObjects/, Scripts/, docs/) |
 | Archived automation runs (dated, per framework) | 07-outputs/_archive |

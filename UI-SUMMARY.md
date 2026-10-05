@@ -200,8 +200,7 @@ Features:
 ```
 
 ### POST /api/execute
-**Accepts:** Selected configuration
-**Returns:** Execution result with logs and files
+**Accepts:** Selected configuration **Returns:** Execution result with logs and files
 ```json
 {
   "executionId": "abc12345",

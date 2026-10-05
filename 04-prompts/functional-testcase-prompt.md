@@ -165,11 +165,9 @@ Project Context should be used to understand the system and interpret requiremen
 
 Do not treat Project Context as a functional requirement unless the information is explicitly defined as a requirement in the source.
 
-Project Context:
-"The application communicates with external devices over Bluetooth."
+Project Context: "The application communicates with external devices over Bluetooth."
 
-PRD:
-"User can pair the application with Device X using Bluetooth."
+PRD: "User can pair the application with Device X using Bluetooth."
 
 
 If information is incomplete, add it to the "Clarifications Required" section.

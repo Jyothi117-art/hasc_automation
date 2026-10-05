@@ -99,8 +99,7 @@ This installs:
 - `tailwindcss` - CSS framework
 - `typescript` - Type checking
 
-**Installation time:** ~2-3 minutes on first run
-**Disk space:** ~500MB
+**Installation time:** ~2-3 minutes on first run **Disk space:** ~500MB
 
 ### Step 3: Start Development Server
 

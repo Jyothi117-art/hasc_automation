@@ -117,8 +117,7 @@ page.locator('[style="color: red"]')      // ❌ Style changes break this
 
 Two conventions are supported depending on the target framework:
 
-**Cucumber + Playwright (BDD) projects — default for this QA-AI-Framework:**
-Declare locators as **getter methods** returning `Locator`, directly on the page class (see `03-standards/playwright-typescript-standards.md`). Do not use a shared `LocatorRepo`.
+**Cucumber + Playwright (BDD) projects — default for this QA-AI-Framework:** Declare locators as **getter methods** returning `Locator`, directly on the page class (see `03-standards/playwright-typescript-standards.md`). Do not use a shared `LocatorRepo`.
 
 ```typescript
 // GOOD — getter, evaluated fresh on each access
@@ -127,8 +126,7 @@ get loginButton(): Locator {
 }
 ```
 
-**Plain `@playwright/test` runner projects (only if explicitly requested):**
-Declare all locators in the Page Object constructor as `private readonly` fields.
+**Plain `@playwright/test` runner projects (only if explicitly requested):** Declare all locators in the Page Object constructor as `private readonly` fields.
 
 ```typescript
 // GOOD — declared in constructor

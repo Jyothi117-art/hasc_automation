@@ -396,26 +396,19 @@ Potential improvements:
 
 ## FAQ
 
-**Q: Can I upload multiple files at once?**
-A: Currently one at a time. Upload one, then upload the next.
+**Q: Can I upload multiple files at once?** A: Currently one at a time. Upload one, then upload the next.
 
-**Q: What happens if I upload a file with the same name?**
-A: It overwrites the existing file (you should see a success message).
+**Q: What happens if I upload a file with the same name?** A: It overwrites the existing file (you should see a success message).
 
-**Q: Can I undo an upload?**
-A: No, but you can delete the file from the folder manually.
+**Q: Can I undo an upload?** A: No, but you can delete the file from the folder manually.
 
-**Q: Where do files actually get saved?**
-A: In your project folder: `/CC-QA-AI-Framework/01-docs/[Category]/`
+**Q: Where do files actually get saved?** A: In your project folder: `/CC-QA-AI-Framework/01-docs/[Category]/`
 
-**Q: How large can files be?**
-A: Node.js by default allows up to 1MB per upload. For larger files, modify Next.js config.
+**Q: How large can files be?** A: Node.js by default allows up to 1MB per upload. For larger files, modify Next.js config.
 
-**Q: Can I customize the categories?**
-A: Yes, edit `/08-ui/src/app/api/upload/route.ts` and add custom categorization rules.
+**Q: Can I customize the categories?** A: Yes, edit `/08-ui/src/app/api/upload/route.ts` and add custom categorization rules.
 
-**Q: Do uploaded files get processed by the master agent?**
-A: Yes! Your master agent can read from `01-docs/` and use the uploaded documents.
+**Q: Do uploaded files get processed by the master agent?** A: Yes! Your master agent can read from `01-docs/` and use the uploaded documents.
 
 ---
 

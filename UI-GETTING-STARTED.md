@@ -69,8 +69,7 @@ cd /Users/gauravsrivastava/Documents/CC-QA-AI-Framework/08-ui
 npm install
 ```
 
-**Time:** ~2-3 minutes (first time only)
-**Size:** ~700MB of node_modules
+**Time:** ~2-3 minutes (first time only) **Size:** ~700MB of node_modules
 
 ### Step 3: Start Development Server
 

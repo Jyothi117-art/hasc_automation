@@ -1,11 +1,6 @@
 # Appium Automation Generation Complete — WebdriverIO Native Demo App
 
-**Mode:** A — New Framework
-**Platform:** Android (emulator: Pixel_6_API_33, API 33) **and iOS** (simulator: iPhone 15, iOS 17.2) — both fully supported and verified green
-**Context:** NATIVE
-**Output Location:** `07-outputs/Automation-Appium/framework/`
-**Source test cases:** `07-outputs/TestCases/WdioNativeDemoApp-FunctionalUITestCases.md`
-**Sibling framework:** `07-outputs/Automation-WebdriverIO/Framework/` — a WebdriverIO + JavaScript + Cucumber stack for the same app, generated and verified independently (see its own `AutomationSummary.md`). The two frameworks share no files, config, or dependencies.
+**Mode:** A — New Framework **Platform:** Android (emulator: Pixel_6_API_33, API 33) **and iOS** (simulator: iPhone 15, iOS 17.2) — both fully supported and verified green **Context:** NATIVE **Output Location:** `07-outputs/Automation-Appium/framework/` **Source test cases:** `07-outputs/TestCases/WdioNativeDemoApp-FunctionalUITestCases.md` **Sibling framework:** `07-outputs/Automation-WebdriverIO/Framework/` — a WebdriverIO + JavaScript + Cucumber stack for the same app, generated and verified independently (see its own `AutomationSummary.md`). The two frameworks share no files, config, or dependencies.
 
 ---
 

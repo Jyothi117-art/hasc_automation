@@ -1,7 +1,6 @@
 # Test Suites — Global Index
 
-Single source of truth for SauceDemo automation test-case documentation
-(`03-standards/playwright-typescript-standards.md` — "Documentation Standards").
+Single source of truth for SauceDemo automation test-case documentation (`03-standards/playwright-typescript-standards.md` — "Documentation Standards").
 
 | Module | Total TCs | Automated | In Progress | Module Index |
 |---|---|---|---|---|

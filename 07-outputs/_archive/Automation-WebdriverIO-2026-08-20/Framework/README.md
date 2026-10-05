@@ -2,9 +2,7 @@
 
 WebdriverIO + JavaScript (ES Modules) + Appium + Cucumber mobile automation framework, generated per `03-standards/webdriverio-javascript-standards.md` by the QA-AI-Framework **WebdriverIO Automation Orchestrator**, and verified green against both a live Android emulator and a live iOS simulator (not just generated — see [Live Verification](#live-verification--real-bugs-found)).
 
-**Target application:** [WebdriverIO Native Demo App](https://github.com/webdriverio/native-demo-app) — `com.wdiodemoapp` (Android) / `org.wdiodemoapp` (iOS), a purpose-built guinea-pig app for practicing Appium/WebdriverIO mobile automation. Android build: `android.wdio.native.app.v2.2.0.apk`. iOS build: simulator `.app` bundle (see [Configuration](#configuration)).
-**Source test cases:** `07-outputs/TestCases/WdioNativeDemoApp-FunctionalUITestCases.md`
-**Sibling framework:** this same app also has an Appium + Java + TestNG + Maven stack at [`07-outputs/Automation-Appium/Framework/`](../../../Automation-Appium/Framework/README.md) (see its `AutomationSummary.md` for that stack's own generation + live-run history). The two frameworks are fully independent — no shared files, config, or dependencies.
+**Target application:** [WebdriverIO Native Demo App](https://github.com/webdriverio/native-demo-app) — `com.wdiodemoapp` (Android) / `org.wdiodemoapp` (iOS), a purpose-built guinea-pig app for practicing Appium/WebdriverIO mobile automation. Android build: `android.wdio.native.app.v2.2.0.apk`. iOS build: simulator `.app` bundle (see [Configuration](#configuration)). **Source test cases:** `07-outputs/TestCases/WdioNativeDemoApp-FunctionalUITestCases.md` **Sibling framework:** this same app also has an Appium + Java + TestNG + Maven stack at [`07-outputs/Automation-Appium/Framework/`](../../../Automation-Appium/Framework/README.md) (see its `AutomationSummary.md` for that stack's own generation + live-run history). The two frameworks are fully independent — no shared files, config, or dependencies.
 
 ---
 

@@ -2,10 +2,7 @@
 
 Appium + Java + TestNG + Maven mobile automation framework, generated per `03-standards/appium-java-standards.md` by the QA-AI-Framework **Appium Automation Orchestrator** (Mode A — new framework), and verified green against both a live Android emulator and a live iOS simulator (not just generated — see [Live Verification](#live-verification--real-bugs-found)).
 
-**Target application:** [WebdriverIO Native Demo App](https://github.com/webdriverio/native-demo-app) — `com.wdiodemoapp` / `org.wdiodemoapp`, a purpose-built guinea-pig app for practicing Appium/WebdriverIO mobile automation. Android build: `android.wdio.native.app.v2.2.0.apk`. iOS build: simulator `.app` bundle (see [Configuration](#configuration)).
-**Source test cases:** `07-outputs/TestCases/WdioNativeDemoApp-FunctionalUITestCases.md`
-**Full generation + live-run report:** [`../AutomationSummary.md`](../AutomationSummary.md) (read this for the complete list of real bugs found and fixed during live execution)
-**Sibling framework:** this app also has a WebdriverIO + JavaScript + Cucumber automation stack at [`07-outputs/Automation-WebdriverIO/Framework/`](../../Automation-WebdriverIO/Framework/README.md) — a separate, independently-runnable project, not a variant of this one. Never merge dependency manifests, config, or source files between the two.
+**Target application:** [WebdriverIO Native Demo App](https://github.com/webdriverio/native-demo-app) — `com.wdiodemoapp` / `org.wdiodemoapp`, a purpose-built guinea-pig app for practicing Appium/WebdriverIO mobile automation. Android build: `android.wdio.native.app.v2.2.0.apk`. iOS build: simulator `.app` bundle (see [Configuration](#configuration)). **Source test cases:** `07-outputs/TestCases/WdioNativeDemoApp-FunctionalUITestCases.md` **Full generation + live-run report:** [`../AutomationSummary.md`](../AutomationSummary.md) (read this for the complete list of real bugs found and fixed during live execution) **Sibling framework:** this app also has a WebdriverIO + JavaScript + Cucumber automation stack at [`07-outputs/Automation-WebdriverIO/Framework/`](../../Automation-WebdriverIO/Framework/README.md) — a separate, independently-runnable project, not a variant of this one. Never merge dependency manifests, config, or source files between the two.
 
 ---
 

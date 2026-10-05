@@ -127,17 +127,7 @@ docs/
 
 For a non-BDD Playwright Test Runner project (only if explicitly requested instead of the BDD default):
 
-src/
-tests/
-pages/
-api/
-utils/
-fixtures/
-config/
-reports/
-screenshots/
-testdata/
-testrunner/
+src/ tests/ pages/ api/ utils/ fixtures/ config/ reports/ screenshots/ testdata/ testrunner/
 
 ## Stack 2 — Java (chosen when the user asks for "Playwright + Java")
 

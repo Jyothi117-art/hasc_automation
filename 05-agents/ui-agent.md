@@ -108,22 +108,28 @@ Generate UI test cases in these categories:
 
 ## Test Case Format
 
-Every UI test case must follow the standard test case template:
+Every UI test case must use the 16 standard columns defined in `02-templates/TestCase.md`:
 
 | Field | Value |
 |---|---|
-| TC ID | `TC_UI_<MODULE>_<NNN>` |
+| Test Case ID | `TC_UI_<MODULE>_<NNN>` |
 | Requirement ID | From PRD/BRD |
 | Module | Business module |
 | Feature | UI feature |
-| Test Type | UI / Responsive / Cross-Browser |
-| Priority | P1–P4 |
+| Test Case Type | `UI` |
+| Test Scenario | `<Module> - <Feature> - <Scenario>` |
 | Preconditions | Page state, user role, viewport |
 | Test Data | Input values, browser, viewport size |
 | Test Steps | Step-by-step user actions |
-| Expected UI Result | Exact visible text, element state, URL, toast |
+| Expected Result | Exact visible text, element state, URL, toast |
+| Priority | P1–P4 |
+| Severity | Critical / High / Medium / Low |
+| Test Design Technique | e.g. Equivalence Partitioning, Boundary Value Analysis |
 | Automation Candidate | Yes / No / Partial |
 | Suggested Framework | Playwright |
+| Tags | e.g. Responsive, Cross-Browser, Smoke, Regression |
+
+UI/Responsive/Cross-Browser sub-classification (previously its own "Test Type" column) is now carried in the **Tags** column instead of a separate field.
 
 ---
 

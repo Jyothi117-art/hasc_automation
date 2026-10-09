@@ -10,6 +10,24 @@ This file is the single entry point for **all** automation-generation requests (
 
 ---
 
+## Step 0 — Confirm Test Cases Are Approved (Human-in-the-Loop Gate)
+
+Before anything else in this file — including Step 1 — confirm the test cases that will drive automation have been reviewed and approved by the user. This gate applies every time this file is entered, whether reached by chaining directly from Functional Test Case generation in the same run or invoked standalone against test cases generated in a prior session.
+
+1. Check for `07-outputs/TestCases/FunctionalTestCases.md` (and `07-outputs/TestCases/UITestCases.md`, if present). If neither exists, stop and report that Functional Test Case Generation (`MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md`) must run first — do not proceed to Step 1.
+2. If it exists, present a short summary to the user: total test case count, modules covered, and automation-candidate count (`Automation Candidate = Yes` or `Partial`) from each file found.
+3. Ask explicitly:
+
+   > "Functional Test Cases are ready for automation (`<n>` test cases across `<n>` modules, `<n>` marked automation-candidate). Do you approve these for automation script generation?
+   > 1. Approve — proceed to automation
+   > 2. Request changes (state what needs to change, then re-run Functional Test Case Generation)
+   > 3. Cancel — stop here"
+
+4. Do not proceed to Step 1 until the user replies with explicit approval (option 1 or equivalent). On option 2, stop and hand control back to `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` with the requested changes — do not attempt to patch test cases yourself from within this file. On option 3, stop and confirm nothing further was run.
+5. This gate is **blocking** and applies regardless of how many capabilities were selected in the originating request — automation generation must never start as a silent, automatic continuation of test case generation.
+
+---
+
 ## Step 1 — Determine Application Type (Web or Mobile)
 
 Ask the user (if not already stated in the request):

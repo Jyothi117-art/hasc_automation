@@ -314,19 +314,28 @@ Every test case shall map back to a requirement.
 
 # 14. Test Case Quality
 
-Verify every test case contains:
+Verify every test case contains exactly the 16 standard columns (see `02-templates/TestCase.md`):
 
 - Test Case ID
 - Requirement ID
 - Module
-- Objective
+- Feature
+- Test Case Type
+- Test Scenario
 - Preconditions
 - Test Data
 - Test Steps
 - Expected Result
 - Priority
+- Severity
+- Test Design Technique
+- Automation Candidate
+- Suggested Framework
+- Tags
 
-Reject incomplete test cases.
+When the test case's Test Case Type is `GENERIC`, also verify the 3 conditional columns are present: Generic Test Case ID, Generic Test Case Source Worksheet, Generic Test Case Source Reference. A `FUNCTIONAL`/`UI`/`API`/`SECURITY`/`ACCESSIBILITY`/`PERFORMANCE` test case should NOT carry these 3 columns.
+
+Reject incomplete test cases, and reject test cases carrying columns outside this standard set.
 
 ---
 

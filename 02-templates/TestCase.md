@@ -8,59 +8,40 @@ Every test case must be independent, easy to understand, and executable by both 
 
 ---
 
-# Test Case Information
+# Standard Test Case Columns
 
-- Test Case ID
-- Requirement ID(s)
-- User Story ID
-- Epic ID
-- Module
-- Feature
-- Sub Feature
-- Test Scenario
-- Test Objective
-- Test Case Type
+Every test case, regardless of type (Functional, UI, API, Security, Accessibility, Performance), must use exactly these 16 columns — no more, no fewer:
+
+1. Test Case ID
+2. Requirement ID
+3. Module
+4. Feature
+5. Test Case Type — `FUNCTIONAL` / `UI` / `API` / `SECURITY` / `ACCESSIBILITY` / `PERFORMANCE` / `GENERIC`
+6. Test Scenario
+7. Preconditions
+8. Test Data
+9. Test Steps
+10. Expected Result
+11. Priority
+12. Severity
+13. Test Design Technique
+14. Automation Candidate
+15. Suggested Framework
+16. Tags
+
+Requirement ID traceability may originate from a BRD, PRD, FRD, Jira Story, Acceptance Criteria, Figma Screen, or API Endpoint — but it is always recorded in the single **Requirement ID** column above. No test case should exist without requirement traceability.
+
+## Generic Test Case Columns (Conditional)
+
+These 3 additional columns are included **only** when Generic Test Case generation is explicitly invoked (`test_case_generation_mode = FUNCTIONAL_AND_GENERIC`). They do not apply to Functional-only, UI, API, Security, Accessibility, or Performance test cases:
+
 - Generic Test Case ID
 - Generic Test Case Source Worksheet
 - Generic Test Case Source Reference
 
-## Generic Test Case Traceability
+For a project-specific test case (Test Case Type = `FUNCTIONAL`, `UI`, `API`, `SECURITY`, `ACCESSIBILITY`, or `PERFORMANCE`), these 3 columns are omitted entirely rather than filled with `N/A`.
 
-When the test case is a project-specific functional test case:
-
-- Test Case Type = `FUNCTIONAL`
-- Generic Test Case ID = `N/A`
-- Generic Test Case Source Worksheet = `N/A`
-- Generic Test Case Source Reference = `N/A`
-
-When the test case is selected from the Generic Test Case Library:
-
-- Test Case Type = `GENERIC`
-- Generic Test Case ID = Original Generic Test Case ID
-- Generic Test Case Source Worksheet = Original worksheet name
-- Generic Test Case Source Reference = Original source/reference, if available
-
-Generic Test Case information must be preserved from:
-
-`010-GenericTestCases/GenericTestCases.xlsx`
-
-The Generic Test Case Library must not be modified.
-
----
-
-# Traceability
-
-Map each test case to:
-
-- BRD
-- PRD
-- FRD
-- Jira Story
-- Acceptance Criteria
-- Figma Screen
-- API Endpoint (if applicable)
-
-No test case should exist without requirement traceability.
+For a Generic Test Case (Test Case Type = `GENERIC`), preserve the original Generic Test Case ID, source worksheet name, and source/reference from `010-GenericTestCases/GenericTestCases.xlsx` (read-only — never modify the library).
 
 ---
 
@@ -120,23 +101,6 @@ Instead use:
 
 ---
 
-# Test Classification
-
-Specify:
-
-- Functional
-- UI
-- API
-- Database
-- Security
-- Accessibility
-- Performance
-- Regression
-- Smoke
-- Sanity
-
----
-
 # Priority
 
 Use:
@@ -175,7 +139,7 @@ Mention technique used:
 
 # Validation Coverage
 
-Where applicable include:
+Guidance for populating the **Test Steps** / **Expected Result** columns — not a separate column. Where applicable include:
 
 - Business Rules
 - Mandatory Fields
@@ -194,7 +158,7 @@ Where applicable include:
 
 # Edge Case Coverage
 
-Always consider:
+Guidance for populating the **Test Data** / **Test Steps** columns — not a separate column. Always consider:
 
 - Null
 - Blank
@@ -209,29 +173,26 @@ Always consider:
 
 ---
 
-# Automation Recommendation
+# Automation Candidate / Suggested Framework
 
-Specify:
+Guidance for the **Automation Candidate** and **Suggested Framework** columns:
 
-- Automation Candidate
-- Automation Priority
-- Suggested Framework
-- Estimated Complexity
+- Automation Candidate: Yes / No / Partial
+- Suggested Framework: Playwright / Selenium / Cypress / WebdriverIO / Appium / n/a
 
 ---
 
 # Tags
 
-Include:
+Guidance for the **Tags** column — also carries any test-type/classification nuance not captured by Test Case Type (e.g. Database, Regression, Smoke, Sanity, Responsive, Cross-Browser):
 
 - Smoke
 - Regression
 - Critical Path
-- UI
-- API
+- Responsive
+- Cross-Browser
 - Mobile
-- Accessibility
-- Security
+- Database
 
 ---
 

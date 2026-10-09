@@ -125,8 +125,10 @@ Before generating, ask the user which file format to generate the PRD in:
 
 > 1. PDF (default)
 > 2. .xlsx
-> 3. .doc
-> 4. .md
+> 3. .docx (Word doc)
+> 4. .md (markdown file)
+
+## Irrespective of the Output file format selected by the user the default Template to be used to generate the final PRD should be same as menitoned in the 02-Templates/JiraPRDTemplate/PRS_Template.docx.
 
 If the user does not specify, default to PDF.
 

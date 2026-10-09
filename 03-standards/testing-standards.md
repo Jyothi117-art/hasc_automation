@@ -50,21 +50,26 @@ Raise clarification questions where required.
 
 # Test Case Standard
 
-Each test case must contain:
+Each test case must contain exactly these 16 columns (see `02-templates/TestCase.md`):
 
 - Test Case ID
 - Requirement ID
 - Module
 - Feature
-- Scenario
-- Objective
+- Test Case Type
+- Test Scenario
 - Preconditions
 - Test Data
 - Test Steps
 - Expected Result
 - Priority
 - Severity
+- Test Design Technique
 - Automation Candidate
+- Suggested Framework
+- Tags
+
+When Generic Test Case generation is enabled (`FUNCTIONAL_AND_GENERIC` mode), a Generic Test Case additionally carries 3 conditional columns: Generic Test Case ID, Generic Test Case Source Worksheet, Generic Test Case Source Reference.
 
 ---
 

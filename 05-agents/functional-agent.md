@@ -196,17 +196,20 @@ Do not invent or assume functionality to make a Generic Test Case applicable.
 
 ## Step 4 — Preserve Traceability
 
-For every included Generic Test Case, preserve:
+All test cases use the 16 standard columns defined in `02-templates/TestCase.md`.
+
+For every included Generic Test Case, also add these 3 columns (conditional — only when `test_case_generation_mode = FUNCTIONAL_AND_GENERIC`):
 
 - Test Case Type = `GENERIC`
 - Generic Test Case ID
-- Source Worksheet
-- Generic Test Case Source
-- Requirement/Source Reference, where available
+- Generic Test Case Source Worksheet
+- Generic Test Case Source Reference, where available
 
 Project-specific test cases must be identified as:
 
 - Test Case Type = `FUNCTIONAL`
+
+and must omit the 3 Generic Test Case columns entirely (not populate them with `N/A`).
 
 ---
 

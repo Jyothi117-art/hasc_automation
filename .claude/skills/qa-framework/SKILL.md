@@ -21,26 +21,24 @@ Execute the corresponding Master Orchestrator for each selected capability.
 
 Every time this skill is invoked, ask this question first — before the capability checklist, and before building any execution plan. This runs even when the user's invocation already states a capability (e.g. "generate a test plan"), unless the invocation also already states the source (see Skip Condition below).
 
-Present this as a single numbered list, same style as the capability checklist (plain markdown, not `AskUserQuestion` — 9 options exceed its 4-option cap):
+Present this as a single numbered list, same style as the capability checklist (plain markdown, not `AskUserQuestion` — these 8 options exceed its 4-option cap):
 
 1. Requirements are in PRD
 2. Requirements are in BRD
 3. Requirements are in Figma Flow
-4. Requirements in Jira Stories
-5. Create a Product Requirement Document from the Jira Stories
-6. Requirements in Release Notes
-7. Requirements in Screenshots
-8. API Requirements and API Documentation
-9. Requirements in Project Architecture
-10. None
+4. Create a Product Requirement Document from the Jira Stories
+5. Requirements in Screenshots
+6. API Requirements and API Documentation
+7. Requirements in Project Architecture
+8. Other location
 
 Ask the user:
 
 > Where are the requirements for this run coming from? You can Select one or more.
 
-The user may select one option, several (e.g. `1, 4, 6` — a PRD plus Jira stories plus screenshots), or name them directly. Multiple sources are expected and encouraged: `CLAUDE.md`'s Requirement Correlation principle ("Never rely on a single document if multiple sources are available") applies here, so do not force a single choice.
+The user may select one option, several (e.g. `1, 5` — a PRD plus Screenshots), or name them directly. Multiple sources are expected and encouraged: `CLAUDE.md`'s Requirement Correlation principle ("Never rely on a single document if multiple sources are available") applies here, so do not force a single choice.
 
-**10 / None** behaves like capability 23 in the Capability Selection checklist: if selected alone, or combined with any other option, None wins — treat it as a cancellation of the whole request, perform no action, do not proceed to the Capability Selection checklist, and simply confirm nothing was run.
+**8 / Other location** — if selected, ask the user to name the location (a folder under `01-docs/` not otherwise listed, e.g. "Other Requirement Docs", "Release Notes", or a specific file/path), then route to that source by name rather than treating it as a cancellation.
 
 ## Source → Location Mapping
 
@@ -49,20 +47,19 @@ The user may select one option, several (e.g. `1, 4, 6` — a PRD plus Jira stor
 | 1 | PRD | `01-docs/PRD/` |
 | 2 | BRD | `01-docs/BRD/` |
 | 3 | Figma Flow | `01-docs/Figma/` (`figma-links.md`) + live Figma MCP for the linked file(s), per the `figma-use` / `figma-design-to-code` skills |
-| 4 | Jira Stories | Atlassian MCP (JIRA) — a live query, not a local folder. Requires the `atlassian` MCP connection to be up; if it is down, report this instead of silently skipping, per `CLAUDE.md`'s Jira Analysis section |
-| 5 | Create a PRD from Jira Stories | Driven entirely by `MasterQAOrchestrator/JiraToPRDOrchestrator.md` — load and follow that file rather than invoking `05-agents/jira-story-ingestion-agent.md`, `05-agents/duplicate-detection-agent(JIRA).md`, or `05-agents/prd-generation-agent(JIRA).md` directly. It resolves the Jira scope, ingests stories, runs duplicate detection, generates a PRD (format chosen by the user: PDF/.xlsx/.doc/.md, PDF by default) with blocking human-review gates at every stage, and saves the approved PRD under `07-outputs/GeneratedPRD(JIRA)/` — never `01-docs/PRD/`. That generated PRD then becomes this run's requirement source, as if option 1 had been selected. See "PRD-from-Jira" below. |
-| 6 | Release Notes | `01-docs/ReleaseNotes/` |
-| 7 | Requirements in Screenshots | `01-docs/Screenshots/`, treated as a Design Document input per `05-agents/requirement-analysis-agent.md` |
-| 8 | API Requirements and API Documentation | `01-docs/API Docs/` (Swagger/OpenAPI, if present) |
-| 9 | Requirements in Project Architecture | `01-docs/Architecture/` |
+| 4 | Create a PRD from Jira Stories | Driven entirely by `MasterQAOrchestrator/JiraToPRDOrchestrator.md` — load and follow that file rather than invoking `05-agents/jira-story-ingestion-agent.md`, `05-agents/duplicate-detection-agent(JIRA).md`, or `05-agents/prd-generation-agent(JIRA).md` directly. It resolves the Jira scope, ingests stories, runs duplicate detection, generates a PRD (format chosen by the user: PDF/.xlsx/.doc/.md, PDF by default) with blocking human-review gates at every stage, and saves the approved PRD under `07-outputs/GeneratedPRD(JIRA)/` — never `01-docs/PRD/`. That generated PRD then becomes this run's requirement source, as if option 1 had been selected. See "PRD-from-Jira" below. |
+| 5 | Requirements in Screenshots | `01-docs/Screenshots/`, treated as a Design Document input per `05-agents/requirement-analysis-agent.md` |
+| 6 | API Requirements and API Documentation | `01-docs/API Docs/` (Swagger/OpenAPI, if present) |
+| 7 | Requirements in Project Architecture | `01-docs/Architecture/` |
+| 8 | Other location | User-specified — e.g. `01-docs/ReleaseNotes/`, `01-docs/Other Requirement Docs/`, or any other path/document the user names |
 
-`01-docs/ProjectContext/` and `01-docs/Other Requirement Docs/` sit outside this list. Always consult `01-docs/ProjectContext/` regardless of the selected source(s), per `requirement-analysis-agent.md`'s existing Project Context rule (background/context only, never a requirement source on its own). If the user names a source not covered by 1–9 (e.g. "Other Requirement Docs"), accept it by name and route it to its real folder — the 9 options are the common cases, not an exhaustive restriction.
+`01-docs/ProjectContext/` sits outside this list and is always consulted regardless of the selected source(s), per `requirement-analysis-agent.md`'s existing Project Context rule (background/context only, never a requirement source on its own). If the user names a source not covered by 1–7 (e.g. "Release Notes" or "Other Requirement Docs"), treat it as option 8 and route it to its real folder — the 7 named options are the common cases, not an exhaustive restriction.
 
-## PRD-from-Jira (Option 5)
+## PRD-from-Jira (Option 4)
 
-When option 5 is selected, the entry point is `MasterQAOrchestrator/JiraToPRDOrchestrator.md` — read and follow it, not this summary. Its workflow, in order:
+When option 4 is selected, the entry point is `MasterQAOrchestrator/JiraToPRDOrchestrator.md` — read and follow it, not this summary. Its workflow, in order:
 
-1. Confirm the Atlassian MCP connection, list accessible projects, and let the user pick a project/epic/JQL filter (same resolution flow as option 4).
+1. Confirm the Atlassian MCP connection is live — if it is down, report this instead of silently skipping, per `CLAUDE.md`'s Jira Analysis section. If the cloudId is not already cached for this session, call `getAccessibleAtlassianResources`, then list every accessible Jira project (name + key) back to the user — do not ask an open-ended "which project?" question first. Let the user pick a project/epic/JQL filter/specific issue keys from that listing, or name one outside the list if theirs isn't shown.
 2. **JIRA Story Ingestion** — `05-agents/jira-story-ingestion-agent.md` + `04-prompts/jira-story-ingestion-prompt.md` retrieve and normalize the stories into `07-outputs/JiraAnalysis/JiraStoryInventory.md`, with a blocking human-review gate (numbered options, never open-ended) for any ambiguous scope, incomplete/ambiguous/conflicting story, or unresolvable relationship.
 3. **Duplicate Detection** — `05-agents/duplicate-detection-agent(JIRA).md` + `04-prompts/duplicate-detection-prompt(JIRA).md` classify story overlap into `07-outputs/JiraAnalysis/DuplicateStoryReport.md`, with a blocking human-review gate for every duplicate/near-duplicate/overlapping/insufficient-information/low-confidence finding. Never auto-consolidated.
 4. **PRD Generation** — first asks the user which format to generate (PDF/.xlsx/.doc/.md, PDF by default), then `05-agents/prd-generation-agent(JIRA).md` + `04-prompts/prd-generation-prompt(JIRA).md` author the PRD from the approved inventory and resolved duplicates, preserving every requirement's Jira key. A blocking human-review gate applies to any ambiguity, conflict, material assumption, or risk the PRD itself surfaces.
@@ -75,7 +72,7 @@ When option 5 is selected, the entry point is `MasterQAOrchestrator/JiraToPRDOrc
 - Record the selection as `requirement_source_selection` for this run.
 - Pass it to every capability that consumes requirements — Requirement Analysis (1), Gap Analysis (2), Change Impact Analysis (3), Test Plan (4), Functional Test Cases (5), UI Test Cases (16), API Test Cases (13), Security Test Cases (12), Accessibility Test Cases (14), RTM (6) — so each agent reads only the mapped location(s) above instead of scanning all of `01-docs/` blindly.
 - If a mapped folder is empty or missing for a selected source, say so before proceeding — do not silently continue as if that source were absent, and do not substitute a different source without asking.
-- If Jira Stories (4) is selected, confirm the Atlassian MCP connection is live before proceeding; if it is down, report it and ask whether to continue with the remaining selected sources or stop entirely. If it is live, call `getAccessibleAtlassianResources` (if the cloudId is not already cached for this session) and then list every accessible Jira project (name + key) back to the user — do not ask an open-ended "which project?" question first. Let the user pick from that listed set (by key, name, or number), or name a project/epic/JQL filter outside the list if theirs isn't shown. Only after a project (or explicit JQL/epic) is chosen, proceed to query stories from it.
+- If Create a PRD from Jira Stories (4) is selected, confirm the Atlassian MCP connection is live before proceeding; if it is down, report it and ask whether to continue with the remaining selected sources or stop entirely. See "PRD-from-Jira (Option 4)" above for the full project/epic/JQL resolution flow.
 - This selection does not replace `05-agents/requirement-analysis-agent.md`'s own Input Sources list — it scopes which of those sources are actually in play for this run, it does not narrow what that agent is capable of reading.
 
 ## Skip Condition
@@ -176,7 +173,7 @@ After a run completes, always publish an HTML Artifact (via the Artifact tool) t
    - **Written** — the exact output file(s) saved, with full paths.
 
    Pull every path and number in these lanes from what was actually read/run/saved in this session — do not invent or generalize them from the routing table.
-4. **Narrative detail** — for each stage, a short summary of real content produced (counts, key findings), and a call-out for every conflict, ambiguity, or gap that was reported instead of guessed (per `CLAUDE.md`'s Quality Rules).
+4. **Narrative detail** — for each stage, a short summary of real content produced (counts, key findings), and a call-out for every conflict, ambiguity, or gap that was reported instead of guessed (per `CLAUDE.md`'s Quality Rules). Do not stop at naming the item — for each one, explain in plain language: what the issue actually was (in terms of the real content, not just a category label), what question or options were presented to the user, and what the user decided plus how that decision was carried into the output (e.g. "accepted as a documented gap" vs. "fixed inline" vs. "re-fetched from source"). A one-line tally of category labels (e.g. "5 ambiguities surfaced and resolved") is not sufficient on its own — it must be followed by this per-item breakdown so the user can see the actual reasoning without having to ask for it separately.
 5. **Evaluation dimension tables** — if an evaluator ran (test case, test plan, RTM, Playwright/Selenium review), include its full per-dimension score breakdown, not just the overall score.
 6. **Open items before sign-off** — any blocking conflict, missing information, or follow-up flagged during the run.
 7. **All artifacts written** — a final table listing every output file path produced across all stages of the run.
@@ -234,7 +231,7 @@ Known dependencies in this framework:
 - Functional Test Cases (5) always require, and automatically run as part of the same request, Requirement Analysis (1), Gap Analysis (2), and Change Impact Analysis (3) — in that order — before generating test cases, then a Test Plan (4). These three are not optional pre-checks here; they run every time Functional Test Case Generation is selected, even if the user did not check them explicitly. If usable outputs for 1/2/3 already exist in `07-outputs/` for the same requirement input, reuse them per the Dependency Handling rules above instead of regenerating.
 - UI Test Cases (16) depends on Requirement Analysis (1) and Gap Analysis (2) only, per `ui-agent.md`'s own Inputs list — it does not require Functional Test Cases (5) to exist first. If `FunctionalTestCases.md` already exists in `07-outputs/TestCases/`, it must still be read to avoid duplicate coverage, per `ui-agent.md`'s own constraint. See the Test Case Generation Mode section for how capability 5 can pull capability 16 into the same run.
 - RTM (6) depends on Functional Test Cases (5) (and API/UI/Security/Accessibility test cases where present).
-- Automation generation (7-11: Playwright, Selenium, Cypress, WebdriverIO, Appium) depends on Functional Test Cases (5) (and UI Test Cases, if available).
+- Automation generation (7-11: Playwright, Selenium, Cypress, WebdriverIO, Appium) depends on Functional Test Cases (5) (and UI Test Cases, if available). **This is not a silent, automatic hand-off:** when a single execution plan includes both Functional Test Cases (5) and any Automation capability (7-11), execution pauses after `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` finishes. `MasterQAOrchestrator/AutomationOrchestrator.md`'s own Step 0 is a blocking human-in-the-loop gate that presents the generated test cases for explicit approve / request-changes / cancel before any automation tool selection or script generation begins — even within the same run and the same user request.
 - Evaluations (17, 18, 19) depend on the artifact they evaluate already existing.
 - Publishing (20, 21, 22) depends on the artifact being published already existing.
 
@@ -285,13 +282,11 @@ Claude: Where are the requirements for this run coming from? Select one or more.
 1. Requirements are in PRD
 2. Requirements are in BRD
 3. Requirements are in Figma Flow
-4. Requirements in Jira Stories
-5. Create a Product Requirement Document from the Jira Stories
-6. Requirements in Release Notes
-7. Requirements in Screenshots
-8. API Requirements and API Documentation
-9. Requirements in Project Architecture
-10. None
+4. Create a Product Requirement Document from the Jira Stories
+5. Requirements in Screenshots
+6. API Requirements and API Documentation
+7. Requirements in Project Architecture
+8. Other location
 
 User: 1
 

@@ -382,25 +382,30 @@ Apply wherever appropriate:
 
 ## Test Case Format
 
-Each test case must include:
+Each test case must include exactly these 16 columns:
 
 - Test Case ID
 - Requirement ID
 - Module
 - Feature
+- Test Case Type (`FUNCTIONAL` or `GENERIC`)
 - Test Scenario
-- Objective
 - Preconditions
 - Test Data
 - Test Steps
 - Expected Result
 - Priority
 - Severity
+- Test Design Technique
 - Automation Candidate
-- Test Case Type
-- Generic Test Case ID (for Generic Test Cases)
-- Generic Test Case Source Worksheet (for Generic Test Cases)
-- Generic Test Case Source Reference (for Generic Test Cases)
+- Suggested Framework
+- Tags
+
+Only when `test_case_generation_mode = FUNCTIONAL_AND_GENERIC` and the test case being written is a Generic Test Case (Test Case Type = `GENERIC`), add these 3 additional columns — omit them entirely for `FUNCTIONAL` test cases:
+
+- Generic Test Case ID
+- Generic Test Case Source Worksheet
+- Generic Test Case Source Reference
 
 ---
 

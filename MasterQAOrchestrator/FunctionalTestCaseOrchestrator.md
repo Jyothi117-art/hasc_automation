@@ -418,3 +418,4 @@ If you have any concerns or encounter an execution blocker, report it before pro
 - Preserve Generic Test Case source worksheet and ID.
 - Follow framework standards and templates.
 - Save all generated artifacts in the appropriate output folders.
+- **Human-in-the-Loop handoff:** Once this orchestrator finishes, control returns to the user. Do not automatically continue into Automation Script Generation (`MasterQAOrchestrator/AutomationOrchestrator.md`) as a silent next step, even if the user's original request selected an automation capability alongside Functional Test Cases in the same run. `AutomationOrchestrator.md`'s own Step 0 enforces a blocking approval gate on the generated test cases before any automation generation begins.

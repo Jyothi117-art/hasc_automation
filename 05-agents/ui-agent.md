@@ -26,6 +26,7 @@ Consume the following in priority order:
 ### UI Inputs
 
 - `01-docs/Figma/` — Figma exports or screenshots
+- Jira-sourced Figma links — Figma links detected anywhere in the JIRA hierarchy (Epics, Stories, Tasks, Sub-tasks, comments) during `05-agents/jira-story-ingestion-agent.md`'s run, recorded in `07-outputs/JiraAnalysis/JiraStoryInventory.md`'s "Figma Links Detected" section, with design context already attached by `MasterQAOrchestrator/JiraToPRDOrchestrator.md` Step 3a where the run's requirement source was Jira. Equal standing to `01-docs/Figma/` — use whichever is present; use both if both exist.
 - `01-docs/Screenshots/` — Application screenshots
 - `01-docs/PRD/` — Product Requirement Documents
 - `01-docs/PDFs/` — Additional requirement documents
@@ -46,6 +47,49 @@ Consume the following in priority order:
 ### Template
 
 - `02-templates/TestCase.md`
+
+---
+
+## Figma Link Coverage Check (Human-in-the-Loop)
+
+Before generating any UI test cases tied to a specific Figma link — whether sourced from `01-docs/Figma/` or from a Jira-sourced Figma link per the Inputs section above — check for existing coverage first. This applies every time this agent runs, regardless of entry point (selected directly as capability 16, or reached via `MasterQAOrchestrator/JiraToPRDOrchestrator.md`'s post-save prompt).
+
+### Step 1 — Load the Coverage Map
+
+Read `07-outputs/TestCases/FigmaUICoverage.md` if it exists. If it does not exist, treat every Figma link in scope for this run as uncovered (no file yet = no prior coverage).
+
+### Step 2 — Match Each Figma Link in Scope
+
+For every distinct Figma link in scope for this run (deduplicate by normalized URL — same file key + node id counts as the same link even if the surrounding query string differs), check whether it already has a row in the coverage map.
+
+### Step 3 — Prompt Per Link (Blocking)
+
+Present a separate, concrete, numbered prompt per Figma link — never one merged open-ended question, and never silently decide on the user's behalf:
+
+**Link has no existing row in the coverage map (not yet covered):**
+
+> "A Figma link was detected: `<link>` (source: `<Issue Key>` / local Figma). No existing UI Test Cases cover this flow yet.
+> 1. Generate UI Test Cases for this Figma flow now
+> 2. Skip for now (ask again next run)
+> 3. Skip permanently (mark as intentionally excluded — won't ask again)"
+
+**Link already has a row in the coverage map (already covered):**
+
+> "This Figma link already has UI Test Cases: `<link>` (existing: `<Test Case IDs>`, `<N>` test cases, generated `<date>`).
+> 1. Add/regenerate only the net-new screens or states not already covered
+> 2. Leave existing coverage as-is — skip this link
+> 3. Show me the existing test cases first, then I'll decide"
+
+When multiple Figma links are in scope in the same run, list them together first (one line per link, noting covered/not covered), then let the user reply per item (e.g. "1: 1, 2: 2, 3: 1"), consistent with how `05-agents/jira-story-ingestion-agent.md` and the duplicate-detection agent present multi-item findings.
+
+### Step 4 — Act on the Response
+
+- Option "Generate now" / "Add net-new only": proceed to generate test cases for that link only, following the rest of this agent's normal flow; do not regenerate test cases already listed in the coverage map for that link unless the user explicitly asked to regenerate.
+- Option "Skip for now": exclude that link from this run's generation entirely; leave no new row in the coverage map (it remains eligible to be asked about again next run).
+- Option "Skip permanently": exclude that link from this run and record it in the coverage map with `Covered = Excluded` so future runs do not ask again for this exact link.
+- Option "Show me the existing test cases first": list the matching rows/test cases from `UITestCases.md` for that link, then re-ask the same numbered prompt before proceeding.
+
+Do not generate any UI test case for a Figma link until its specific prompt has been explicitly answered — this is a blocking gate per link, not an advisory note.
 
 ---
 
@@ -143,6 +187,7 @@ Before finalizing, verify:
 - Every navigation element has a test case.
 - Responsive test cases exist for mobile and desktop breakpoints.
 - No duplication with functional test cases in `07-outputs/TestCases/FunctionalTestCases.md`.
+- Every Figma-linked screen generated in this run has an up-to-date row in `07-outputs/TestCases/FigmaUICoverage.md`.
 
 ---
 
@@ -151,6 +196,7 @@ Before finalizing, verify:
 Generate:
 
 - `UITestCases.md`
+- `FigmaUICoverage.md` — created on first use if it does not yet exist; otherwise updated in place. One row per distinct Figma link, with columns: Figma Link, Source (Jira Issue Key or `01-docs/Figma`), Covered (`Yes` / `Excluded`), Test Case IDs, Module, Last Generated. Never remove an existing row without an explicit user instruction to do so — only add new rows or update the Test Case IDs/Last Generated of a row this run actually touched.
 
 Save to: `07-outputs/TestCases/`
 

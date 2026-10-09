@@ -40,10 +40,11 @@ Before generating test cases, load and follow:
 
 In priority order:
 1. Figma exports in `01-docs/Figma/`
-2. Screenshots in `01-docs/Screenshots/`
-3. PRD in `01-docs/PRD/`
-4. Requirement Analysis: `07-outputs/RequirementAnalysis/RequirementAnalysis.md`
-5. Gap Analysis: `07-outputs/GapAnalysis/GapAnalysis.md`
+2. Jira-sourced Figma links and their attached design context — from `07-outputs/JiraAnalysis/JiraStoryInventory.md`'s "Figma Links Detected" section, when the requirement source for this run was Jira. Equal standing to `01-docs/Figma/`; use whichever is present, or both.
+3. Screenshots in `01-docs/Screenshots/`
+4. PRD in `01-docs/PRD/`
+5. Requirement Analysis: `07-outputs/RequirementAnalysis/RequirementAnalysis.md`
+6. Gap Analysis: `07-outputs/GapAnalysis/GapAnalysis.md`
 
 ### Step 2 — Identify UI Screens
 
@@ -59,6 +60,26 @@ From the available artifacts, identify:
 
 Group identified screens by the same modules used in `FunctionalTestCases.md` to maintain traceability consistency:
 - Registration, Login, Product Search, Product Details, Cart, Checkout, Payment, Order Confirmation, Logout
+
+### Step 4 — Figma Link Coverage Check (Human-in-the-Loop, Blocking)
+
+Before generating any test case tied to a specific Figma link (from `01-docs/Figma/` or Jira-sourced per Step 1), check `07-outputs/TestCases/FigmaUICoverage.md` for an existing row matching that link (match by normalized URL — same file key + node id is the same link regardless of surrounding query string). If the file doesn't exist yet, treat every link in scope as uncovered.
+
+For each distinct Figma link in scope, present its own numbered prompt — never a single merged question for multiple links:
+
+**Not yet covered:**
+> "A Figma link was detected: `<link>` (source: `<Issue Key>` / local Figma). No existing UI Test Cases cover this flow yet.
+> 1. Generate UI Test Cases for this Figma flow now
+> 2. Skip for now (ask again next run)
+> 3. Skip permanently (mark as intentionally excluded — won't ask again)"
+
+**Already covered:**
+> "This Figma link already has UI Test Cases: `<link>` (existing: `<Test Case IDs>`, `<N>` test cases, generated `<date>`).
+> 1. Add/regenerate only the net-new screens or states not already covered
+> 2. Leave existing coverage as-is — skip this link
+> 3. Show me the existing test cases first, then I'll decide"
+
+When several links are in scope in the same run, list them together first (one line per link, noting covered/not covered), then let the user reply per item (e.g. "1: 1, 2: 2, 3: 1"). Do not generate any test case for a given link until its prompt has been explicitly answered.
 
 ---
 
@@ -154,6 +175,8 @@ Include:
 - Coverage summary table (module, test count)
 - Test cases grouped by module, then by category
 - Clarifications required section for any ambiguous UI behaviour
+
+Also create or update `07-outputs/TestCases/FigmaUICoverage.md` — one row per distinct Figma link touched this run, with columns: Figma Link, Source (Jira Issue Key or `01-docs/Figma`), Covered (`Yes` / `Excluded`), Test Case IDs, Module, Last Generated. Never remove an existing row without an explicit user instruction — only add new rows or update rows this run actually touched.
 
 ---
 

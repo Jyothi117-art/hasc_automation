@@ -96,7 +96,21 @@ Generate:
 
 - 07-outputs/JiraAnalysis/JiraStoryInventory.md
 
-**Human-in-the-Loop gate:** If the generated inventory is marked **provisional** (per the agent's Human-in-the-Loop section — ambiguous scope, `INCOMPLETE`/`AMBIGUOUS`/`CONFLICTING` stories, unresolvable relationships, or unintended scope), present the numbered options defined in that section to the user, per finding, and stop. Do not proceed to step 4 until every blocking finding has an explicit user response. Re-run or patch the inventory to reflect the user's choices before continuing.
+**Human-in-the-Loop gate:** If the generated inventory is marked **provisional** (per the agent's Human-in-the-Loop section — ambiguous scope, `INCOMPLETE`/`AMBIGUOUS`/`CONFLICTING` stories, unresolvable relationships, or unintended scope), present the numbered options defined in that section to the user, per finding, and stop. Do not proceed to step 3a until every blocking finding has an explicit user response. Re-run or patch the inventory to reflect the user's choices before continuing.
+
+---
+
+### 3a. Figma Design Context Retrieval
+
+If `07-outputs/JiraAnalysis/JiraStoryInventory.md`'s "Figma Links Detected" section lists one or more Figma links (found anywhere in the ingested hierarchy — Epics, Stories, Tasks, Sub-tasks, or comments), fetch design context for each before proceeding to Duplicate Detection:
+
+1. Load the `figma-design-to-code` skill (mandatory prerequisite) before any Figma MCP call.
+2. For each detected Figma link, call the Figma MCP's design-context tool to retrieve the screen/component/flow detail it represents.
+3. Fold the resulting UI detail into the inventory as supporting context for PRD Generation — e.g. append a "Figma Design Context" note under each issue's entry, keyed to its Issue Key, rather than creating a separate untracked artifact.
+4. If a Figma link fails to resolve (invalid, inaccessible, or permission-denied), do not block the workflow on it — report it as an open item in the inventory's Human Review Items section and continue with the remaining links.
+5. If no Figma links were detected, skip this step entirely.
+
+This step only retrieves and attaches design context — it does not generate UI Test Cases. UI Test Case generation is offered later, after the PRD is saved (see step 7).
 
 ---
 
@@ -139,7 +153,7 @@ Execute:
 
 Consume:
 
-- 07-outputs/JiraAnalysis/JiraStoryInventory.md (approved)
+- 07-outputs/JiraAnalysis/JiraStoryInventory.md (approved), including any Figma Design Context attached in step 3a
 - 07-outputs/JiraAnalysis/DuplicateStoryReport.md (fully decided, per step 4's gate)
 - Supporting inputs where available and relevant: `01-docs/ProjectContext/`, `01-docs/BRD/`, an existing `01-docs/PRD/` (for consistency of structure/terminology only, never as an unquestioned source of truth over JIRA), `01-docs/Architecture/`
 
@@ -174,6 +188,14 @@ in the format selected in step 5, following the existing naming convention used 
 If a file already exists at that path, confirm with the user before overwriting it — never overwrite silently.
 
 Never save to `01-docs/PRD/` — PRDs generated from JIRA always live under `07-outputs/GeneratedPRD(JIRA)/`.
+
+**Figma-driven UI Test Case prompt:** If step 3a attached Figma Design Context from one or more detected links, ask the user, immediately after saving, this coarse "do it at all" question only — per-link dedup/coverage detail is not resolved here:
+
+> "Figma design links were found in the source JIRA issues (`<list of Issue Keys>`). Would you like to generate UI Test Cases from them now?
+> 1. Yes — generate UI Test Cases
+> 2. No — skip for now"
+
+On "Yes", hand off to capability 16 (UI Test Cases) per `.claude/skills/qa-framework/SKILL.md`'s Capability Routing, passing the Jira-sourced Figma links (and their attached design context) as the UI input — see `05-agents/ui-agent.md`'s Inputs section. Once `05-agents/ui-agent.md` actually runs, it performs its own per-link **Figma Link Coverage Check** (see that agent's own section of the same name) before generating anything — checking whether each specific link already has test cases and prompting accordingly; this orchestrator does not duplicate that logic. On "No", continue to step 8 without generating UI Test Cases; the user can still select capability 16 later on its own, at which point the same coverage check applies.
 
 ---
 

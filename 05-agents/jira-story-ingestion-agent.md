@@ -34,6 +34,7 @@ Build a complete and structured representation of the requested JIRA story scope
 - Identify incomplete or ambiguous story information.
 - Preserve JIRA issue keys and source traceability.
 - Identify dependencies and relationships.
+- Detect Figma design links present anywhere in the retrieved JIRA hierarchy (Epics, Stories, Tasks, Sub-tasks, and their comments) — not only on the top-level issue(s) named in the requested scope.
 - Produce a structured JIRA Story Inventory.
 - Identify information requiring human clarification.
 
@@ -99,6 +100,23 @@ Do not invent unavailable information.
 
 ---
 
+# Figma Link Detection
+
+Scan the Description, Acceptance Criteria, and Comments of **every** retrieved issue — regardless of issue type (Epic, Story, Task, Sub-task) or where it sits in the hierarchy relative to the requested scope — for Figma design links (`figma.com/design/...`, `figma.com/file/...`, `figma.com/proto/...`).
+
+For every match found:
+
+- Record the source Issue Key and Issue Type.
+- Record the raw Figma URL exactly as it appears.
+- Do not open, validate, or fetch the link during ingestion — that happens later, downstream, once the full inventory is assembled. This agent only detects and records.
+- Do not fabricate, guess, or infer a Figma link that is not literally present in the retrieved content.
+
+A single issue may contain more than one Figma link (e.g. separate links per screen/flow) — record each one as a separate entry, all attributed to that same Issue Key.
+
+If no Figma links are found anywhere in scope, state this explicitly in the output rather than omitting the section.
+
+---
+
 # Source of Truth
 
 JIRA remains the source of truth for the original story.
@@ -137,6 +155,7 @@ Recommended representation:
 | Components | Authentication |
 | Labels | login |
 | Dependencies | AUTH-120 |
+| Figma Link(s) | https://figma.com/design/... (if present on this issue; otherwise `None`) |
 | Source | JIRA |
 
 ---
@@ -267,17 +286,21 @@ Include all normalized story information.
 
 Include relevant parent, epic, linked issue, and dependency relationships.
 
-## 5. Completeness Findings
+## 5. Figma Links Detected
+
+List every Figma link found anywhere in scope (Epics, Stories, Tasks, Sub-tasks, comments), each with its source Issue Key and Issue Type. If none were found, state that explicitly.
+
+## 6. Completeness Findings
 
 List missing or ambiguous information.
 
-## 6. Human Review Items
+## 7. Human Review Items
 
 List decisions requiring human intervention.
 
-## 7. Traceability
+## 8. Traceability
 
-Preserve JIRA Issue Keys for every story.
+Preserve JIRA Issue Keys for every story. For every Figma link, preserve its source Issue Key.
 
 ---
 
@@ -299,5 +322,6 @@ Primary output:
 - Do not silently resolve ambiguous scope or conflicting story information.
 - Do not pass a provisional (human-review-pending) inventory to Duplicate Detection or PRD Generation without an explicit user response.
 - Do not retrieve stories outside the determined scope.
+- Do not fabricate or infer a Figma link that is not literally present in the retrieved JIRA content; do not fetch or open detected Figma links during ingestion — detection and recording only.
 
 Focus only on retrieving, normalizing, and validating JIRA stories into a traceable inventory — not on duplicate analysis or PRD authoring, which are handled by downstream agents.

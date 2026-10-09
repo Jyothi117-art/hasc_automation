@@ -65,6 +65,14 @@ Do not invent unavailable information.
 
 ---
 
+# Figma Link Detection
+
+Scan the Description, Acceptance Criteria, and Comments of every retrieved issue — Epic, Story, Task, and Sub-task alike, anywhere in the hierarchy, not only the top-level issue(s) named in the requested scope — for Figma design links (`figma.com/design/...`, `figma.com/file/...`, `figma.com/proto/...`).
+
+For each one found, record the source Issue Key, Issue Type, and the raw URL. A single issue may carry more than one Figma link; record each separately. Detection and recording only — do not open or fetch the link at this stage. Do not fabricate a link that isn't literally present. If none are found anywhere in scope, state that explicitly in the output.
+
+---
+
 # Normalization
 
 Normalize the retrieved information into a consistent structure without changing the original business intent.
@@ -81,6 +89,7 @@ For each story capture:
 - Feature
 - Dependencies
 - Relationships
+- Figma Link(s) (if any were detected on this issue; otherwise `None`)
 - Priority
 - Status
 - Source
@@ -202,6 +211,7 @@ Include:
 2. Story Summary (total / complete / incomplete / ambiguous / conflicting counts)
 3. Story Inventory (all normalized story information)
 4. Relationships (epic, parent, child, linked, dependency)
-5. Completeness Findings
-6. Human Review Items (pending clarifications, if any)
-7. Traceability (JIRA Issue Key preserved for every story)
+5. Figma Links Detected (source Issue Key, Issue Type, and raw URL for every link found anywhere in scope; state explicitly if none were found)
+6. Completeness Findings
+7. Human Review Items (pending clarifications, if any)
+8. Traceability (JIRA Issue Key preserved for every story; source Issue Key preserved for every Figma link)

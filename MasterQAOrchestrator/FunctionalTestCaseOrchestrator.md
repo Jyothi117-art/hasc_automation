@@ -16,11 +16,13 @@ When the user requests Functional Test Cases:
 
 ### 0. JIRA-to-PRD Prerequisite (if selected)
 
-If the Requirement Source Selection for this run (per `.claude/skills/qa-framework/SKILL.md`) is option **5 — "Create a Product Requirement Document from the Jira Stories"**, do not start Step 1 yet. First execute `MasterQAOrchestrator/JiraToPRDOrchestrator.md` in full: JIRA scope resolution → Story Ingestion → Duplicate Detection → PRD Generation → Human PRD Approval → Save.
+If the Requirement Source Selection for this run (per `.claude/skills/qa-framework/SKILL.md`) is option **4 — "Create a Product Requirement Document from the Jira Stories"** or option **5 — "Create a PRD using Jira stories plus related Figma flow"**, do not start Step 1 yet. First execute `MasterQAOrchestrator/JiraToPRDOrchestrator.md` in full: JIRA scope resolution → Story Ingestion → Duplicate Detection → PRD Generation → Human PRD Approval → Save.
 
 Once that orchestrator saves the approved PRD under `07-outputs/GeneratedPRD(JIRA)/`, treat that file as this run's PRD input for every step below — wherever this workflow says "PRD" or looks under `01-docs/PRD/`, also check `07-outputs/GeneratedPRD(JIRA)/` when this prerequisite applies. Do not re-run `JiraToPRDOrchestrator.md` if an approved PRD from the current session already exists and the user has not asked to regenerate it.
 
-If the Requirement Source Selection is anything else (PRD, BRD, Figma Flow, Jira Stories directly, Release Notes, Screenshots, API Docs, Project Architecture), skip this step and proceed directly to Step 1.
+For option **5**, the orchestrator runs with `figma_mode = REQUIRED`. The approved PRD then records the Figma links/nodes it used and its Jira ↔ Figma correlation (Matched / Jira-only / Figma-only / Conflict). Pass those links and that correlation to Requirement Analysis (Step 5) as a supporting design source, so the end-to-end flow shown in the Figma flow is captured alongside the PRD. Reading the Figma flow here does not by itself generate UI Test Cases — those are produced only if the user selects them through the mode/UI question in `.claude/skills/qa-framework/SKILL.md`.
+
+If the Requirement Source Selection is anything else (PRD, BRD, Figma Flow, Screenshots, API Docs, Project Architecture, or Other location such as Release Notes), skip this step and proceed directly to Step 1.
 
 ### 1. Load Global Instructions
 
@@ -405,7 +407,7 @@ If you have any concerns or encounter an execution blocker, report it before pro
 ## Execution Principles
 
 - Always follow the framework execution sequence.
-- When the Requirement Source Selection is "Create a Product Requirement Document from the Jira Stories," always run `MasterQAOrchestrator/JiraToPRDOrchestrator.md` to completion first (Step 0), and treat its approved output under `07-outputs/GeneratedPRD(JIRA)/` as this workflow's PRD input end-to-end.
+- When the Requirement Source Selection is "Create a Product Requirement Document from the Jira Stories" (option 4) or "Create a PRD using Jira stories plus related Figma flow" (option 5), always run `MasterQAOrchestrator/JiraToPRDOrchestrator.md` to completion first (Step 0), and treat its approved output under `07-outputs/GeneratedPRD(JIRA)/` as this workflow's PRD input end-to-end. For option 5, also carry its recorded Figma links and Jira ↔ Figma correlation into Requirement Analysis.
 - Reuse existing outputs whenever possible.
 - Never regenerate artifacts unless required.
 - Before falling back to full regeneration, run Change Detection / Change Impact Analysis.

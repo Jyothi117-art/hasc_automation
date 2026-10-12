@@ -21,16 +21,17 @@ Execute the corresponding Master Orchestrator for each selected capability.
 
 Every time this skill is invoked, ask this question first — before the capability checklist, and before building any execution plan. This runs even when the user's invocation already states a capability (e.g. "generate a test plan"), unless the invocation also already states the source (see Skip Condition below).
 
-Present this as a single numbered list, same style as the capability checklist (plain markdown, not `AskUserQuestion` — these 8 options exceed its 4-option cap):
+Present this as a single numbered list, same style as the capability checklist (plain markdown, not `AskUserQuestion` — these 9 options exceed its 4-option cap):
 
 1. Requirements are in PRD
 2. Requirements are in BRD
 3. Requirements are in Figma Flow
 4. Create a Product Requirement Document from the Jira Stories
-5. Requirements in Screenshots
-6. API Requirements and API Documentation
-7. Requirements in Project Architecture
-8. Other location
+5. Create a PRD using Jira stories plus related Figma flow
+6. Requirements in Screenshots
+7. API Requirements and API Documentation
+8. Requirements in Project Architecture
+9. Other location
 
 Ask the user:
 
@@ -38,7 +39,7 @@ Ask the user:
 
 The user may select one option, several (e.g. `1, 5` — a PRD plus Screenshots), or name them directly. Multiple sources are expected and encouraged: `CLAUDE.md`'s Requirement Correlation principle ("Never rely on a single document if multiple sources are available") applies here, so do not force a single choice.
 
-**8 / Other location** — if selected, ask the user to name the location (a folder under `01-docs/` not otherwise listed, e.g. "Other Requirement Docs", "Release Notes", or a specific file/path), then route to that source by name rather than treating it as a cancellation.
+**9 / Other location** — if selected, ask the user to name the location (a folder under `01-docs/` not otherwise listed, e.g. "Other Requirement Docs", "Release Notes", or a specific file/path), then route to that source by name rather than treating it as a cancellation.
 
 ## Source → Location Mapping
 
@@ -48,12 +49,13 @@ The user may select one option, several (e.g. `1, 5` — a PRD plus Screenshots)
 | 2 | BRD | `01-docs/BRD/` |
 | 3 | Figma Flow | `01-docs/Figma/` (`figma-links.md`) + live Figma MCP for the linked file(s), per the `figma-use` / `figma-design-to-code` skills |
 | 4 | Create a PRD from Jira Stories | Driven entirely by `MasterQAOrchestrator/JiraToPRDOrchestrator.md` — load and follow that file rather than invoking `05-agents/jira-story-ingestion-agent.md`, `05-agents/duplicate-detection-agent(JIRA).md`, or `05-agents/prd-generation-agent(JIRA).md` directly. It resolves the Jira scope, ingests stories, runs duplicate detection, generates a PRD (format chosen by the user: PDF/.xlsx/.doc/.md, PDF by default) with blocking human-review gates at every stage, and saves the approved PRD under `07-outputs/GeneratedPRD(JIRA)/` — never `01-docs/PRD/`. That generated PRD then becomes this run's requirement source, as if option 1 had been selected. See "PRD-from-Jira" below. |
-| 5 | Requirements in Screenshots | `01-docs/Screenshots/`, treated as a Design Document input per `05-agents/requirement-analysis-agent.md` |
-| 6 | API Requirements and API Documentation | `01-docs/API Docs/` (Swagger/OpenAPI, if present) |
-| 7 | Requirements in Project Architecture | `01-docs/Architecture/` |
-| 8 | Other location | User-specified — e.g. `01-docs/ReleaseNotes/`, `01-docs/Other Requirement Docs/`, or any other path/document the user names |
+| 5 | Create a PRD from Jira Stories + related Figma flow | Driven by `MasterQAOrchestrator/JiraToPRDOrchestrator.md` exactly as option 4 is, with the Figma flow treated as a required companion source rather than optional: Jira stories (via the Atlassian MCP) **plus** the related Figma flow, taken from (a) Figma links detected anywhere in the Jira hierarchy (`07-outputs/JiraAnalysis/JiraStoryInventory.md`'s "Figma Links Detected" section), (b) `01-docs/Figma/` (`figma-links.md`), and/or (c) a link the user supplies — read through the live Figma MCP per the `figma-use` / `figma-design-to-code` skills (fallback order per `01-docs/Figma/README.md`: live URL → PDF export → PNG screenshots). The PRD is saved under `07-outputs/GeneratedPRD(JIRA)/` — never `01-docs/PRD/` — and then becomes this run's requirement source, as if option 1 had been selected. See "PRD-from-Jira + Figma" below. |
+| 6 | Requirements in Screenshots | `01-docs/Screenshots/`, treated as a Design Document input per `05-agents/requirement-analysis-agent.md` |
+| 7 | API Requirements and API Documentation | `01-docs/API Docs/` (Swagger/OpenAPI, if present) |
+| 8 | Requirements in Project Architecture | `01-docs/Architecture/` |
+| 9 | Other location | User-specified — e.g. `01-docs/ReleaseNotes/`, `01-docs/Other Requirement Docs/`, or any other path/document the user names |
 
-`01-docs/ProjectContext/` sits outside this list and is always consulted regardless of the selected source(s), per `requirement-analysis-agent.md`'s existing Project Context rule (background/context only, never a requirement source on its own). If the user names a source not covered by 1–7 (e.g. "Release Notes" or "Other Requirement Docs"), treat it as option 8 and route it to its real folder — the 7 named options are the common cases, not an exhaustive restriction.
+`01-docs/ProjectContext/` sits outside this list and is always consulted regardless of the selected source(s), per `requirement-analysis-agent.md`'s existing Project Context rule (background/context only, never a requirement source on its own). If the user names a source not covered by 1–8 (e.g. "Release Notes" or "Other Requirement Docs"), treat it as option 9 and route it to its real folder — the 8 named options are the common cases, not an exhaustive restriction.
 
 ## PRD-from-Jira (Option 4)
 
@@ -68,12 +70,23 @@ When option 4 is selected, the entry point is `MasterQAOrchestrator/JiraToPRDOrc
 7. **Save** — the approved PRD is saved under `07-outputs/GeneratedPRD(JIRA)/` — never `01-docs/PRD/` — following the existing `07-outputs/` naming convention, confirming before overwriting an existing file there. If Figma links were detected, immediately asks whether to also generate UI Test Cases (16) now from them, before moving on.
 8. **Handoff** — `requirement_source_selection` is set to this newly saved PRD (i.e., proceed exactly as option 1 would from this point forward) for the rest of the run, referencing its actual location (`07-outputs/GeneratedPRD(JIRA)/`), not `01-docs/PRD/`.
 
+## PRD-from-Jira + Figma (Option 5)
+
+When option 5 is selected, the entry point is still `MasterQAOrchestrator/JiraToPRDOrchestrator.md` — read and follow it, not this summary. The workflow, gates, human approval, save location, and handoff are the same as "PRD-from-Jira (Option 4)" above. The differences are:
+
+1. **Figma is expected, not optional.** Step 3a (Figma Design Context Retrieval) is not skipped. Before it runs, collect Figma links from all three places: Jira-detected links (the inventory's "Figma Links Detected" section), `01-docs/Figma/figma-links.md`, and any link the user supplies. De-duplicate by file key + node id.
+2. **If no Figma link is found anywhere**, say so explicitly and present numbered options instead of silently continuing: 1. Provide a Figma link now, 2. Continue as option 4 (Jira stories only), 3. Cancel.
+3. **Figma connectivity.** Confirm the Figma MCP connection is live before fetching; if it is down or a link is inaccessible, report it as an open item and ask how to proceed (retry / use PDF export or screenshots per `01-docs/Figma/README.md` / continue without that link). Never guess design content.
+4. **Load the `figma-design-to-code` skill** before any Figma MCP design-context call, as option 4's Step 3a already requires.
+5. **PRD generation correlates Jira and Figma.** The PRD must show, for each requirement, its Jira Issue Key(s) and the related Figma screen/node where one exists. Features present in Jira but not in the Figma flow, or in the Figma flow but not in any Jira story, are reported as gaps or conflicts through the PRD's existing human-review gate — never silently merged or invented.
+6. **Save and handoff** are unchanged: the approved PRD goes under `07-outputs/GeneratedPRD(JIRA)/`, and the Figma links/nodes used are recorded in the PRD's sources so later capabilities can reuse them.
+
 ## What the Selection Does
 
 - Record the selection as `requirement_source_selection` for this run.
 - Pass it to every capability that consumes requirements — Requirement Analysis (1), Gap Analysis (2), Change Impact Analysis (3), Test Plan (4), Functional Test Cases (5), UI Test Cases (16), API Test Cases (13), Security Test Cases (12), Accessibility Test Cases (14), RTM (6) — so each agent reads only the mapped location(s) above instead of scanning all of `01-docs/` blindly.
 - If a mapped folder is empty or missing for a selected source, say so before proceeding — do not silently continue as if that source were absent, and do not substitute a different source without asking.
-- If Create a PRD from Jira Stories (4) is selected, confirm the Atlassian MCP connection is live before proceeding; if it is down, report it and ask whether to continue with the remaining selected sources or stop entirely. See "PRD-from-Jira (Option 4)" above for the full project/epic/JQL resolution flow.
+- If Create a PRD from Jira Stories (4) or Create a PRD using Jira stories plus related Figma flow (5) is selected, confirm the Atlassian MCP connection is live before proceeding; if it is down, report it and ask whether to continue with the remaining selected sources or stop entirely. See "PRD-from-Jira (Option 4)" above for the full project/epic/JQL resolution flow, and "PRD-from-Jira + Figma (Option 5)" for the Figma-specific differences.
 - This selection does not replace `05-agents/requirement-analysis-agent.md`'s own Input Sources list — it scopes which of those sources are actually in play for this run, it does not narrow what that agent is capable of reading.
 
 ## Skip Condition
@@ -230,7 +243,7 @@ Known dependencies in this framework:
 
 - Test Plan (4) depends on Requirement Analysis (1) / Gap Analysis (2) output.
 - Functional Test Cases (5) always require, and automatically run as part of the same request, Requirement Analysis (1), Gap Analysis (2), and Change Impact Analysis (3) — in that order — before generating test cases, then a Test Plan (4). These three are not optional pre-checks here; they run every time Functional Test Case Generation is selected, even if the user did not check them explicitly. If usable outputs for 1/2/3 already exist in `07-outputs/` for the same requirement input, reuse them per the Dependency Handling rules above instead of regenerating.
-- UI Test Cases (16) depends on Requirement Analysis (1) and Gap Analysis (2) only, per `ui-agent.md`'s own Inputs list — it does not require Functional Test Cases (5) to exist first. If `FunctionalTestCases.md` already exists in `07-outputs/TestCases/`, it must still be read to avoid duplicate coverage, per `ui-agent.md`'s own constraint. See the Test Case Generation Mode section for how capability 5 can pull capability 16 into the same run. Its UI input is not limited to `01-docs/Figma/` — Figma links detected anywhere in a Jira hierarchy during `MasterQAOrchestrator/JiraToPRDOrchestrator.md` (recorded in `JiraStoryInventory.md`'s "Figma Links Detected" section, with design context attached in that orchestrator's Step 3a) carry equal standing, per `ui-agent.md`'s Inputs list. When the requirement source for this run was Jira (option 4), check for that section before concluding no Figma input exists. Before generating anything, `ui-agent.md` runs its own **Figma Link Coverage Check** — a blocking, per-link prompt (see that agent's section of the same name) that checks `07-outputs/TestCases/FigmaUICoverage.md` for whether each detected Figma link already has test cases, and asks the user how to proceed either way (generate/skip/skip-permanently if uncovered; add-net-new/leave-as-is/show-existing-first if already covered). This runs every time capability 16 executes, regardless of whether it was reached directly from the main checklist or via the Jira PRD flow.
+- UI Test Cases (16) depends on Requirement Analysis (1) and Gap Analysis (2) only, per `ui-agent.md`'s own Inputs list — it does not require Functional Test Cases (5) to exist first. If `FunctionalTestCases.md` already exists in `07-outputs/TestCases/`, it must still be read to avoid duplicate coverage, per `ui-agent.md`'s own constraint. See the Test Case Generation Mode section for how capability 5 can pull capability 16 into the same run. Its UI input is not limited to `01-docs/Figma/` — Figma links detected anywhere in a Jira hierarchy during `MasterQAOrchestrator/JiraToPRDOrchestrator.md` (recorded in `JiraStoryInventory.md`'s "Figma Links Detected" section, with design context attached in that orchestrator's Step 3a) carry equal standing, per `ui-agent.md`'s Inputs list. When the requirement source for this run was Jira (option 4 or 5), check for that section before concluding no Figma input exists. Before generating anything, `ui-agent.md` runs its own **Figma Link Coverage Check** — a blocking, per-link prompt (see that agent's section of the same name) that checks `07-outputs/TestCases/FigmaUICoverage.md` for whether each detected Figma link already has test cases, and asks the user how to proceed either way (generate/skip/skip-permanently if uncovered; add-net-new/leave-as-is/show-existing-first if already covered). This runs every time capability 16 executes, regardless of whether it was reached directly from the main checklist or via the Jira PRD flow.
 - RTM (6) depends on Functional Test Cases (5) (and API/UI/Security/Accessibility test cases where present).
 - Automation generation (7-11: Playwright, Selenium, Cypress, WebdriverIO, Appium) depends on Functional Test Cases (5) (and UI Test Cases, if available). **This is not a silent, automatic hand-off:** when a single execution plan includes both Functional Test Cases (5) and any Automation capability (7-11), execution pauses after `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` finishes. `MasterQAOrchestrator/AutomationOrchestrator.md`'s own Step 0 is a blocking human-in-the-loop gate that presents the generated test cases for explicit approve / request-changes / cancel before any automation tool selection or script generation begins — even within the same run and the same user request.
 - Evaluations (17, 18, 19) depend on the artifact they evaluate already existing.
@@ -284,10 +297,11 @@ Claude: Where are the requirements for this run coming from? Select one or more.
 2. Requirements are in BRD
 3. Requirements are in Figma Flow
 4. Create a Product Requirement Document from the Jira Stories
-5. Requirements in Screenshots
-6. API Requirements and API Documentation
-7. Requirements in Project Architecture
-8. Other location
+5. Create a PRD using Jira stories plus related Figma flow
+6. Requirements in Screenshots
+7. API Requirements and API Documentation
+8. Requirements in Project Architecture
+9. Other location
 
 User: 1
 

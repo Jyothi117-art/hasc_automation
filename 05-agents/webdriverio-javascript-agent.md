@@ -116,7 +116,7 @@ When targeting both platforms and the app does not share a single accessibility 
 - Tag every scenario `@smoke` or `@regression` at minimum — a scenario with neither tag is a gap, not a valid output.
 - Add `@android-only`/`@ios-only` tags on top of `@smoke`/`@regression` for scenarios that only apply to one platform when targeting both.
 - Reference the source TC ID in a comment line above the `Scenario`/`Scenario Outline`.
-- Mark automation-candidate = Partial scenarios with an explanatory comment and exclude them from `@smoke`/`@regression` tags until stable — do not delete or skip silently.
+- Skip test cases where "Automation Candidate" is "NO" or "TBD" — do not generate stub scenarios for them; a "TBD" case must be re-evaluated and re-classified "YES" by `05-agents/functional-agent.md`/`05-agents/ui-agent.md` before this agent will process it. Never delete or silently skip a "YES" scenario.
 
 ### `wdio.conf.js` Updates
 

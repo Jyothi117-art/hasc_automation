@@ -41,7 +41,7 @@ Before generating any code, fully load and internalize:
 Read `07-outputs/TestCases/FunctionalTestCases.md` and extract:
 
 - The **Coverage Summary** table to identify all modules.
-- All rows where **Automation Candidate** = "Yes" or "Partial".
+- All rows where **Automation Candidate** = "YES".
 - For each test case, extract: TC ID, Module, Feature, Test Scenario, Preconditions, Test Data, Test Steps, Expected Result, Priority, Test Type.
 
 ### Step 2 — Identify Automation Scope

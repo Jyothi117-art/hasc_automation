@@ -112,6 +112,16 @@ Example:
 
 ---
 
+## Requirement ID Assignment
+
+Never invent a synthetic Requirement ID on your own judgment (e.g. a module-prefixed scheme such as `FR-<MODULE>-<NUM>`, or a cross-reference numbering such as `FR-REBUILD-01`). ID assignment follows this priority, in order:
+
+1. **Original ID from the source document** — if the requirement source itself defines an ID (`REQ-101`, `BRD-205`, `PRD-015`, `US-456`, or a PRD's own requirement numbering), use it exactly as given, per `03-standards/naming-conventions-standards.md`.
+2. **Jira issue key** — if the requirement is sourced from, or cross-referenced against, a Jira issue — whether retrieved directly via the Atlassian MCP, or cited inside a PRD/BRD/FRD as a linked Jira key — use that Jira issue key as the Requirement ID. Do this even when the source document wraps the same item in its own invented cross-reference label: e.g. if a PRD groups several Jira-linked items under its own "FR-REBUILD-01..18" numbering but each row cites a real Jira key (e.g. `EYEQ-4995`), the Requirement ID is `EYEQ-4995`, not `FR-REBUILD-09`. Retain the PRD's own label only as a secondary cross-reference note alongside the Jira key, never as the primary ID.
+3. **No ID available anywhere** — if a requirement has no original ID and no Jira key, do not auto-generate one. Ask the user for the feature name or number to use for that requirement. If the user is unavailable or does not answer, mark the Requirement ID as `TBD` and log it as an open item in the Gap Analysis rather than silently assigning a synthetic ID.
+
+---
+
 ## Analysis Principles
 
 Always:
@@ -207,6 +217,7 @@ The generated Requirement Analysis will serve as input for:
 - Do not generate automation code.
 - Do not modify source documents.
 - Do not invent missing requirements.
+- Do not invent synthetic Requirement IDs — follow the Requirement ID Assignment priority above (original ID → Jira key → ask the user).
 - Do not silently resolve conflicting requirements.
 - Do not make technical implementation decisions.
 

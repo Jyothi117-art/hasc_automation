@@ -91,6 +91,8 @@ Every requirement shall contain:
 
 Requirement IDs shall never be duplicated.
 
+Never invent a Requirement ID while building the RTM. Use the ID exactly as assigned in `RequirementAnalysis.md` (or the Jira issue key, when one exists), per `05-agents/requirement-analysis-agent.md`'s Requirement ID Assignment rule. A requirement with no ID anywhere should be asked about or carried into the RTM as `TBD`, never assigned a synthetic ID at RTM-generation time.
+
 ---
 
 # Requirement Classification

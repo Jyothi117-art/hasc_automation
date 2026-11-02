@@ -477,7 +477,7 @@ Execute:
 
 **Input consumed:**
 
-- All automation-candidate test cases (Automation Candidate = Yes or Partial) from `FunctionalTestCases.md`, minus TC IDs already covered (Mode B gap list from Step 4, or Mode A incremental diff from Step 5)
+- All automation-candidate test cases (Automation Candidate = YES) from `FunctionalTestCases.md`, minus TC IDs already covered (Mode B gap list from Step 4, or Mode A incremental diff from Step 5)
 - Page Objects generated in Phase 2
 - The project's `config/cucumber.js` (or equivalent) and existing `features/` suite-folder convention
 
@@ -486,7 +486,6 @@ Execute:
 - A Gherkin feature file scoped to the correct suite subfolder (`smoke/`, `regression/`, `e2e/`, `sanity/`, or the project's own suite layout in Mode B)
   - Reference the TC ID in the scenario title or a leading comment
   - Tag with the suite tag (`@smoke`/`@regression`/`@e2e`/`@sanity`) and `@DataFile:`/`@Key:` (or the project's own data-selection convention)
-  - Mark Partial candidates with `@inprogress` and a comment describing the manual setup gap
 - A step definition file that types `this` as the project's World/Context class, delegates all logic to Page Object methods, and never references locators directly
 
 **Output location:**
@@ -507,7 +506,7 @@ Execute:
 
 **Input consumed:**
 
-- All automation-candidate test cases (Automation Candidate = Yes or Partial) from `FunctionalTestCases.md`, minus TC IDs already covered (Mode B gap list from Step 4, or Mode A incremental diff from Step 5)
+- All automation-candidate test cases (Automation Candidate = YES) from `FunctionalTestCases.md`, minus TC IDs already covered (Mode B gap list from Step 4, or Mode A incremental diff from Step 5)
 - Page Objects generated in Phase 2
 - The project's `config/cucumber.js` (or equivalent) and existing `src/test/features/{ui,api}/` domain-folder convention
 
@@ -517,7 +516,6 @@ Execute:
   - Reference the TC ID in the scenario title or a leading comment
   - Tag with the suite tag(s) (`@smoke`/`@regression`/`@sanity`, plus `@api`/`@chain` for API scenarios) and `@Key:` (or the project's own data-selection convention)
   - Use `<placeholder>` angle-bracket tokens in step text for data substitution (or the project's detected placeholder syntax in Mode B)
-  - Mark Partial candidates with an explanatory comment, excluded from `@smoke`/`@regression` tags until stable
 - A step definition file that imports `{ fixture }` from the project's `pageFixture.js` (or equivalent), delegates all logic to Page Object methods via `fixture.pages.<name>`, and never references locators directly
 
 **Output location:**
@@ -538,7 +536,7 @@ Execute:
 
 **Input consumed:**
 
-- All automation-candidate test cases (Automation Candidate = Yes or Partial) from `FunctionalTestCases.md`, minus TC IDs already covered (Mode B gap list from Step 4, or Mode A incremental diff from Step 5)
+- All automation-candidate test cases (Automation Candidate = YES) from `FunctionalTestCases.md`, minus TC IDs already covered (Mode B gap list from Step 4, or Mode A incremental diff from Step 5)
 - Page Objects generated in Phase 2
 - The project's `config/testng_config.xml` (or equivalent suite file)
 
@@ -548,7 +546,6 @@ Execute:
   - One `@Test` method per test case, referencing the TC ID in a leading comment
   - Tag with the correct suite annotation (`@Smoke`/`@Regression`/etc., or the project's own equivalents in Mode B)
   - Data-driven tests use `@TestDataSource(value, type="csv", key=...)` with a `Map<String,String> data` parameter
-  - Partial candidates: keep the test method with a `// TODO: requires manual setup` comment, excluded from default suite groups
   - Access Page Objects only via `PageFactory` static accessors
   - Assertions via `AssertionUtil` (or the project's own assertion utility in Mode B)
 
@@ -666,7 +663,7 @@ After all phases complete, generate `07-outputs/Automation/AutomationSummary.md`
 | Pattern | Page Object Model (getter locators, TS) / Page Object Model (Elements string-selectors + PlaywrightWrapper, JS) / Page Object Model (ILocator fluent getters, Java) |
 | Modules Covered | <n> |
 | Total Test Cases | <n> (from FunctionalTestCases.md) |
-| Automation Candidates | <n> Yes + <n> Partial + <n> Skipped |
+| Automation Candidates | <n> YES (automated) + <n> TBD (skipped, needs resolution) + <n> NO (skipped) |
 | Already Automated (Mode B) | <n> TC IDs skipped — already covered |
 | Page Objects Generated/Updated | <list> |
 | Feature Files / Test Classes Generated/Updated | <list> |
@@ -743,8 +740,7 @@ mvn clean test -Dsurefire.suiteXmlFiles=<detected suite XML path> -Denv=<env>   
 - Always load the standards matching the active stack language before generating any code — but let the target project's own detected conventions win over the generic standard in Mode B.
 - Reuse existing scaffold and scenarios/tests on incremental runs (Mode A) or existing coverage (Mode B) — never regenerate unnecessarily.
 - Every generated scenario/test must map to a TC ID from `FunctionalTestCases.md`.
-- Skip test cases with "Automation Candidate = No".
-- Mark "Automation Candidate = Partial" with `@inprogress` (TypeScript/JavaScript) or a `// TODO: requires manual setup` comment excluded from default suite groups (Java).
+- Skip test cases where "Automation Candidate" is "NO" or "TBD" — do not generate stub scripts/test methods for them; a "TBD" case must be re-evaluated and re-classified "YES" by `05-agents/functional-agent.md`/`05-agents/ui-agent.md` before this agent will process it.
 - Follow naming conventions from `03-standards/naming-conventions-standards.md`, unless the target project's detected convention differs (Mode B), in which case follow the project's convention.
 - Update the target project's own documentation source of truth (Mode B) when one exists.
 - Report any blockers (missing test data, unclear locators, ambiguous detection, ambiguous stack language) in `AutomationSummary.md`.
@@ -783,7 +779,6 @@ Before declaring completion, verify:
 - [ ] No hardcoded credentials or URLs
 - [ ] No `waitForTimeout` / fixed sleeps (TypeScript/JavaScript) or `Thread.sleep()` (Java)
 - [ ] TypeScript: suite tags (`@smoke`, `@regression`, `@e2e`, `@sanity`) and `@DataFile:`/`@Key:` applied / JavaScript: tags (`@smoke`, `@regression`, `@sanity`, `@api`) and `@Key:` applied / Java: suite annotations (`@Smoke`, `@Regression`, etc.) and `@TestDataSource` applied
-- [ ] Partial candidates tagged `@inprogress` with an explanatory comment (TypeScript/JavaScript) or `// TODO: requires manual setup` and excluded from default suite groups (Java)
 - [ ] Mode B: target project's documentation source of truth updated, if one exists
 - [ ] `AutomationSummary.md` generated in `07-outputs/Automation/`
 - [ ] All files saved to correct output paths for the active mode and stack language

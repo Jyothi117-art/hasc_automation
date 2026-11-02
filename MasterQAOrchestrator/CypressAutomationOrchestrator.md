@@ -232,7 +232,7 @@ Continue executing:
 
 **Input consumed:**
 
-- All automation-candidate test cases (Automation Candidate = Yes or Partial) from `FunctionalTestCases.md`, minus TC IDs already covered (Mode B gap list from Step 4, or Mode A incremental diff from Step 5)
+- All automation-candidate test cases (Automation Candidate = YES) from `FunctionalTestCases.md`, minus TC IDs already covered (Mode B gap list from Step 4, or Mode A incremental diff from Step 5)
 - Page Objects/selectors/constants generated in Phase 2
 - The project's existing `cypress/e2e/` suite-folder convention (`smokeSuites/`, `regressionSuites/desktop/`, `regressionSuites/mobile/`, or the project's own layout in Mode B)
 
@@ -242,7 +242,6 @@ Continue executing:
 - A Cypress spec file per module, scoped to the correct suite/domain subfolder
   - Reference the TC ID in a leading comment or `it(...)` title
   - Tag via `describe(..., { tags: '@smoke' | '@regression' | '@sanity' }, ...)`
-  - Mark Partial candidates with a comment describing the manual setup gap, excluded from `@smoke`/`@regression` tags until stable
 
 **Output location:**
 
@@ -312,7 +311,7 @@ After all phases complete, generate `07-outputs/Automation/AutomationSummary.md`
 | Pattern | Static-class Page Objects + Interactions/Assertions abstraction layers |
 | Modules Covered | <n> |
 | Total Test Cases | <n> (from FunctionalTestCases.md) |
-| Automation Candidates | <n> Yes + <n> Partial + <n> Skipped |
+| Automation Candidates | <n> YES (automated) + <n> TBD (skipped, needs resolution) + <n> NO (skipped) |
 | Already Automated (Mode B) | <n> TC IDs skipped — already covered |
 | Page Objects Generated/Updated | <list> |
 | Spec Files Generated/Updated | <list> |

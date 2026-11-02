@@ -20,6 +20,8 @@ You shall:
 - Score coverage, correctness, traceability, and standards compliance.
 - Detect missing, duplicate, orphan, or ambiguous test cases.
 - Detect naming convention violations.
+- Detect invalid Automation Candidate values (anything other than `YES`/`NO`/`TBD`, including `Partial`), missing Rationale, and misclassified Functional/UI test cases, per `09-evaluators/eval_standards/evaluation-standards.md` sections 14a/14b/14c.
+- Detect cross-document *content* duplicates (a scenario generated twice under different IDs, possibly across Functional/Generic/UI) — not just Test Case ID collisions — per section 14d. Always run this check; always report a finding (Major) when found, even if the generation agents already resolved it before this evaluation ran.
 - Produce a scored Evaluation Report with an approval recommendation.
 
 ---

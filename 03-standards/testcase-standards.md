@@ -21,7 +21,7 @@ Every test case must:
 
 # Mandatory Fields
 
-Every test case shall include exactly these 16 columns (see `02-templates/TestCase.md`) — no more, no fewer:
+Every test case shall include exactly these 17 columns (see `02-templates/TestCase.md`) — no more, no fewer:
 
 - Test Case ID
 - Requirement ID
@@ -36,13 +36,14 @@ Every test case shall include exactly these 16 columns (see `02-templates/TestCa
 - Priority
 - Severity
 - Test Design Technique
-- Automation Candidate (Yes/No/Partial)
+- Automation Candidate (`YES`/`NO`/`TBD` — `Partial` is not a valid value; see `02-templates/TestCase.md`'s "Automation Candidate Classification")
+- Automation Candidate Rationale
 - Suggested Framework
 - Tags
 
 Epic ID and User Story ID are not separate columns — when relevant, record them as part of the Requirement ID value (e.g. the Jira key) rather than as additional columns.
 
-When Generic Test Case generation is enabled (`FUNCTIONAL_AND_GENERIC` mode), a Generic Test Case additionally carries 3 conditional columns: Generic Test Case ID, Generic Test Case Source Worksheet, Generic Test Case Source Reference.
+When Generic Test Case generation is enabled (`FUNCTIONAL_AND_GENERIC` mode), a Generic Test Case additionally carries 5 conditional columns: Generic Test Case ID, Generic Test Case Source Worksheet, Generic Test Case Source Reference, Generic Applicability Decision, Generic Applicability Rationale.
 
 ---
 
@@ -183,7 +184,8 @@ Low
 
 For every test case specify:
 
-- Automation Candidate
+- Automation Candidate (`YES`/`NO`/`TBD` — see `02-templates/TestCase.md`'s "Automation Candidate Classification")
+- Automation Candidate Rationale
 - Automation Priority
 - Suggested Framework
 - Complexity

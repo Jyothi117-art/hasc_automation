@@ -17,7 +17,7 @@
 | Requirement Analysis Agent | 05-agents | Analyze Requirements                     | PRD, BRD                                            | Requirement Prompt, Standards   | RequirementAnalysis.md    |
 | Gap Analysis Agent         | 05-agents | Identify Requirement Gaps                | RequirementAnalysis.md                              | Gap Prompt, Standards           | GapAnalysis.md            |
 | Test Plan Agent            | 05-agents | Generate Test Plan                       | RequirementAnalysis.md, GapAnalysis.md              | Test Plan Prompt, Standards     | TestPlan.md               |
-| Functional Agent           | 05-agents | Generate Functional Test Cases           | RequirementAnalysis.md, GapAnalysis.md, TestPlan.md | Functional Prompt, Standards    | FunctionalTestCases.md    |
+| Functional Agent           | 05-agents | Generate Functional Test Cases           | RequirementAnalysis.md, GapAnalysis.md, TestPlan.md | Functional Prompt, Standards    | FunctionalTestCases.md, GenericApplicabilityReview.md (FUNCTIONAL_AND_GENERIC mode only) |
 | API Agent                  | 05-agents | Generate API Test Cases                  | API Docs                                            | API Prompt, Standards           | APITestCases.md           |
 | UI Agent                   | 05-agents | Generate UI Test Cases                   | Figma, Screenshots                                  | UI Prompt, Standards            | UITestCases.md            |
 | Accessibility Agent        | 05-agents | Generate Accessibility Test Cases        | FunctionalTestCases.md                              | Accessibility Prompt, Standards | AccessibilityTestCases.md |

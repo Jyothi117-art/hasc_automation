@@ -241,7 +241,7 @@ Continue executing:
 
 **Input consumed:**
 
-- All automation-candidate test cases (Automation Candidate = Yes or Partial) from `FunctionalTestCases.md`, minus TC IDs already covered (Mode B gap list from Step 4, or Mode A incremental diff from Step 5)
+- All automation-candidate test cases (Automation Candidate = YES) from `FunctionalTestCases.md`, minus TC IDs already covered (Mode B gap list from Step 4, or Mode A incremental diff from Step 5)
 - Page Objects generated in Phase 2
 - The project's `config/testng_config.xml` (or equivalent suite file)
 
@@ -251,7 +251,6 @@ Continue executing:
   - One `@Test` method per test case, referencing the TC ID in a leading comment
   - Tag with the correct group (`@Test(groups = {"smoke"})`/`@Test(groups = {"regression"})`, or the project's own equivalents in Mode B)
   - Data-driven tests use a TestNG `@DataProvider` reading from CSV/JSON test data
-  - Partial candidates: keep the test method with a `// TODO: requires manual setup` comment, excluded from default TestNG groups
   - Instantiate Page Objects directly (or via the target project's own accessor pattern in Mode B)
   - Assertions via `AssertionUtil` (or the project's own assertion utility in Mode B)
 
@@ -325,7 +324,7 @@ After all phases complete, generate `07-outputs/Automation/AutomationSummary.md`
 | Pattern | Page Object Model (@FindBy + PageFactory.initElements()) |
 | Modules Covered | <n> |
 | Total Test Cases | <n> (from FunctionalTestCases.md) |
-| Automation Candidates | <n> Yes + <n> Partial + <n> Skipped |
+| Automation Candidates | <n> YES (automated) + <n> TBD (skipped, needs resolution) + <n> NO (skipped) |
 | Already Automated (Mode B) | <n> TC IDs skipped — already covered |
 | Page Objects Generated/Updated | <list> |
 | Test Classes Generated/Updated | <list> |

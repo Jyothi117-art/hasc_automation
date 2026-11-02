@@ -15,7 +15,7 @@ Your responsibility is to read functional test cases from `07-outputs/TestCases/
 ## Responsibilities
 
 - Read and parse all functional test cases from the outputs folder.
-- Identify automation candidates (field: "Automation Candidate = Yes or Partial").
+- Identify automation candidates (field: "Automation Candidate = YES").
 - **Mode B:** subtract TC IDs already covered per the Framework Profile before planning any new artifacts.
 - Group test cases by module/domain to design page objects, selectors, and constants; separate desktop vs mobile regression scenarios and UI vs API test cases.
 - Generate one static-class Page Object per application module needing automation, composing the `utils/Interactions/*` (`Click`, `Type`, `Check`, `AliasWait`, `Intercept`) and `utils/assertions/*` (`Verify`) abstraction layers — never raw `cy.get().click()`/`.type()` chains inline, never a `BasePage`/class-instance pattern.
@@ -67,7 +67,7 @@ Before generating any output:
 
 1. Verify `07-outputs/TestCases/FunctionalTestCases.md` exists and contains test cases.
 2. Extract the list of modules/domains from the test case coverage summary table.
-3. Extract all test cases where "Automation Candidate" is "Yes" or "Partial".
+3. Extract all test cases where "Automation Candidate" is "YES".
 4. **Mode B:** subtract TC IDs already automated per the Framework Profile.
 5. Group by domain/module to plan page-object/selector/constant scope; separate desktop-only, mobile-only, and shared scenarios; separate UI-flow test cases from API-only test cases.
 6. Identify all unique preconditions and test data requirements across test cases — map them to fixture JSON files per domain.
@@ -112,7 +112,6 @@ For each module, generate Cypress spec files:
   - `describe('<Suite description>', { tags: '@smoke' | '@regression' | '@sanity' }, () => { ... })`
   - Reference the TC ID in a leading comment or the `it(...)` title so every test remains traceable to `FunctionalTestCases.md`
   - `beforeEach`/`before` hooks handle login/navigation, using `cy.session(...)` with a `validate()` callback where repeated login across specs would otherwise slow the suite down
-  - Mark Partial candidates with an explanatory comment; keep them out of `@smoke`/`@regression` tags until stable
   - No hardcoded waits — use `AliasWait.wait(alias)` after `Intercept.theApi(method, url, alias)`, or rely on Cypress's built-in retry-ability
 
 **Incremental run / Mode B:** Add only new `it(...)` blocks (by TC ID) to existing spec files where the `describe` scope already matches; create new spec files only for genuinely new modules. Do not rewrite existing tests.
@@ -166,8 +165,7 @@ No scaffold, config, or CI files are ever written in Mode B — only test artifa
 - Do not generate manual test cases — only automation artifacts.
 - Do not modify files in `07-outputs/TestCases/` — consume them read-only.
 - Do not generate mobile-native/Appium automation — only Cypress browser-based automation, including mobile-viewport regression specs.
-- Skip test cases where "Automation Candidate = No".
-- Mark "Automation Candidate = Partial" scenarios with an explanatory comment and keep them out of `@smoke`/`@regression` tags for default suite runs until stable.
+- Skip test cases where "Automation Candidate" is "NO" or "TBD" — do not generate stub scripts for them; a "TBD" case must be re-evaluated and re-classified "YES" by `05-agents/functional-agent.md`/`05-agents/ui-agent.md` before this agent will process it.
 - Do not introduce `.feature`/Cucumber step-definition files, a `BasePage` inheritance hierarchy, or any Playwright API — those belong to the Playwright stacks (`05-agents/playwright-typescript-agent.md` / `05-agents/playwright-javascript-agent.md` / `05-agents/playwright-java-agent.md`).
 
 ---

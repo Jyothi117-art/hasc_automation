@@ -318,15 +318,15 @@ Generic Test Case applicability must use:
 
 - `APPLICABLE`
 - `NOT_APPLICABLE`
-- `INSUFFICIENT_INFORMATION`
+- `TBD` (previously called `INSUFFICIENT_INFORMATION`) — critical application-flow information is missing; raise a Human-in-the-Loop question per `05-agents/functional-agent.md`'s "Generic Test Case HITL" rather than guessing
 
 Only:
 
 `APPLICABLE`
 
-Generic Test Cases may be included in the final executable test suite.
+Generic Test Cases — after being adapted to the actual application flow (preconditions, steps, expected result rewritten using project evidence; never copied verbatim from the library) — may be included in the final executable test suite.
 
-`NOT_APPLICABLE` and `INSUFFICIENT_INFORMATION` Generic Test Cases must not be included in the executable test suite.
+`NOT_APPLICABLE` and `TBD` Generic Test Cases must not be included in the executable test suite, but every evaluated Generic Test Case (including these) must be recorded in `GenericApplicabilityReview.md` so the decision stays traceable instead of silently disappearing.
 
 ---
 
@@ -375,6 +375,7 @@ Generate:
 - `GapAnalysis.md`
 - `FunctionalTestCases.md`
 - `FunctionalTestCases.xlsx`
+- `GenericApplicabilityReview.md` — only when `test_case_generation_mode = FUNCTIONAL_AND_GENERIC`; records every Generic Test Case evaluated (`APPLICABLE`/`NOT_APPLICABLE`/`TBD`), not only the ones included
 
 Save Impact Analysis only when applicable to the execution flow.
 
@@ -415,9 +416,10 @@ If you have any concerns or encounter an execution blocker, report it before pro
 - Preserve source traceability.
 - For incremental requirement changes, generate only impacted Functional Test Cases.
 - Continue existing Test Case ID sequencing during incremental generation.
-- When `FUNCTIONAL_AND_GENERIC` is selected, evaluate Generic Test Case applicability rather than including the entire Generic Test Case Library.
+- When `FUNCTIONAL_AND_GENERIC` is selected, evaluate Generic Test Case applicability rather than including the entire Generic Test Case Library, and adapt every applicable case to the documented application flow before including it — never copy it verbatim.
 - Never modify the Generic Test Case Library.
 - Preserve Generic Test Case source worksheet and ID.
+- Automation Candidate must be exactly `YES`, `NO`, or `TBD` for every test case (project-specific or generic) — `Partial`/`PARTIAL` is never valid. Only `Automation Candidate = YES` test cases are eligible for automation script generation downstream.
 - Follow framework standards and templates.
 - Save all generated artifacts in the appropriate output folders.
 - **Human-in-the-Loop handoff:** Once this orchestrator finishes, control returns to the user. Do not automatically continue into Automation Script Generation (`MasterQAOrchestrator/AutomationOrchestrator.md`) as a silent next step, even if the user's original request selected an automation capability alongside Functional Test Cases in the same run. `AutomationOrchestrator.md`'s own Step 0 enforces a blocking approval gate on the generated test cases before any automation generation begins.

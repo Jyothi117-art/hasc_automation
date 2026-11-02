@@ -188,7 +188,7 @@ Cross-check every locator you're about to declare via `@FindBy(...)` against thi
 - Data-driven tests use a TestNG `@DataProvider` method (backed by `CSVLoader`/`JsonLoader`) referenced via `@Test(dataProvider = "...")`
 - Assertions via `AssertionUtil` (wrapping TestNG `Assert`/`SoftAssert`), ending soft-assert sequences with `assertAll()`/`softAssert.assertAll()`
 - Log key checkpoints via `ExtentReportManager.info/pass/fail(...)`
-- Partial automation candidates: keep the test method but add a `// TODO: requires manual setup` comment and exclude it from the default TestNG groups (do not delete or comment out the method)
+- Test cases with Automation Candidate = `NO` or `TBD` are skipped entirely — do not generate a stub test method for them. A `TBD` case must be re-evaluated and re-classified `YES` before automation (never delete or silently skip a `YES` test case).
 
 ---
 

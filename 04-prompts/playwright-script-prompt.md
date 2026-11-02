@@ -41,7 +41,7 @@ Before generating any code, fully load and internalize:
 Read `07-outputs/TestCases/FunctionalTestCases.md` and extract:
 
 - The **Coverage Summary** table to identify all modules.
-- All rows where **Automation Candidate** = "Yes" or "Partial".
+- All rows where **Automation Candidate** = "YES".
 - For each test case, extract: TC ID, Module, Feature, Test Scenario, Preconditions, Test Data, Test Steps, Expected Result, Priority, Test Type.
 
 ### Step 2 — Identify Automation Scope
@@ -172,13 +172,9 @@ For each test case "Expected Result", generate the correct Playwright assertion:
 
 ---
 
-## Handling Partial Automation Candidates
+## Handling Non-Automatable / Unresolved Candidates
 
-For test cases where "Automation Candidate = Partial":
-
-- Generate the test structure.
-- Add inline comment: `// TODO: Manual setup required — <reason from Notes/Assumptions column>`
-- Mark the test with `test.fixme()` so it is skipped until resolved.
+For test cases where "Automation Candidate" is "NO" or "TBD": do not generate a script or stub for them — skip them entirely and list them in the Output Summary with the reason (`NO`: the documented rationale; `TBD`: what information is pending). A `TBD` case must first be re-evaluated and re-classified `YES` or `NO` by `05-agents/functional-agent.md`/`05-agents/ui-agent.md` before this agent will process it. `PARTIAL` is not a valid Automation Candidate value.
 
 ---
 
@@ -190,7 +186,7 @@ After generating all files, print a summary:
 === Playwright Automation Generation Summary ===
 Modules Covered       : <n>
 Total Test Cases Read : <n>
-Automation Candidates : <n> (Yes: <n>, Partial: <n>, Skipped/No: <n>)
+Automation Candidates : <n> (YES automated: <n>, TBD skipped: <n>, NO skipped: <n>)
 Page Objects Generated: <list>
 Spec Files Generated  : <list>
 Fixtures Updated      : base.fixture.ts
@@ -214,5 +210,4 @@ Before finalizing, verify every generated file against:
 - [ ] All test data externalized
 - [ ] `@smoke` and `@regression` tags applied per test type
 - [ ] Priority tags `@p1`–`@p4` applied per priority column
-- [ ] Partial candidates marked with `test.fixme()` and TODO comment
 - [ ] All files compile in TypeScript strict mode

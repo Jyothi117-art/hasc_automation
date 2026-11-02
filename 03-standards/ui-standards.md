@@ -28,6 +28,7 @@ Every UI test must:
 - Cover both happy path and error/edge states.
 - Be independent and repeatable.
 - Include meaningful assertions on UI state.
+- Validate presentation (layout, visibility, labels, responsive/visual behaviour, UI-specific navigation), not business outcome. A scenario whose objective is a business rule, calculation, validation outcome, or workflow result is `FUNCTIONAL` even when driven through the UI — see `03-standards/testing-standards.md`'s "Test Case Type Classification" for the full rule and examples.
 
 ---
 
@@ -176,8 +177,9 @@ Every UI test case must include:
 | Test Steps | Step-by-step user actions |
 | Expected UI Result | Exact visible outcome: text, element state, URL, toast |
 | Priority | P1–P4 |
-| Test Type | UI, Smoke, Regression, Visual, Responsive |
-| Automation Candidate | Yes / No / Partial |
+| Tags | UI sub-classification (Smoke, Regression, Visual, Responsive, Cross-Browser) — carried in the Tags column, not a separate field |
+| Automation Candidate | `YES` / `NO` / `TBD` — see `02-templates/TestCase.md`'s "Automation Candidate Classification"; `Partial` is never valid |
+| Automation Candidate Rationale | Evidence behind the Automation Candidate decision |
 
 ---
 

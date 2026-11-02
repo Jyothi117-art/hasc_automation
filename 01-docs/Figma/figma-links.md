@@ -2,4 +2,4 @@
 
 | Module | Feature | Description | Figma URL |
 |---------|----------|-------------|-----------|
-| CCHomePage | HomePage | CheckAllHomePageComponents | https://www.figma.com/design/VQ7pU1R9o14WYrdI7Zwjhz/HASC_Internal_CC?node-id=25-2&p=f&t=gtP8wgYfyxnyaN6B-0
+| Mobile | Login, IncidentGo, Virtual Guide, License Plate Management, Account Setting, Global, Locaked Feature, Support  | EyeQ Rebuild | [\[text\](https://www.figma.com/design/9gePPycHTzoAh6qHLqm9TI/EyeQ-Monitoring--Client-?node-id=2668-22403&p=f&t=v4enuZDN14uokd6c-0)](https://www.figma.com/design/9gePPycHTzoAh6qHLqm9TI/EyeQ-Monitoring--Client-?node-id=2644-2386&p=f&t=iQcwfVWQbFvakZWE-0)

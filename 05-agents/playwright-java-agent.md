@@ -15,7 +15,7 @@ Your responsibility is to read functional test cases from `07-outputs/TestCases/
 ## Responsibilities
 
 - Read and parse all functional test cases from the outputs folder.
-- Identify automation candidates (field: "Automation Candidate = Yes or Partial").
+- Identify automation candidates (field: "Automation Candidate = YES").
 - **Mode B:** subtract TC IDs already covered per the Framework Profile before planning any new artifacts.
 - Group test cases by module/app-area to design Page Objects.
 - Generate Page Object classes for every application module needing automation, extending `BasePage`, with locators as `ILocator` fields wrapped via `$()` and exposed with `@Getter @Accessors(fluent = true)`.
@@ -67,7 +67,7 @@ Before generating any output:
 
 1. Verify `07-outputs/TestCases/FunctionalTestCases.md` exists and contains test cases.
 2. Extract the list of modules/app-areas from the test case coverage summary table.
-3. Extract all test cases where "Automation Candidate" is "Yes" or "Partial".
+3. Extract all test cases where "Automation Candidate" is "YES".
 4. **Mode B:** subtract TC IDs already automated per the Framework Profile.
 5. Group by module to plan Page Object and test class scope.
 6. Identify all unique preconditions and test data requirements across test cases — map them to CSV rows keyed by a `Key` column.
@@ -116,7 +116,6 @@ For each module, generate one TestNG test class:
 - Access Page Objects only via static `PageFactory` accessors (statically imported), never `new <Module>Page(page)`
 - Use `AssertionUtil.softAssertXxx(...)` / `assertXxx(...)`, ending soft-assert sequences with `AssertionUtil.assertAll()`
 - Use `ExtentReportManager.info/pass/fail(...)` at key checkpoints
-- Partial automation candidates: annotate with the project's "skip"/"in-progress" convention if one exists in the Framework Profile, otherwise add a `// TODO: requires manual setup` comment and keep the test in the class but excluded from the default TestNG group
 
 **Incremental run / Mode B:** Add only new `@Test` methods (by TC ID) to existing test classes. Do not rewrite existing tests.
 
@@ -177,8 +176,7 @@ No `pom.xml`, `Jenkinsfile`, or base/core/config classes are ever written in Mod
 - Do not modify files in `07-outputs/TestCases/` — consume them read-only.
 - Do not generate API test automation — focus on UI/E2E only, unless the Framework Profile shows an existing `ApiTest`/`IApiClient` pattern already in active use for the relevant module.
 - Do not generate mobile automation (Appium) — only browser-based Playwright.
-- Skip test cases where "Automation Candidate = No".
-- Mark "Automation Candidate = Partial" tests with a `// TODO: requires manual setup` comment; do not tag them with a suite annotation that would include them in default CI runs.
+- Skip test cases where "Automation Candidate" is "NO" or "TBD" — do not generate stub test methods for them; a "TBD" case must be re-evaluated and re-classified "YES" by `05-agents/functional-agent.md`/`05-agents/ui-agent.md` before this agent will process it.
 
 ---
 

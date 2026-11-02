@@ -13,7 +13,7 @@ Your responsibility is to read functional test cases from `07-outputs/TestCases/
 ## Responsibilities
 
 - Read and parse all functional test cases from the outputs folder.
-- Identify automation candidates (field: "Automation Candidate = Yes or Partial").
+- Identify automation candidates (field: "Automation Candidate = YES").
 - **Mode B:** subtract TC IDs already covered per the Framework Profile before planning any new artifacts.
 - Group test cases by module to design Page Objects.
 - Generate Page Object classes for every application module needing automation, extending the base page class (`BasePage` in Mode A, or the target project's equivalent in Mode B), with locators as getters.
@@ -65,7 +65,7 @@ Before generating any output:
 
 1. Verify `07-outputs/TestCases/FunctionalTestCases.md` exists and contains test cases.
 2. Extract the list of modules from the test case coverage summary table.
-3. Extract all test cases where "Automation Candidate" is "Yes" or "Partial".
+3. Extract all test cases where "Automation Candidate" is "YES".
 4. Group by module to plan Page Object and feature file scope.
 5. Identify all unique preconditions and test data requirements across test cases.
 6. Identify shared actions (login, navigation) that must go into `ScenarioContext`, `hooks.ts`, or helpers.
@@ -196,8 +196,7 @@ No scaffold, config, or CI files are ever written in Mode B — only test artifa
 - Do not modify files in `07-outputs/TestCases/` — consume them read-only.
 - Do not generate API test automation — focus on UI/E2E only.
 - Do not generate mobile automation (Appium) — only browser-based Playwright.
-- Skip test cases where "Automation Candidate = No".
-- Mark "Automation Candidate = Partial" scenarios with `@inprogress` tag and a comment explaining the manual setup required.
+- Skip test cases where "Automation Candidate" is "NO" or "TBD" — do not generate stub scripts for them; a "TBD" case must be re-evaluated and re-classified "YES" by `05-agents/functional-agent.md`/`05-agents/ui-agent.md` before this agent will process it.
 
 ---
 

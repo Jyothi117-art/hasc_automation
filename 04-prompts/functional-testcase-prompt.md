@@ -182,13 +182,15 @@ Apply this section only when:
 
 The Generic Test Case Library must not be included blindly.
 
-### Step 1 — Identify Applicable Worksheets
+### Step 1 — Evaluate Every Worksheet's Every Row (No Sampling, No Bulk Worksheet Exclusion)
 
-Review the available worksheets in:
+Per `03-standards/testing-standards.md`'s "Exhaustiveness Requirement": evaluate every individual row in every non-empty worksheet of
 
 `010-GenericTestCases/GenericTestCases.xlsx`
 
-Determine which worksheets are relevant to the project based on evidence from:
+**Never exclude an entire worksheet in bulk without reviewing its rows, and never evaluate only a sample** — a worksheet with an apparently irrelevant subject (e.g. no Bluetooth feature exists in the project) still gets every row checked individually, because a handful of its rows can turn out to be applicable under a different reading even when the worksheet's general subject is not. If the total row count makes this a large undertaking, parallelize it (e.g. across subagents, one per worksheet cluster) rather than sampling.
+
+Determine relevance using evidence from:
 
 - RequirementAnalysis.md
 - BRD
@@ -202,7 +204,7 @@ Determine which worksheets are relevant to the project based on evidence from:
 - Screenshots
 - Other approved project inputs
 
-Do not consider a worksheet applicable simply because it exists.
+Do not consider a worksheet's rows applicable simply because the worksheet exists — but do not dismiss them without reviewing them either.
 
 ### Step 2 — Evaluate Individual Generic Test Cases
 
@@ -216,30 +218,36 @@ Assign one of the following applicability statuses:
 
 - `APPLICABLE`
 - `NOT_APPLICABLE`
-- `INSUFFICIENT_INFORMATION`
+- `TBD` — critical application-flow information is missing to decide (previously called `INSUFFICIENT_INFORMATION`)
 
-### Step 3 — Include Only Applicable Generic Test Cases
+### Step 3 — Include Only Adapted, Applicable Generic Test Cases
 
 Only Generic Test Cases marked:
 
 `APPLICABLE`
 
-should be included in the final test case suite.
+should be included in the final test case suite — and only after being adapted to the actual application (Step 3a). Do not include `NOT_APPLICABLE` or `TBD` cases as executable test cases. Do not invent functionality or make unsupported assumptions to classify a Generic Test Case as applicable.
 
-Do not include:
+### Step 3a — Adapt Applicable Generic Test Cases
 
-- `NOT_APPLICABLE`
-- `INSUFFICIENT_INFORMATION`
+The Generic Test Case Library (`010-GenericTestCases/GenericTestCases.xlsx`) carries only a bare scenario, preconditions, steps, and expected result per worksheet — no priority, automation candidate, or other framework field, and worksheets are not uniform (header names/positions and columns vary, some worksheets are empty). Never copy a Generic Test Case's fields verbatim. For every `APPLICABLE` case:
 
-as executable test cases.
+- Rewrite Preconditions, Test Steps, and Expected Result to the documented application flow (actual screens, roles, navigation, field/button names, business rules, validation copy) using only evidence from requirements, Figma, screenshots, API docs, or Project Context.
+- Always provide a clear overall Expected Result; define results at each relevant verification point where the schema supports it.
+- Do not invent screens, endpoints, business rules, configuration values, navigation paths, or expected behavior.
+- The adapted test case must be usable by a tester who understands the application but has never read the generic workbook.
+- Preserve the original Generic Test Case ID and source worksheet/reference.
+- If critical application-flow information is missing, do not guess — set the case to `TBD`, record what's missing, and raise a Human-in-the-Loop question (grouped by worksheet/feature area) naming the Generic Test Case ID, what's uncertain, what information is needed, and the decision that follows once answered.
 
-Do not invent functionality or make unsupported assumptions to classify a Generic Test Case as applicable.
+Record every evaluated Generic Test Case (`APPLICABLE`, `NOT_APPLICABLE`, `TBD`) in `GenericApplicabilityReview.md` so excluded/unresolved cases remain traceable, even though only adapted `APPLICABLE` cases become rows in `FunctionalTestCases.md`.
 
 ### Step 4 — Avoid Duplicate Coverage
 
 Before including a Generic Test Case, compare it with the project-specific Functional Test Cases.
 
 If equivalent coverage already exists, avoid creating duplicate coverage unless the Generic Test Case provides additional meaningful coverage.
+
+**This in-line check is not sufficient on its own when generation is parallelized** (multiple subagents, and/or separate Functional/Generic/UI passes that cannot see each other's in-progress output). In that case, apply `03-standards/testing-standards.md`'s "Cross-Document Duplicate Resolution (Mandatory Final Pass)" as a dedicated final step across all generated documents — including `UITestCases.md` — before presenting output as final. This explicitly includes resolving the Functional/UI "Navigation" category overlap per that standard's rule (unconditional navigation belongs to UI; only business-conditional navigation belongs here). Never wait for the user to point out a duplicate that this pass should have caught.
 
 ---
 
@@ -280,6 +288,8 @@ Never generate test cases using only Figma if business documents are available.
 ---
 
 ## Test Case Coverage
+
+Per `03-standards/testing-standards.md`'s "Exhaustiveness Requirement": for every `Confirmed` requirement, generate a case for **every** category below that genuinely applies — not one bundled case per requirement, and not a fixed small number per requirement regardless of how many testable sub-rules it has. A requirement with several independently testable fields, rules, or tiles (e.g. 5 password rules, 5 dashboard tiles, 3 independently searchable fields) gets its own case per field/rule/tile per applicable category. For `Partially confirmed` requirements, apply this same full breadth to the observed behavior only, marking the unconfirmed portion `TBD` rather than narrowing the whole requirement down.
 
 Generate test cases covering:
 
@@ -382,13 +392,13 @@ Apply wherever appropriate:
 
 ## Test Case Format
 
-Each test case must include exactly these 16 columns:
+Each test case must include exactly these 17 columns:
 
 - Test Case ID
 - Requirement ID
 - Module
 - Feature
-- Test Case Type (`FUNCTIONAL` or `GENERIC`)
+- Test Case Type (`FUNCTIONAL` or `GENERIC` only in this document — see "Functional vs. UI Classification" below; a scenario whose real objective is UI-only is excluded here and belongs in `UITestCases.md` instead)
 - Test Scenario
 - Preconditions
 - Test Data
@@ -397,15 +407,37 @@ Each test case must include exactly these 16 columns:
 - Priority
 - Severity
 - Test Design Technique
-- Automation Candidate
+- Automation Candidate (`YES` / `NO` / `TBD` — never `Partial`)
+- Automation Candidate Rationale
 - Suggested Framework
 - Tags
 
-Only when `test_case_generation_mode = FUNCTIONAL_AND_GENERIC` and the test case being written is a Generic Test Case (Test Case Type = `GENERIC`), add these 3 additional columns — omit them entirely for `FUNCTIONAL` test cases:
+Only when `test_case_generation_mode = FUNCTIONAL_AND_GENERIC` and the test case being written is a Generic Test Case (Test Case Type = `GENERIC`), add these 5 additional columns — omit them entirely for `FUNCTIONAL` test cases:
 
 - Generic Test Case ID
 - Generic Test Case Source Worksheet
 - Generic Test Case Source Reference
+- Generic Applicability Decision (`APPLICABLE` — the only value that reaches this document; `NOT_APPLICABLE`/`TBD` cases go to `GenericApplicabilityReview.md` instead)
+- Generic Applicability Rationale
+
+## Automation Candidate Classification
+
+Evaluate the complete test case (preconditions, every step, test data/dependencies, expected result, verification method) against `02-templates/TestCase.md`'s "Automation Candidate Classification":
+
+- `YES` — every step automatable, every expected result automatically assertable, required data/environment/permissions controllable, no human judgment needed anywhere.
+- `NO` — a clear, documented reason the complete test cannot reasonably be automated. Never assign `NO` solely for missing information.
+- `TBD` — insufficient evidence to decide. Record what's missing in the Rationale and raise a grouped Human-in-the-Loop question (Test Case ID, what's uncertain, information needed, decision that follows).
+
+A required pre-run human approval of generated test cases/automation code is not manual intervention during the test — it must never by itself cause `NO`. `PARTIAL` is never valid. Only `YES` test cases are eligible for automation generation; an explicit user override of `NO`/`TBD` must re-evaluate and update the value/rationale rather than silently bypassing the gate.
+
+## Functional vs. UI Classification
+
+Classify by primary testing objective, never by whether the UI was used to perform the action, per `03-standards/testing-standards.md`'s "Test Case Type Classification":
+
+- `FUNCTIONAL` — business rules/outcomes, calculations, validation outcomes, auth outcomes, state transitions, workflows, data persistence — even when exercised through the UI.
+- `UI` — visual layout/rendering, element visibility/labels, responsive behavior, UI-specific navigation/interaction, screen transitions/presentation states.
+
+Assign exactly one type per test case; do not duplicate the same scenario across Functional and UI merely because it touches the UI. Split into two test cases only when there are genuinely two independent, separately verifiable objectives. If the objective is genuinely ambiguous, add it to "Clarifications Required" as a classification-review item instead of guessing.
 
 ---
 
@@ -420,8 +452,9 @@ Every generated test case should:
 - Be easy to understand.
 - Avoid duplication.
 - Be traceable to at least one requirement.
-- Clearly identify whether the test case is `FUNCTIONAL` or `GENERIC`.
-- Include Generic Test Cases only when they are applicable to the project.
+- Clearly identify whether the test case is `FUNCTIONAL`, `UI`, or `GENERIC` — by testing objective, never by whether the UI was used.
+- Carry a deterministic, evidence-based `Automation Candidate` (`YES`/`NO`/`TBD`, never `Partial`) with a populated Rationale.
+- Include Generic Test Cases only when they are applicable to the project, and only after being adapted to the documented application flow.
 - Preserve the original Generic Test Case ID and source worksheet.
 - Do not introduce unsupported functionality.
 - Do not duplicate existing project-specific coverage unnecessarily.
@@ -446,18 +479,20 @@ Generate:
 
 - Functional Test Cases
 - Functional Coverage Summary
-- Clarifications Required (if any)
+- GenericApplicabilityReview.md (only when `FUNCTIONAL_AND_GENERIC` is selected) — every evaluated Generic Test Case with its Applicability Decision, Rationale, and whether it was included
+- Clarifications Required (if any) — including classification-review items (ambiguous Functional/UI) and Automation Candidate `TBD` HITL questions, grouped by module/feature
 
 ---
 
 ## Do Not
 
+- Sample, narrow, or self-scope coverage to manage output size — generate the full exhaustive set per `03-standards/testing-standards.md`'s "Exhaustiveness Requirement" every run, by default, without being asked.
 - Invent business rules.
 - Skip edge cases.
 - Fabricate missing details.
 - Skip alternate flows.
 - Skip negative scenarios.
-- Create duplicate test cases.
+- Create duplicate test cases — including a duplicate under a unique ID across a different document (Generic adapting a case the Functional pass already covers, or a Functional case that duplicates `UITestCases.md`). When generation was parallelized across agents/documents, this means running the final cross-document pass in `03-standards/testing-standards.md`'s "Cross-Document Duplicate Resolution" before presenting output as final — a Test Case ID-uniqueness check alone is not enough.
 - Combine multiple objectives into a single test case.
 - Ignore user roles.
 - Ignore validations.
@@ -466,9 +501,14 @@ Generate:
 - Do not assume a Generic Test Case worksheet is applicable merely because it exists.
 - Do not assume functionality that is not supported by project requirements.
 - Do not include `NOT_APPLICABLE` Generic Test Cases.
-- Do not include `INSUFFICIENT_INFORMATION` Generic Test Cases in the executable test suite.
+- Do not include `TBD` Generic Test Cases in the executable test suite.
+- Do not copy a Generic Test Case's preconditions/steps/expected result verbatim — adapt them before including.
 - Do not modify `010-GenericTestCases/GenericTestCases.xlsx`.
 - Do not lose Generic Test Case source traceability.
+- Do not assign `Automation Candidate = Partial` or any equivalent partial value — it is not valid.
+- Do not assign `NO` solely because information is missing — use `TBD` and raise a HITL question.
+- Do not assign `YES` on an assumed automation-environment/tooling capability (test mailbox/API access, backend bypass, device-farm feature, a specific pre-provisioned account) that hasn't actually been confirmed for this project — per `02-templates/TestCase.md`'s TBD rule, assign `TBD`, raise the HITL question, and also log it in `GapAnalysis.md` so it has a durable record.
+- Do not classify a business-rule/outcome scenario as `UI` merely because it is performed through a screen, or a presentation-only scenario as `FUNCTIONAL`.
 
 ---
 
@@ -485,8 +525,9 @@ A successful output should:
 - Requires minimal manual review.
 - Be suitable for review by a QA Manager.
 - Contains no hallucinated functionality or unsupported assumptions.
-- When `FUNCTIONAL_AND_GENERIC` is selected, include only applicable Generic Test Cases.
+- When `FUNCTIONAL_AND_GENERIC` is selected, include only adapted, applicable Generic Test Cases, with every evaluated case traceable in `GenericApplicabilityReview.md`.
 - Generic Test Cases are traceable to their original worksheet and source.
-- Functional and Generic Test Cases are clearly distinguishable.
+- Functional, UI, and Generic Test Cases are clearly distinguishable by objective.
 - Generic Test Case selection is supported by project requirements or available evidence.
 - No unsupported Generic Test Cases are included.
+- Every Automation Candidate value is `YES`/`NO`/`TBD` with a Rationale — never `Partial`.

@@ -15,7 +15,7 @@ Your responsibility is to read functional test cases from `07-outputs/TestCases/
 ## Responsibilities
 
 - Read and parse all functional test cases from the outputs folder.
-- Identify automation candidates (field: "Automation Candidate = Yes or Partial").
+- Identify automation candidates (field: "Automation Candidate = YES").
 - **Mode B:** subtract TC IDs already covered per the Framework Profile before planning any new artifacts.
 - Group test cases by module to design page objects; separate UI vs API test cases.
 - Generate page object classes for every application module needing automation, composing a `PlaywrightWrapper` instance (`this.base = new PlaywrightWrapper(page, logger)`), with locators declared as string selectors in a single `this.Elements` object — never a `BasePage` subclass, never `Locator`-typed fields.
@@ -67,7 +67,7 @@ Before generating any output:
 
 1. Verify `07-outputs/TestCases/FunctionalTestCases.md` exists and contains test cases.
 2. Extract the list of modules from the test case coverage summary table.
-3. Extract all test cases where "Automation Candidate" is "Yes" or "Partial".
+3. Extract all test cases where "Automation Candidate" is "YES".
 4. **Mode B:** subtract TC IDs already automated per the Framework Profile.
 5. Group by module to plan page object scope; separate UI-flow test cases from API-only test cases.
 6. Identify all unique preconditions and test data requirements across test cases — map them to CSV rows keyed by `Key`/`Env` columns.
@@ -106,7 +106,6 @@ For each module, generate:
   - Reference the TC ID in a comment above the scenario or in the scenario title
   - Tag every scenario with the correct suite tag(s): `@smoke`, `@regression`, `@sanity`, and `@api`/`@chain` for API scenarios
   - Tag with `@Key:<id>` to select test data; use `<placeholder>` (angle-bracket) tokens in step text for data substitution — not `td.placeholder`
-  - Mark Partial candidates with an explanatory comment; keep them out of `@smoke`/`@regression` if they cannot run reliably yet
 - A step definition file (`<module>Steps.js`) under `src/test/steps/ui/` or `src/test/steps/api/`
   - Import `{ fixture }` from `../../../support/pageFixture` — never a `this: World`-style typed context (this stack doesn't use one)
   - Access page objects only via `fixture.pages.<pageName>` — never `new <PageClass>(...)` inside a step file
@@ -166,8 +165,7 @@ No scaffold, config, or CI files are ever written in Mode B — only test artifa
 - Do not generate manual test cases — only automation artifacts.
 - Do not modify files in `07-outputs/TestCases/` — consume them read-only.
 - Do not generate mobile automation (Appium) — only browser-based Playwright.
-- Skip test cases where "Automation Candidate = No".
-- Mark "Automation Candidate = Partial" scenarios with an explanatory comment and keep them untagged for default suite runs until stable.
+- Skip test cases where "Automation Candidate" is "NO" or "TBD" — do not generate stub scripts for them; a "TBD" case must be re-evaluated and re-classified "YES" by `05-agents/functional-agent.md`/`05-agents/ui-agent.md` before this agent will process it.
 - Do not introduce TypeScript files, a `ScenarioContext`/`World` subclass, or a `BasePage` inheritance hierarchy into this stack — those belong to the TypeScript stack (`05-agents/playwright-typescript-agent.md`).
 
 ---

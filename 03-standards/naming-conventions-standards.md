@@ -203,11 +203,13 @@ Low
 
 Allowed values:
 
-Yes
+YES
 
-No
+NO
 
-Partial
+TBD
+
+`Partial` (or any equivalent partial-automation value) is never a valid Automation Candidate value anywhere in the framework. See `02-templates/TestCase.md`'s "Automation Candidate Classification" for the decision rule.
 
 ---
 

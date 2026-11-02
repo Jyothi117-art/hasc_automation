@@ -15,13 +15,15 @@ This file is the single entry point for **all** automation-generation requests (
 Before anything else in this file — including Step 1 — confirm the test cases that will drive automation have been reviewed and approved by the user. This gate applies every time this file is entered, whether reached by chaining directly from Functional Test Case generation in the same run or invoked standalone against test cases generated in a prior session.
 
 1. Check for `07-outputs/TestCases/FunctionalTestCases.md` (and `07-outputs/TestCases/UITestCases.md`, if present). If neither exists, stop and report that Functional Test Case Generation (`MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md`) must run first — do not proceed to Step 1.
-2. If it exists, present a short summary to the user: total test case count, modules covered, and automation-candidate count (`Automation Candidate = Yes` or `Partial`) from each file found.
+2. If it exists, present a short summary to the user: total test case count, modules covered, and the automation-candidate breakdown (`Automation Candidate = YES` / `NO` / `TBD`) from each file found. Only `YES` test cases are eligible to be routed into automation generation — `TBD` and `NO` are excluded by default (see the Constraints section below).
 3. Ask explicitly:
 
-   > "Functional Test Cases are ready for automation (`<n>` test cases across `<n>` modules, `<n>` marked automation-candidate). Do you approve these for automation script generation?
-   > 1. Approve — proceed to automation
+   > "Functional Test Cases are ready for automation (`<n>` test cases across `<n>` modules; `<n>` marked `YES`, `<n>` marked `TBD`, `<n>` marked `NO`). Only the `<n>` `YES` test cases will be routed to automation generation. Do you approve these for automation script generation?
+   > 1. Approve — proceed to automation with the `YES` test cases
    > 2. Request changes (state what needs to change, then re-run Functional Test Case Generation)
    > 3. Cancel — stop here"
+
+   If the user wants a specific `TBD`/`NO` test case included anyway, that is an explicit override: hand it back to `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` to re-evaluate that case's Automation Candidate against `02-templates/TestCase.md`'s "Automation Candidate Classification" with whatever new information the user supplies, and only proceed once it is re-classified `YES` with an updated Rationale recording the override — never silently carry a `TBD`/`NO` case into automation generation.
 
 4. Do not proceed to Step 1 until the user replies with explicit approval (option 1 or equivalent). On option 2, stop and hand control back to `MasterQAOrchestrator/FunctionalTestCaseOrchestrator.md` with the requested changes — do not attempt to patch test cases yourself from within this file. On option 3, stop and confirm nothing further was run.
 5. This gate is **blocking** and applies regardless of how many capabilities were selected in the originating request — automation generation must never start as a silent, automatic continuation of test case generation.
@@ -101,6 +103,8 @@ Do not re-ask any question the delegated orchestrator will itself ask (e.g., do 
 
 ## Constraints
 
+- Only test cases with `Automation Candidate = YES` are eligible for automation script generation. `NO` and `TBD` test cases are excluded unless the user explicitly overrides a specific case, which requires it to be re-evaluated and re-classified `YES` first (see Step 0) — never silently include a `NO`/`TBD` case.
+- `Partial`/`PARTIAL` is not a valid Automation Candidate value anywhere downstream; if an older artifact still carries it, treat it the same as `TBD` and require re-evaluation before automation.
 - Always determine web vs mobile **before** asking about the tool — mixing web and mobile orchestrators on the same project is destructive.
 - Never default to any tool without either an explicit user statement or a successful detection per Step 3.
 - Never scaffold, detect frameworks in depth, or generate any automation artifact directly from this file — always delegate.

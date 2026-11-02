@@ -64,8 +64,11 @@ Identify and classify by severity (Critical / Major / Minor / Observation):
 - Orphan test cases with no requirement linkage
 - Ambiguous steps or expected results
 - Naming convention violations
-- Duplicate or near-duplicate test cases
+- Duplicate or near-duplicate test cases — including content duplicates that carry different, unique Test Case IDs across Functional/Generic/UI documents (per `09-evaluators/eval_standards/evaluation-standards.md` section 14d); an ID-uniqueness check alone does not satisfy this
 - Incorrect expected results relative to source requirements
+- Invalid Automation Candidate values (`Partial` or anything other than `YES`/`NO`/`TBD`), missing/non-evidential Automation Candidate Rationale, or a `TBD` with no corresponding HITL question
+- Functional test cases misclassified as `UI` (or vice versa) relative to their actual testing objective
+- Generic Test Cases whose Generic Applicability Decision is not `APPLICABLE`, or whose content still reads as unadapted library text
 
 ---
 

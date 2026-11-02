@@ -48,6 +48,8 @@ In priority order:
 
 ### Step 2 — Identify UI Screens
 
+Per `03-standards/testing-standards.md`'s "Exhaustiveness Requirement": enumerate every distinct screen/state across every Figma node/file in scope — never substitute a coarse structural summary for a node group merely because its full content is too large for one `get_design_context` call. Enumerate individual screen frames first (via `get_metadata` or an already-saved dump), then fetch each screen's own `get_design_context` individually; never skip screens to fit one call's size limit. If the screen count makes this a large undertaking, parallelize across subagents (one per module/node group) rather than narrowing which screens get covered.
+
 From the available artifacts, identify:
 - Every distinct application screen/page
 - Every form on each screen
@@ -100,6 +102,8 @@ For each screen/module, generate test cases in these categories:
 - Back button/link returns to correct previous page
 - Logo navigates to Home page
 
+Per `03-standards/testing-standards.md`'s "Test Case Type Classification" Navigation sub-rule: this category owns every **unconditional** navigation check (static link/button/icon always lands on the same screen). If a navigation outcome is contingent on business/data state (e.g., routing differs by user state or role), that belongs in `FunctionalTestCases.md` instead — do not generate it here.
+
 ### Category 3: Form Behaviour
 - All mandatory fields are visually marked
 - Submitting with all valid data succeeds
@@ -139,7 +143,7 @@ For each screen/module, generate test cases in these categories:
 
 ## Test Case Format
 
-Use the 16 standard test case columns defined in `02-templates/TestCase.md`:
+Use the 17 standard test case columns defined in `02-templates/TestCase.md`:
 
 | Field | Value |
 |---|---|
@@ -147,7 +151,7 @@ Use the 16 standard test case columns defined in `02-templates/TestCase.md`:
 | Requirement ID | PRD/BRD reference |
 | Module | Module name |
 | Feature | UI feature |
-| Test Case Type | `UI` |
+| Test Case Type | `UI` — see "Functional vs. UI Classification" below |
 | Test Scenario | `<Module> - <Feature> - <Scenario>` |
 | Preconditions | Page state, user logged in, viewport size |
 | Test Data | Inputs, browser, viewport |
@@ -156,11 +160,20 @@ Use the 16 standard test case columns defined in `02-templates/TestCase.md`:
 | Priority | P1 (Critical) / P2 (High) / P3 (Medium) / P4 (Low) |
 | Severity | Critical / High / Medium / Low |
 | Test Design Technique | e.g. Equivalence Partitioning, Boundary Value Analysis |
-| Automation Candidate | Yes / No / Partial |
+| Automation Candidate | `YES` / `NO` / `TBD` — never `Partial` |
+| Automation Candidate Rationale | Evidence behind the decision |
 | Suggested Framework | Playwright |
 | Tags | e.g. Responsive, Cross-Browser, Visual, Smoke, Regression |
 
 UI/Responsive/Cross-Browser/Visual sub-classification (previously its own "Test Type" column) is now carried in the **Tags** column instead of a separate field.
+
+## Functional vs. UI Classification
+
+Classify by primary testing objective (`03-standards/testing-standards.md`'s "Test Case Type Classification"), not by whether a screen is involved. `UI` = visual layout/rendering, element visibility/labels, responsive behavior, UI-specific navigation/interaction/presentation state. A scenario whose real objective is a business rule, validation outcome, calculation, or workflow result (e.g. invalid-OTP rejection) belongs in `FunctionalTestCases.md` as `FUNCTIONAL`, even if it is exercised through a form — do not generate it here. If genuinely ambiguous, record it under "Clarifications required" as a classification-review item instead of guessing.
+
+## Automation Candidate Classification
+
+Apply `02-templates/TestCase.md`'s "Automation Candidate Classification" over the complete test case. `YES` only with full evidence every step/assertion is automatable and no human judgment is required; `NO` only with a documented reason (never for missing information alone); `TBD` when evidence is insufficient — record the gap in the Rationale and raise a grouped Human-in-the-Loop question. `PARTIAL` is never a valid value. Never assign `YES` on an assumed automation-environment/tooling capability (test mailbox/API access, backend bypass, device-farm feature) that hasn't actually been confirmed for this project — assign `TBD` and also log the open capability question in `GapAnalysis.md`.
 
 ---
 
@@ -174,7 +187,7 @@ Include:
 - Document header (project name, date, total count)
 - Coverage summary table (module, test count)
 - Test cases grouped by module, then by category
-- Clarifications required section for any ambiguous UI behaviour
+- Clarifications required section for any ambiguous UI behaviour, Functional-vs-UI classification-review items, and Automation Candidate `TBD` HITL questions (grouped by module)
 
 Also create or update `07-outputs/TestCases/FigmaUICoverage.md` — one row per distinct Figma link touched this run, with columns: Figma Link, Source (Jira Issue Key or `01-docs/Figma`), Covered (`Yes` / `Excluded`), Test Case IDs, Module, Last Generated. Never remove an existing row without an explicit user instruction — only add new rows or update rows this run actually touched.
 
@@ -188,7 +201,9 @@ Before finalizing, verify:
 - [ ] Every form has Category 3 test cases (form validation)
 - [ ] Every error message has a test case asserting its text
 - [ ] Responsive test cases exist for at least mobile and desktop
-- [ ] No test case duplicates `FunctionalTestCases.md`
+- [ ] No test case duplicates `FunctionalTestCases.md` — checked by content (Test Scenario + Expected Result), not just by Test Case ID. When this run's generation was parallelized across agents/documents, run `03-standards/testing-standards.md`'s "Cross-Document Duplicate Resolution (Mandatory Final Pass)" before presenting output as final, including the Navigation-category split (Category 2 above).
 - [ ] TC IDs follow `TC_UI_<MODULE>_<NNN>` format
 - [ ] All expected results describe visible UI state, not business logic
+- [ ] No test case classified `UI` whose real objective is a business rule/outcome — those belong in `FunctionalTestCases.md`
+- [ ] Every test case has `Automation Candidate` = `YES`/`NO`/`TBD` (never `Partial`) with a populated Rationale
 

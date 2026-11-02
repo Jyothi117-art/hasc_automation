@@ -190,7 +190,7 @@ New interaction helpers follow the same static-class, single-responsibility patt
 - `describe('<Suite description>', { tags: '@smoke' | '@regression' | '@sanity' }, () => { ... })` — tag at the `describe` level via the second-argument options object (consumed by `@cypress/grep`), not a string prefix in the title.
 - `beforeEach` (or `before`) blocks handle login/navigation, typically via `cy.session('<sessionName>', () => { ... }, { validate() { ... } })` to cache authenticated sessions across tests and speed up runs — always pair `cy.session` with a `validate()` callback that re-confirms the session is still authenticated (e.g., re-checking a dashboard API call), and always follow it with a fresh `LoginPage.toVisit(...)` + assertion so the browser actually lands on the right page in every test's `beforeEach`, not just the one that created the session.
 - Reference the source TC ID in a leading comment or the `it(...)` title so every generated test remains traceable to `FunctionalTestCases.md`.
-- Mark automation-candidate = Partial scenarios with an explanatory comment and exclude them from `@smoke`/`@regression` tags until stable — do not delete or skip silently.
+- Skip test cases where Automation Candidate is `NO` or `TBD` — do not generate stub scripts for them; a `TBD` case must be re-evaluated and re-classified `YES` before automation. Never delete or silently skip a `YES` scenario.
 - No hardcoded waits (`cy.wait(<ms>)`) — wait on intercept aliases via `AliasWait.wait(alias)` or Cypress's built-in retry-ability.
 
 ---

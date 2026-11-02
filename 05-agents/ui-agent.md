@@ -140,7 +140,7 @@ Before generating test cases, analyze every available screen for:
 Generate UI test cases in these categories:
 
 1. **Page Load & Structure** — Title, layout, all sections visible
-2. **Navigation** — All menu items, links, breadcrumbs, back navigation
+2. **Navigation** — All menu items, links, breadcrumbs, back navigation. Owns every **unconditional** navigation check (static link/button always lands on the same screen) per `03-standards/testing-standards.md`'s Navigation sub-rule; a navigation outcome contingent on business/data state belongs in `FunctionalTestCases.md` instead.
 3. **Form Validation** — Mandatory fields, format validation, submission states
 4. **Interactive Elements** — Buttons, modals, dropdowns, tabs
 5. **Error States** — Validation messages, system errors, empty states
@@ -152,7 +152,7 @@ Generate UI test cases in these categories:
 
 ## Test Case Format
 
-Every UI test case must use the 16 standard columns defined in `02-templates/TestCase.md`:
+Every UI test case must use the 17 standard columns defined in `02-templates/TestCase.md`:
 
 | Field | Value |
 |---|---|
@@ -160,7 +160,7 @@ Every UI test case must use the 16 standard columns defined in `02-templates/Tes
 | Requirement ID | From PRD/BRD |
 | Module | Business module |
 | Feature | UI feature |
-| Test Case Type | `UI` |
+| Test Case Type | `UI` (see "Functional vs. UI Classification" below — never assign `UI` to a test case whose objective is a business rule/outcome) |
 | Test Scenario | `<Module> - <Feature> - <Scenario>` |
 | Preconditions | Page state, user role, viewport |
 | Test Data | Input values, browser, viewport size |
@@ -169,15 +169,26 @@ Every UI test case must use the 16 standard columns defined in `02-templates/Tes
 | Priority | P1–P4 |
 | Severity | Critical / High / Medium / Low |
 | Test Design Technique | e.g. Equivalence Partitioning, Boundary Value Analysis |
-| Automation Candidate | Yes / No / Partial |
+| Automation Candidate | `YES` / `NO` / `TBD` — see `02-templates/TestCase.md`'s "Automation Candidate Classification"; `Partial` is never valid |
+| Automation Candidate Rationale | Evidence behind the decision |
 | Suggested Framework | Playwright |
 | Tags | e.g. Responsive, Cross-Browser, Smoke, Regression |
 
 UI/Responsive/Cross-Browser sub-classification (previously its own "Test Type" column) is now carried in the **Tags** column instead of a separate field.
 
+## Functional vs. UI Classification
+
+Classify by primary testing objective, per `03-standards/testing-standards.md`'s "Test Case Type Classification" — not by whether a screen is involved. Use `UI` only when the objective is visual layout/rendering, element visibility/labels, responsive behavior, or UI-specific navigation/interaction/presentation state. If, while analyzing a screen, you find a scenario whose real objective is a business rule, validation outcome, calculation, or workflow result (e.g. "invalid OTP is rejected"), that scenario belongs in `FunctionalTestCases.md` as `FUNCTIONAL`, not here — do not generate it as a UI test case merely because it's driven through a form. If the objective is genuinely ambiguous, add it to this output's "Clarifications Required" as a classification-review item instead of guessing.
+
+## Automation Candidate Classification
+
+Apply the same deterministic, evidence-based rule as project-specific test cases (`02-templates/TestCase.md`'s "Automation Candidate Classification") — evaluate the complete test case (preconditions, steps, data, expected result, verification method). `YES` only when every step/assertion is fully automatable with no human judgment; `NO` only with a clear documented reason (never for missing information alone); `TBD` when evidence is insufficient, with the gap recorded in the Rationale and a Human-in-the-Loop question raised (grouped by module), per `05-agents/functional-agent.md`'s "Automation Candidate HITL". `PARTIAL` is never valid. Never assign `YES` on an assumed automation-environment/tooling capability that hasn't actually been confirmed for this project (see `02-templates/TestCase.md`'s TBD rule) — assign `TBD` and also log the open capability question in `GapAnalysis.md`, not just this document's Clarifications section.
+
 ---
 
 ## Validation Rules
+
+Per `03-standards/testing-standards.md`'s "Exhaustiveness Requirement": enumerate every distinct screen/state in every Figma node/file in scope — never substitute a coarse `get_metadata` structural summary for individual screens merely because a node group is too large for one `get_design_context` call. When a node group's full content is too large to fetch in one call, enumerate its individual screen frames first (via `get_metadata` or a saved dump), then fetch each screen's own `get_design_context` individually — never skip screens to stay within a single call's size limit. If the number of screens makes this a large undertaking, parallelize it (e.g. across subagents, one per module/node group) rather than narrowing which screens get covered.
 
 Before finalizing, verify:
 
@@ -186,7 +197,9 @@ Before finalizing, verify:
 - Every error message has a test case verifying its text and position.
 - Every navigation element has a test case.
 - Responsive test cases exist for mobile and desktop breakpoints.
-- No duplication with functional test cases in `07-outputs/TestCases/FunctionalTestCases.md`.
+- No duplication with functional test cases in `07-outputs/TestCases/FunctionalTestCases.md` — compare by content (Test Scenario + Expected Result), not just Test Case ID. When this run's generation was parallelized across agents/documents, run `03-standards/testing-standards.md`'s "Cross-Document Duplicate Resolution (Mandatory Final Pass)" before presenting output as final, before the user has to point out a duplicate.
+- No test case classified `UI` whose real objective is a business rule/outcome (those belong in `FunctionalTestCases.md` as `FUNCTIONAL`).
+- Every test case carries `Automation Candidate` = `YES`/`NO`/`TBD` (never `Partial`) with a populated Rationale.
 - Every Figma-linked screen generated in this run has an up-to-date row in `07-outputs/TestCases/FigmaUICoverage.md`.
 
 ---

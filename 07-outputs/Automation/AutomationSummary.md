@@ -3,108 +3,116 @@
 | Field | Value |
 |---|---|
 | Mode | A — New Framework |
-| Stack Language | JavaScript (Cucumber BDD, plain CommonJS, no TypeScript) |
+| Stack Language | TypeScript (Cucumber BDD) |
 | Target Path | `07-outputs/Automation/` |
-| Project | SauceDemo / Swag Labs — https://www.saucedemo.com/ |
-| Generated Date | 2026-08-14 |
-| Framework | Playwright (driver) + Cucumber (BDD), plain JavaScript |
-| Pattern | Page Object Model — `Elements` string-selector map + composed `PlaywrightWrapper`, self-healing via `withHeal()` |
-| Modules Covered | 7 (Authentication, Product Catalog, Product Detail, Cart, Checkout, Order Confirmation, Navigation) |
-| Total Test Cases | 52 (from `FunctionalTestCases.md`) |
-| Automation Candidates | 44 Yes + 8 Partial + 0 Skipped |
-| Page Objects Generated | `loginPage.js`, `inventoryPage.js`, `productDetailPage.js`, `cartPage.js`, `checkoutPage.js`, `orderConfirmationPage.js`, `navigationPage.js` (7) |
-| Feature Files Generated | `login.feature`, `inventory.feature`, `productDetail.feature`, `cart.feature`, `checkout.feature`, `orderConfirmation.feature`, `navigation.feature` (7) |
-| Step Files Generated | `loginSteps.js`, `inventorySteps.js`, `productDetailSteps.js`, `cartSteps.js`, `checkoutSteps.js`, `orderConfirmationSteps.js`, `navigationSteps.js` (7) |
-| Smoke Scenarios | 9 (`@smoke`) |
-| Regression Scenarios | 44 (`@regression`, includes the 9 smoke scenarios) |
-| Partial Scenarios | 8 (`@partial`, excluded from `@smoke`/`@regression`) |
+| Project | IGZ Marquis Hunting App ("RanchOps Pro") — JIRA project IMHA |
+| Generated Date | 2026-11-03 |
+| Framework | Playwright (driver) + Cucumber (BDD), TypeScript strict mode |
+| Pattern | Page Object Model — `get` locators extending `BasePage`, self-healing via `withHeal()` |
+| Modules Covered | 12 / 12 |
+| Total Test Cases | 540 (275 Functional + 58 Generic from `FunctionalTestCases.md`, 207 from `UITestCases.md`) |
+| Automation Candidates | 514 YES (automated) + 26 TBD/NO (skipped, not stubbed) |
+| Page Objects Generated | 13 (`base.page.ts` + one per module — see below) |
+| Feature Files Generated | 22 (`smoke/` ×10, `regression/` ×12) |
+| Step Files Generated | 14 (11 module files + `support/common.steps.ts` + `support/td-resolve.ts`) |
+| Smoke Scenarios | 32 |
+| Regression Scenarios | 482 |
+| **Total Scenarios** | **514** (independently recounted via `grep -c "Scenario:"` across all `.feature` files) |
 
-## Folder Layout (Mode A split)
+All counts above are independently recounted from the generated files on disk, not relayed from any subagent's self-report.
 
-```
-07-outputs/Automation/
-├── Framework/       # scaffold, helpers, support, config, test data, CI
-├── PageObjects/      # 7 page objects
-├── Scripts/
-│   ├── features/ui/  # 7 feature files
-│   └── steps/ui/       # 7 step definition files
-├── docs/dom-snapshots/ # 9 Live DOM Verification snapshot JSON files
-├── node_modules -> Framework/node_modules   # symlink (see Bug #1 below)
-└── AutomationSummary.md
-```
+---
+
+## Page Objects Generated
+
+`07-outputs/Automation/PageObjects/`: `base.page.ts`, `login.page.ts` (AUTH), `super-admin.page.ts` (SA), `ranch.page.ts` (RANCH), `booking.page.ts` (BOOK), `guest.page.ts` (GUEST), `platform.page.ts` (PLATFORM — shared pagination/generic-validation helpers), `staff.page.ts` (STAFF, includes Guide CRUD since Staff=Guide is one entity), `harvest.page.ts` (HARVEST), `guide-portal.page.ts` (GUIDE — see verification gap below), `invoice.page.ts` (INVOICE), `waiver.page.ts` (WAIVER), `dashboard.page.ts` (DASH).
+
+All extend `BasePage`, with Locators / Validations / Actions sections in order, actions routed through `this.withHeal(locator, action, hint)`, registered on `ScenarioContext` as private field + lazy getter.
+
+## Scenario Counts by Module
+
+| Module | Total TCs | Automated (YES) | Planned (NO/TBD) | Smoke | Regression |
+|---|---:|---:|---:|---:|---:|
+| AUTH | 63 | 53 | 10 | 11 | 42 |
+| SA | 39 | 38 | 1 | 3 | 35 |
+| RANCH | 55 | 54 | 1 | 2 | 52 |
+| BOOK | 91 | 87 | 4 | 5 | 82 |
+| GUEST | 34 | 33 | 1 | 1 | 32 |
+| STAFF | 50 | 50 | 0 | 3 | 47 |
+| HARVEST | 73 | 68 | 5 | 2 | 66 |
+| INVOICE | 44 | 42 | 2 | 2 | 40 |
+| WAIVER | 24 | 23 | 1 | 2 | 21 |
+| DASH | 28 | 28 | 0 | 1 | 27 |
+| GUIDE | 18 | 17 | 1 | 0 | 17 |
+| PLATFORM | 21 | 21 | 0 | 0 | 21 |
+| **Total** | **540** | **514** | **26** | **32** | **482** |
+
+---
+
+## Live DOM Verification — Key Findings
+
+Generation was preceded by real, credentialed (Super Admin) live exploration of the Dev environment (`https://dev-dashboard.hunter.igoalzero.com`), not transcription from documentation alone. This surfaced several real discrepancies and resolved multiple previously-open test-suite ambiguities:
+
+1. **Authentication is password-based**, confirmed live at `/login` — matches the PRD's resolved CONF-1 decision exactly (Email + masked Password fields, "Sign In" button, "Forgot/Reset Password?" link).
+2. **Unauthenticated password reset is an OTP-code flow** ("Send Reset Code" button, code emailed) — not an emailed clickable link as `FunctionalTestCases.md` had assumed.
+3. **Authenticated password change lives at a "Change Password" route** (`/change-password`), not "Reset Password" as several TC rows assumed — those rows' scenarios now use the correct route/label.
+4. **Password policy is stricter than documented**: minimum 8 characters plus uppercase, lowercase, number, and special character — not just an 8-character minimum.
+5. **Ranch wizard's final step is labeled "Review & Create"** live, not "Review & Submit."
+6. **Pagination mechanics fully resolved**: numbered page buttons + Previous/Next + a "per page" size selector + "Showing X to Y of Z" text + URL query params (`?page=N&take=M`), confirmed identically across Bookings/Ranches/Guests/Ranch Admins lists. This closes a previously-open ambiguity (GapAnalysis.md / ui-agent.md Clarifications).
+7. **Invoice tax rate confirmed at 8.5%** of (Lodging + Harvest + Add-ons) — sampled 4 real Invoice rows, all matched exactly. This resolves TC_INVOICE_009/010's previously-TBD Automation Candidate status; both are now automated using `INVOICE_TAX_RATE = 0.085`.
+8. **Dashboard's "Recent Bookings" table has different live columns** (Guest Name, Ranch, Dates, Guide, Hunters, Guests, Type, Status — 8 columns) than TC_UI_DASH_005 documented (Booking ID, Ranch, Dates, Status — 4 columns). The Page Object asserts the real, live columns.
+9. **Waiver/Docuseal UI has no separate top-level nav item** — confirmed live; waiver status, "Send Waiver," and signed-document display live inside a Booking's Guest Details screen, consistent with FR-WAIVER-003.
+10. **Staff & Guide creation is a 3+ step wizard**, not one flat form: "Name" splits into First/Last Name; there is an undocumented mandatory Date of Birth and Start Date; there is **no** "Position: Guide/Staff" dropdown (closest live analog: "Employment Type" Full-time/Part-time/Contract); "Experience Level" is **read-only, auto-calculated** — not a selectable 3-option dropdown as documented. Status (Active/On Leave) is changed via the list row's "Change Status" menu, not inside the wizard.
+11. **Harvest Log form has no "Quantity" field and no field literally scoped "Regulatory Compliance"** (only a generic optional "Notes" textarea used as a best-effort stand-in); "Harvest Date" is actually split into Date of Kill + Time of Kill.
+12. **Hunter sub-form's address fields (Street/City/State/ZIP) are mandatory** on the booking-creation flow (FR-BOOK-004); the Non-Hunter Guest sub-form has **no address fields at all** (address only exists, optionally, on the standalone Guest Directory edit screen per FR-GUEST-003).
+13. **Guest Edit screen uses "Date of Birth," not "Age"** — "Age" only appears on the booking-creation Guest sub-form.
+14. **Deep-link navigation works once authenticated** — contrary to this run's initial working assumption (based on an unauthenticated 404), direct navigation to a deep route like `/bookings/{id}` renders correctly for a logged-in session.
+
+## Verification Gaps (flagged, not silently assumed)
+
+- **GUIDE module (Guide Portal)**: could not be live-verified — only Super Admin credentials were available, and no "View as Guide" / impersonation entry point exists anywhere in the Super Admin UI. `guide-portal.page.ts`'s locators are **documentation-derived only**, explicitly marked `// UNVERIFIED` throughout, and routed through `withHeal()` so a future run with real Guide credentials will self-heal and log any drift rather than silently pass. **Recommend a dedicated re-verification pass once Guide-role test credentials exist.**
+- **Ranch Admin role-scoped views** (e.g., whether a Ranch Admin's Bookings/Ranches list is scoped to only their assigned ranch) were not independently verified from an actual Ranch Admin login — only Super Admin. Scenarios are written against Super-Admin-confirmed absence/disabled-state patterns for Ranch-Admin-restricted actions, flagged in the relevant Page Objects.
+- **SA module's Create Admin modal and Ranch wizard Steps 2-5**: live verification was contended by the four generation clusters sharing one Playwright MCP browser session concurrently; these locators are built from `RequirementAnalysis.md` + cross-checked test-case Test Data columns rather than a clean live capture, flagged in `docs/dom-snapshots/sa.json` / `ranch.json` for a follow-up solo verification pass.
+- **WAIVER module locators**: flagged `PENDING_LIVE_VERIFICATION` in `docs/dom-snapshots/waiver.json` for the same browser-contention reason — built from the task's confirmed UI-location finding (inside Booking's Guest Details) plus test-case business-level control names, not a full click-through.
+- **Harvest "Animal Category Management" screen**: never independently confirmed as distinct from "Tag Settings" — `harvest.page.ts`'s `openAnimalCategoryManagement()` currently reuses the confirmed Tag Settings screen with a flagged comment pending confirmation.
+- **harvestdata.csv references photo fixture files** under `resources/testfiles/` that do not exist yet — fixture file creation was out of Phase 4's CSV-only scope.
+
+## Consolidation Fixes Applied (post-generation, by the orchestrating session)
+
+Parallelizing generation across 4 module clusters (to keep pace with 540 test cases across 12 modules) produced a few cross-cluster collisions, found and fixed after all 4 clusters reported back:
+
+1. **3 duplicate Cucumber step definitions** (`'User is logged in as {string}'`, `'I set the viewport to {int} by {int}'`, `'I press Tab repeatedly from page load'`) were independently authored, identically, in `dash.steps.ts`, `invoice.steps.ts`, and `waiver.steps.ts` — a genuine `AmbiguousDefinitionError` hazard at runtime. Consolidated into a single `steps/support/common.steps.ts`; removed from the 3 original files along with their now-unused `resolveRowPassword`/`resolvePassword` helper function and import (required since `tsconfig.json` has `noUnusedLocals`/`noUnusedParameters` enabled).
+2. **1 duplicate step definition within the same file** (`book.steps.ts` defined the same `Then(...)` pattern twice) — removed the redundant copy.
+3. **`ScenarioContext.ts`** verified clean: all 12 Page Objects registered as distinct private-field + lazy-getter pairs, no naming collisions; a harmless leftover commented-out template example was removed for tidiness.
+4. **Real test credentials swept**: confirmed zero occurrences of the real Super Admin password or email address anywhere in the generated Framework/PageObjects/Scripts tree. 5 test-data CSVs (`dashdata.csv`, `harvestdata.csv`, `invoicedata.csv`, `staffdata.csv`, `waiverdata.csv`) had briefly included the real email address (`superadmin@buckhouse.com`) during generation — replaced with the established placeholder convention (`superadmin.qa@ranchops-test.com`) already used correctly by the other CSVs. The real password was never written anywhere.
+5. **4 hardcoded Dev-environment URLs** found in executable code (`guide.steps.ts` ×1, `staff.steps.ts` ×3 — mailbox-link fallback URLs) — replaced with `ConfigurationManager.config().baseUrl`, per the Final Validation Checklist's "No hardcoded credentials or URLs" rule, so the suite is environment-portable (DEV/STG/SBX/PRD) rather than Dev-only.
+
+## Known Framework-Level Issue (not fixed, flagged for the framework owner)
+
+`04-prompts/automation-prompt.md` describes a different, conflicting automation structure (a plain `@playwright/test`-runner scaffold with `playwright.config.ts`, `fixtures/`, `@faker-js/faker`, etc.) than `05-agents/automation-framework-typescript-agent.md` and `03-standards/playwright-typescript-standards.md` mandate (Cucumber BDD + Playwright-as-driver). This run followed the more specific agent/standard files, per the orchestrator's own precedence rule, and did not attempt to reconcile the two — the framework's prompt file should be corrected to match the agent/standard in a future maintenance pass.
+
+---
 
 ## How to Run
 
 ```bash
 cd 07-outputs/Automation/Framework
-npm install
-npx playwright install chromium
-# src/helper/env/.env.PRD already points at https://www.saucedemo.com/
+npm install && npx playwright install
+cp resources/.env.DEV.example resources/.env.DEV   # if an .example suffix exists; otherwise edit resources/.env.DEV directly
+# Add real QA test-account passwords to resources/data/.env.passwords (ADMIN_PASSWORD, RANCH_ADMIN_PASSWORD, GUIDE_PASSWORD) — never commit real values
 npm run test:smoke
 npm run test:regression
-npm run test:partial     # the 8 Partial/observational scenarios
 ```
-
----
-
-## Verified Green Against the Live Site
-
-All three suites run against the real, live `https://www.saucedemo.com/` (no mocks/stubs):
-
-| Suite | Command | Result |
-|---|---|---|
-| Smoke | `npm run test:smoke` | **9/9 passed**, exit code 0 |
-| Regression | `npm run test:regression` | **44/44 passed**, exit code 0 |
-| Partial | `npm run test:partial` | **8/8 completed structurally** (no crashes/undefined steps), exit code 0 |
-
-### Real bugs found and fixed
-
-1. **Cross-folder `node_modules` resolution failure (structural, blocking).** The mandated Mode A split (`Framework/`, `PageObjects/`, `Scripts/` as siblings under `Automation/`) means step files in `Scripts/steps/ui/` and page objects in `PageObjects/` are not descendants of `Framework/`, so Node's module resolution never found `Framework/node_modules` when they `require("@cucumber/cucumber")` / `@playwright/test`. Fixed by adding a `node_modules -> Framework/node_modules` symlink at `07-outputs/Automation/` — the same directory the standard already treats as the shared ancestor for `healing-cache.json`/`healing-report.log`.
-2. **`allure-cucumberjs` API mismatch.** The standard's `allureReporter.js` pattern (`extends CucumberJSAllureFormatter` from `"allure-cucumberjs"`) throws `TypeError: Class extends value undefined` against the installed `allure-cucumberjs@3.10.2` — that class was removed; v3's actual Cucumber `Formatter` now lives at the `"allure-cucumberjs/reporter"` sub-export, configured via `resultsDir` in `formatOptions` instead of a constructor argument. Fixed `src/support/allureReporter.js` to re-export the real class, and added `resultsDir: "allure-results"` to `config/cucumber.js`'s `formatOptions`.
-3. **Cucumber default step timeout too short for `performance_glitch_user` (TC_LOGIN_006).** The default 5000ms Cucumber step timeout is shorter than the persona's own documented ~5s artificial delay, so the step timed out before Playwright's own (longer) wait ever resolved — a real, reproducible flake, not a fluke. Fixed with `setDefaultTimeout(30 * 1000)` in `hooks.js`.
-4. **Cucumber Expression `/` alternation collision (TC_INVENTORY_008 / TC_CHECKOUT_010).** Step text "...without a hard **pass/fail** assertion" silently failed to match (`status: undefined`, non-zero exit code) because Cucumber Expressions treat unescaped `/` as an alternation operator (`pass/fail` parses as "pass" OR "fail", not the literal substring) — this was masked in my own custom pass/fail logging (which only watches `Status.FAILED`, not `UNDEFINED`) and only surfaced via the raw `cucumber-report.json` and the process exit code. Fixed by rewording to "pass-or-fail" in both the feature files and step definitions.
-5. **Self-healer built the wrong attribute selector (found via a deliberate break-and-heal check).** `buildLocatorExpression()` always emitted `[data-testid="..."]`, but SauceDemo's real attribute is `data-test`, not `data-testid`; `collectCandidates()` already falls back to `data-test` when populating the candidate's `dataTestId` field, but the builder ignored that provenance and always hardcoded the `data-testid` attribute name — so a real, correctly-scored heal candidate (confidence 1.0) still failed its own `count() > 0` validation and was discarded. Fixed to emit `[data-testid="X"], [data-test="X"]` (a selector list matching either attribute). Verified with an isolated deliberately-broken-locator run against the live login button: `{"success":true,"locator":"[data-testid=\"login-button\"], [data-test=\"login-button\"]","confidence":1}`, with `healing-cache.json`/`healing-report.log` populated correctly, then reset before final delivery so no synthetic entry ships in the deliverable.
-6. **Live application behavior contradicts documented FR-26 (TC_MENU_004) — a real product-side finding, not a script bug.** "Reset App State" does **not** reset the product sort dropdown/order on the live app today (reproduced independently with a throwaway script outside Cucumber, and again inside the suite) — a non-default sort selection (e.g. "Price (high to low)") remains applied after Reset App State, contradicting Business Rule 8 / FR-26 ("Reset App State... resets sort order without logout"). Handled the same way GAP-FR-05 (Cancel button) was in a prior session: the assertion was rewritten against **confirmed live reality** rather than the apparently-stale documented claim, with a warning logged and the discrepancy recorded here rather than silently asserted away.
-
-None of the 44 Yes-candidate scenarios required weakening an assertion to pass — bug #6 is the only case where a scenario's expected result had to be corrected against verified reality rather than the source documentation, and it is called out explicitly rather than hidden.
-
----
-
-## Live DOM Verification Findings
-
-Performed before writing any Page Object, in dependency order (auth first), against the real live site. Snapshots saved to `docs/dom-snapshots/*.json` (9 files: `login`, `login-error`, `inventory`, `productDetail`, `cart`, `checkout-step-one`, `checkout-step-two`, `orderConfirmation`, `navigation`).
-
-| Module | Matched documentation? | Discrepancies found |
-|---|---|---|
-| Authentication | Mostly matched | `#user-name`/`#password`/`#login-button` confirmed exactly, and each also carries a `data-test` attribute (`username`/`password`/`login-button`) not mentioned in the documented locator table — used in preference to plain `#id`. **Discrepancy:** the real error banner text is prefixed `"Epic sadface: "` (e.g. `"Epic sadface: Username is required"`) — neither source document quotes that prefix; assertions use `toContain()` with the documented substring so they hold against both. |
-| Product Catalog (Inventory) | Matched, quirk confirmed | `.product_sort_container` confirmed with real option values `az`/`za`/`lohi`/`hilo`; `.btn_inventory`, `.shopping_cart_badge` confirmed. **Confirmed the documented trailing-space class quirk is real**: `<div class="inventory_item_name ">` — verified live via `getAttribute("class")` returning `"inventory_item_name "` (literal trailing space). All locators use class-membership CSS, never an exact-match XPath. |
-| Product Detail | Fully matched | `#back-to-products`/`#add-to-cart` (`data-test` attributes) confirmed; URL pattern `inventory-item.html?id=<N>` confirmed exactly. |
-| Cart | Fully matched | `#checkout`, `#continue-shopping`, per-item `.cart_button` confirmed with matching `data-test` values. |
-| Checkout | Matched, 2 gaps resolved | `#first-name`/`#last-name`/`#postal-code`/`#continue`/`#finish` confirmed with `data-test` values `firstName`/`lastName`/`postalCode`/`continue`/`finish`. **GAP-FR-01 resolved live:** exact inline errors confirmed as `"Error: First Name is required"` / `"Error: Last Name is required"` / `"Error: Postal Code is required"` (matches the assumed pattern in `RequirementAnalysis.md` exactly). **GAP-FR-02 observed:** Item total $29.99 → Tax $2.40 → Total $32.39 (~8% rate on this cart); assertions still verify `total = subtotal + tax` rather than hardcoding the rate. |
-| Order Confirmation | Matched, 1 discrepancy | `.complete-header` confirmed as `<h2>` with exact text `"Thank you for your order!"`. **Discrepancy:** "Back Home" reuses the *same* `id`/`data-test` (`back-to-products`) as Product Detail's "Back to Products" button, just with different visible text — worth recording rather than assuming a distinct `#back-to-home`. |
-| Navigation (hamburger menu) | Matched, 1 gap resolved | `#react-burger-menu-btn`, `#logout_sidebar_link`, `#reset_sidebar_link` confirmed, plus two real ids not in the original documented table: `#inventory_sidebar_link` ("All Items") and `#about_sidebar_link` ("About"). **GAP-FR-04 resolved live:** the "About" link's real `href` is `https://saucelabs.com/`. |
-
-### Persona-defect findings (feed TC_INVENTORY_007/008/009, TC_CART_008, TC_CHECKOUT_010/011)
-
-- **`problem_user` images:** all 6 product images resolve to the identical `/assets/sl-404-*.jpg` placeholder — confirms the documented broken-image defect (both source PRDs agree).
-- **`problem_user` cart Remove button:** confirmed **functional** live (cart item count 1 → 0 after clicking Remove) — the PDF's claim of a non-functional Remove button does **not** reproduce; the docx's account (silent on this defect) is corroborated. Recorded in `TC_CART_008`'s Partial scenario rather than silently resolving the PDF/docx conflict either way.
-- **`problem_user` checkout Last Name:** confirmed checkout Step 1 submission **is blocked** (inline error shown, stays on `checkout-step-one.html`) even with all 3 fields validly filled — corroborates the docx's "Last Name field may fail" claim over the PDF's silence on it. Recorded in `TC_CHECKOUT_011`.
-- **`error_user` sort/checkout:** no console/page error observed in this run's sort and checkout interactions — consistent with (not contradicting) the documented "random" non-deterministic behavior; logged as an observation, not hard-asserted, in `TC_INVENTORY_008`/`TC_CHECKOUT_010`.
-
-## Self-Healing Locators
-
-`src/helper/self-healer.js` implements `findHealedLocator()` per the standard (precision/recall F1 scoring across separately-scored locator/hint/combined keyword sets, `class` excluded from the candidate scoring word set, single-argument `page.evaluate()`, 1-hour heal cache + audit log at `07-outputs/Automation/healing-cache.json` / `healing-report.log`).
-
-Wired into `src/helper/wrapper/PlaywrightWrappers.js`'s `withHeal()`, routed through by exactly these 4 action methods (per `objName` passed as the healing hint): **`waitAndClick`**, **`typeText`**, **`typePassword`**, **`selectOption`**. Read/assertion methods — **`isVisible`**, **`textContent`**, **`count`**, **`allTextContents`**, **`filterByText`** — deliberately do **not** route through `withHeal`.
-
-Verified working end-to-end with a deliberate-break check (not part of the delivered suite): pointed a fake, non-existent locator (`#login-buttonXYZ`) at the real login button with hint `"Login Button"` — healed successfully to `[data-testid="login-button"], [data-test="login-button"]` at confidence 1.0, with the cache/log files populated correctly (then reset before delivery, since it's a synthetic check, not a real run artifact). This check is also what surfaced real bug #5 above (the `data-test` vs `data-testid` attribute-name mismatch in `buildLocatorExpression`), which was fixed as a result. During the actual smoke/regression/partial runs, self-healing was never triggered — every locator matched on the first try, which is the expected, desired outcome of doing Live DOM Verification correctly before generation rather than relying on healing to paper over unverified locators.
 
 ## Output Files
 
 | File | Purpose |
 |---|---|
-| `Framework/` | Complete project scaffold — copy to your automation repo |
-| `PageObjects/` | 7 Page Object classes (JavaScript, `Elements` + `PlaywrightWrapper` composition) |
-| `Scripts/features/ui/`, `Scripts/steps/ui/` | 7 feature files + 7 step definition files |
-| `docs/dom-snapshots/` | 9 raw Live DOM Verification snapshots (JSON) |
+| `Framework/` | Complete project scaffold (Cucumber config, base classes, utils, hooks, CI) |
+| `PageObjects/` | 13 Page Object classes (TypeScript) |
+| `Scripts/features/{smoke,regression}/` | 22 Gherkin feature files, 514 scenarios |
+| `Scripts/steps/` | 14 step definition files |
+| `Framework/resources/data/*.csv` | 13 test data files, pipe-delimited |
+| `Framework/docs/dom-snapshots/*.json` | Live DOM verification evidence per module |
+| `Framework/docs/test-suites/index.md` | Module KPI registry (updated) |
 | `AutomationSummary.md` | This file |

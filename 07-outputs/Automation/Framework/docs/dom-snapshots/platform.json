@@ -1,0 +1,35 @@
+{
+  "module": "PLATFORM (Platform / Cross-Cutting Technical)",
+  "verifiedAt": "2026-11-03T06:03:30Z",
+  "verifiedBy": "playwright-typescript-agent (Phase 1.5 live DOM verification)",
+  "environment": "https://dev-dashboard.hunter.igoalzero.com (DEV)",
+  "method": "Playwright MCP browser_snapshot (accessibility-tree snapshot), cross-checked across 3 list views: Bookings (/bookings), Ranches (/ranches), Guests (/guests)",
+  "note": "PLATFORM is cross-cutting (pagination + generic field validation spanning multiple screens); no dedicated PLATFORM screen exists in the app. Evidence below is the same pagination control observed independently on 3 separate list views, confirming it is a single shared, reusable component rather than a per-screen reimplementation.",
+  "screens": [
+    {
+      "screen": "Shared Pagination Control (observed identically on Bookings, Ranches, Guests lists)",
+      "elements": [
+        { "name": "Results summary text", "locator": "getByText(/Showing \\d+ to \\d+ of \\d+ results/)", "example": "Showing 1 to 10 of 254 results" },
+        { "name": "Per-page size label", "locator": "getByText('per page')" },
+        { "name": "Per-page size combobox", "locator": "getByText('per page').locator('..').getByRole('combobox')", "example": "default value \"10\"" },
+        { "name": "Previous page button (disabled on page 1)", "locator": "nav region's first button, disabled attribute present on page 1" },
+        { "name": "Numbered page buttons", "locator": "getByRole('button', { name: '<pageNumber>' })", "example": "1, 2, 3, ... N" },
+        { "name": "Next page button (disabled on last page)", "locator": "nav region's last button" }
+      ],
+      "confirmedCounts": {
+        "bookings": "254 total results, 26 pages at 10/page",
+        "ranches": "96 total results, 10 pages at 10/page",
+        "guests": "201 total results, 21 pages at 10/page"
+      },
+      "discrepancies": [
+        "RESOLVES the previously open 'pagination control detail' item: pagination is NUMBERED page buttons (not just Next/Previous), plus a page-size ('per page') selector defaulting to 10, plus 'Showing X to Y of Z results' summary text, plus Previous/Next arrow buttons at each end that carry a disabled state at the first/last page respectively.",
+        "Pagination state is driven by URL query parameters: ?page=<n>&take=<size> — confirmed directly on /guests?page=1&take=10 after navigation; the same pattern is reasonably inferred (not independently re-confirmed per-screen this session, due to time/contention constraints) to apply to /bookings and /ranches given the Boolean-identical component markup and behavior observed on both.",
+        "Because the component is visually and structurally identical across all 3 inspected list views, a single shared PLATFORM page-object/helper (paginationControls, goToPage(), assertPageBoundaryState()) is the correct design rather than duplicating pagination locators inside booking.page.ts/guest.page.ts — see platform.page.ts."
+      ]
+    }
+  ],
+  "verificationGaps": [
+    "Only 3 of the 5 list views named in FR-PLATFORM-001 (Bookings, Ranches, Guests) were independently re-confirmed this session; Guides/Staff and Invoices lists were not re-checked (out of this agent's assigned module scope — BOOK/GUEST/PLATFORM only) but are assumed structurally identical based on the shared component evidence above. Flagged for the STAFF/INVOICE-owning agent to independently confirm if not already done.",
+    "Disabled-state assertion (TC_UI_PLATFORM_003) was not independently re-verified by navigating to an actual last page this session (time/contention constraints) — Page Object method is written to assert the disabled DOM attribute per ui-standards.md but was not re-executed live against the boundary page."
+  ]
+}

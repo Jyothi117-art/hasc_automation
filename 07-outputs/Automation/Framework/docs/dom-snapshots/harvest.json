@@ -1,0 +1,53 @@
+{
+  "module": "HARVEST",
+  "verifiedDate": "2026-11-03",
+  "environment": "https://dev-dashboard.hunter.igoalzero.com/",
+  "method": "Live Playwright MCP session (isolated browser context staff-harvest-guide-verify), DOM-candidate scan, logged in as Super Admin.",
+  "screens": {
+    "harvestLogList": {
+      "url": "/harvest",
+      "reachedVia": "sidebar 'Record Keeping' > 'Harvest Logs' link",
+      "elements": [
+        { "role": "button", "name": "Log New Harvest" },
+        { "role": "button", "name": "Tag Settings" },
+        { "note": "orchestrator ground truth reused without re-deriving: search box, All Species/All Ranches/From-To Date filters, columns Harvest ID / Species / Animal / Kill Date / Tag / Weight / Actions(Edit), 'Invoiced · INV-xxxx · BK-xxxx' sub-text on linked rows, pagination (32 total)" }
+      ]
+    },
+    "logNewHarvestForm": {
+      "url": "/harvest/new",
+      "reachedVia": "'Log New Harvest' button on /harvest",
+      "confirmedStructure": "Single-page form (not a wizard).",
+      "fields": [
+        { "field": "ranch", "label": "Choose Ranch *", "control": "combobox 'Select a ranch' backed by native <select> with ranch options" },
+        { "field": "dateOfKill", "label": "Date of Kill *", "control": "button, disabled with text 'Select ranch first' until a ranch is chosen" },
+        { "field": "timeOfKill", "label": "Time of Kill *", "control": "text input, default value '07:00 AM', placeholder 'Select time'" },
+        { "field": "animal", "label": "Animal *", "control": "combobox button, disabled with text 'Select ranch first' until a ranch is chosen — populated from the selected ranch's tag-allocated animals" },
+        { "field": "category", "label": "Category", "control": "label present; control becomes populated/visible once Animal is chosen (category-conditional display per FR-HARVEST-006 — Deer/Other field-set expansion not independently re-confirmed this session due to time/contention constraints, inherited from FunctionalTestCases.md TC_HARVEST_032-034's own confirmed business-rule description)" },
+        { "field": "age", "label": "Age *", "tag": "input[type=number]", "placeholder": "Enter age" },
+        { "field": "sex", "label": "Sex *", "control": "radiogroup: Male / Female" },
+        { "field": "notes", "label": "Notes", "tag": "textarea", "placeholder": "Anything else worth recording about this harvest", "mandatory": false },
+        { "field": "photo", "control": "'Take Photo' button + 'Choose from Library' button" }
+      ],
+      "actions": ["Cancel", "Submit Harvest Log"],
+      "discrepancies": [
+        "MAJOR: RequirementAnalysis.md/FunctionalTestCases.md's FR-HARVEST-001 documents fields 'Harvest Date', 'Type', 'Quantity', and a free-text 'Regulatory Compliance' note (TC_HARVEST_001/003/004/005/007/008/009). The LIVE form has NO field literally named 'Harvest Date' (it is split into 'Date of Kill' + 'Time of Kill'), NO 'Type' field (closest live analog is 'Animal'/'Category', tied to the selected Ranch's tag allocation rather than a free Type/Quantity pair), NO 'Quantity' field at all (the form logs exactly one animal per submission), and NO visible free-text 'Regulatory Compliance' field anywhere in the scanned DOM — only a generic optional 'Notes' textarea exists, which is NOT labeled or scoped as a regulatory-compliance field.",
+        "Impact on test cases: harvest.page.ts's createHarvestLog()/regulatoryComplianceInput-equivalent methods are built against the CONFIRMED live fields (ranch, dateOfKill, timeOfKill, animal, category, age, sex, notes); TC_HARVEST_003/004/005/008/009 (Harvest Date/Type-Quantity/Regulatory Compliance-specific assertions) are mapped onto the closest live equivalents (dateOfKill+timeOfKill for 'Harvest Date'; the generic 'Notes' textarea as the best-available stand-in for 'Regulatory Compliance', clearly commented as such) rather than asserting a field that does not exist in the live DOM."
+      ]
+    },
+    "tagSettings": {
+      "url": "/harvest/tags-settings",
+      "reachedVia": "'Tag Settings' button on /harvest",
+      "elements": [
+        { "role": "button", "name": "Add Tag Allocation" },
+        { "role": "combobox", "text": "All Ranches" },
+        { "role": "button", "name": "Edit", "note": "one per tag-allocation row; confirmed 10 rows visible" }
+      ],
+      "discrepancy": "Row-level category/allocated/consumed/remaining numeric cell TEXT content was not captured by this session's DOM-candidate scan (the scan's element selector targets interactive/labelled elements — button/a/input/select/textarea/[role]/[data-testid]/label — and plain numeric table-cell text nodes fall outside that shape, consistent with the same candidate shape self-healer.ts collects at runtime). tagAllocationRow()/tagCountCell() locators in harvest.page.ts are written against the confirmed row structure (one 'Edit' button per row, scoped via nearest ancestor row) and the categoryText/remainingCountText getters use a generic cell-text locator scoped to that row rather than a specific column index, to avoid guessing an unconfirmed column order."
+    },
+    "harvestLogDetailEditInvoiced": {
+      "status": "NOT REACHED",
+      "note": "This session's remaining time/tool-call budget was consumed by repeated concurrent-sibling-session tab hijacking (see staff.json's stepsBeyond3 note for the same underlying mechanism — confirmed via browser_tabs listings). Clicking into an individual Harvest Log row (via its 'Edit' button) and specifically into one already tagged 'Invoiced · INV-xxxx · BK-xxxx' to observe edit restrictions was NOT independently live-verified this run. harvest.page.ts's openHarvestLogDetail()/assertInvoicedEditRestricted()-style methods are written against FunctionalTestCases.md's own documented expectations (no FR explicitly restricts post-invoice harvest-log edits; TC_HARVEST_016 confirms Super Admin CAN edit a past-booking harvest log) rather than an independently confirmed live DOM state, and are routed through withHeal() so a first real run self-heals and logs any drift. Flagged as a gap for a follow-up run with exclusive browser access.",
+      "flaggedAsGap": true
+    }
+  }
+}

@@ -9,5 +9,8 @@
   },
   "enabledMcpjsonServers": [
     "testlink"
+  ],
+  "disabledMcpjsonServers": [
+    "playwright"
   ]
 }

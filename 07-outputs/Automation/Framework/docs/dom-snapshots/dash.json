@@ -1,0 +1,55 @@
+{
+  "module": "DASH",
+  "url": "https://dev-dashboard.hunter.igoalzero.com/dashboard",
+  "verifiedAt": "2026-11-03T05:59:00Z",
+  "verifiedBy": "playwright-typescript-agent (invoice-waiver-dash cluster)",
+  "sessionNote": "Shared Playwright MCP browser session was under heavy concurrent use by 3 other sibling agents (book-guest-platform-verify, staff-harvest-guide-verify, qaauto-domverify isolated contexts) during this run; the 'current tab' pointer was repeatedly reassigned by those agents between tool calls, which produced one clean, fully-loaded Dashboard snapshot (captured below) before further deep-dive navigation (Invoices detail, Booking-detail Waiver section) became unreliable. See invoice.json/waiver.json for how those two modules were verified instead.",
+  "pageTitle": "Dashboard",
+  "pageHeading": "Dashboard",
+  "pageSubheading": "Complete ranch management overview",
+  "primaryAction": { "role": "button", "accessibleName": "New Booking" },
+  "summaryMetricCards": [
+    { "heading": "Total Ranches", "value": "96", "subtext": "Active" },
+    { "heading": "Active Bookings", "value": "59", "subtext": "32 pending" },
+    { "heading": "Ranch Admins", "value": "52", "subtext": "Managing" },
+    { "heading": "Total Guides", "value": "58", "subtext": "Active guides" },
+    { "heading": "This Month Revenue", "value": "$0", "subtext": "No revenue" },
+    { "heading": "Pending Waivers", "value": "102", "subtext": "Needs attention" }
+  ],
+  "tagAllocationsPanel": {
+    "heading": "Tag Allocations",
+    "status": "CONFIRMED LOADED (previously-captured ground truth showed 'Loading tag allocations...' — now resolved; panel renders a horizontally-paged carousel of tag cards)",
+    "cardShape": {
+      "container": "role=group",
+      "fields": ["ranch name text", "season text (e.g. '2026-2027 Season')", "category/subcategory text (e.g. 'Deer / General')", "remaining-tags badge (accessible name 'Low remaining tags' or 'Remaining tags', text 'N left')", "progressbar", "'N used' text", "'N allocated' text"]
+    },
+    "navigation": { "prevButton": "Previous slide (disabled at start)", "nextButton": "Next slide" }
+  },
+  "bookingCalendarPanel": {
+    "heading": "Booking Calendar",
+    "ranchFilterCombobox": { "defaultText": "All Ranches" },
+    "todayButton": "today (disabled when already on current month)",
+    "monthNavButtons": ["Previous month", "Next month"],
+    "monthHeading": "e.g. 'November 2026' (role=heading level=2)",
+    "viewToggleButtons": ["Month (pressed by default)", "Week", "Day", "Agenda"],
+    "grid": "role=grid with 7 columnheaders (Sun-Sat) and gridcells per day; each gridcell with events shows one generic line per event, text format 'Turnover Day 1 - <Ranch Name>' or '<Booking Code> <Guest Name>'",
+    "legend": { "label": "Booking type", "items": ["Hunting", "Recreational", "Maintenance"] }
+  },
+  "recentBookingsPanel": {
+    "heading": "Recent Bookings",
+    "viewAllButton": "View All",
+    "paginationButtons": 2,
+    "tableColumns": ["Guest Name", "Ranch", "Dates", "Guide", "Hunters", "Guests", "Type", "Status"],
+    "rowsAreClickable": true,
+    "discrepancyNote": "DISCREPANCY vs. TC_UI_DASH_005's documented expected column set ('Booking ID, Ranch, Dates, Status'): the live table has NO 'Booking ID' column and instead shows Guest Name, Ranch, Dates, Guide, Hunters, Guests, Type, Status (8 columns, not 4). Page object asserts the real 8 columns; flagged as a gap against the UI test case's documented expected result."
+  },
+  "activeRanchesPanel": {
+    "heading": "Active Ranches",
+    "viewAllButton": "View All",
+    "paginationButtons": 2,
+    "tableColumns": ["Ranch Name", "Location", "Admin", "Bookings"],
+    "rowsAreClickable": true,
+    "note": "Renders as a <table>, not a list/grid tile layout as TC_UI_DASH_007 loosely describes ('list/grid structure') — a <table> satisfies the test case's 'visible list/grid structure containing at least one ranch entry element' wording, no blocking discrepancy."
+  },
+  "emptyStateNote": "TC_DASH_016 (zero/empty-state tenant) not independently verifiable via this live Dev snapshot (Dev tenant has 96 ranches/59 bookings etc.); page object implements assertZeroState() generically (assert each metric card's value text equals '0') for use against a dedicated empty test tenant per TestPlan Section 6, consistent with the test case's own stated precondition."
+}
